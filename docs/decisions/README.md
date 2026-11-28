@@ -1,0 +1,28 @@
+# Decision records
+
+Every design decision gets a short record here and an update to the [LLD](../specs/bond-screener-web-lld.md) in the same PR.
+
+File name: `NNNN-short-title.md`, numbered from `0001`. Each number is used once, and every record is listed below.
+
+## Records
+
+- [0001 — A static React thin client on S3 and CloudFront](0001-static-thin-client-on-s3-cloudfront.md)
+- [0002 — Merge without deploying until the OIDC role and secrets exist](0002-deploy-inactive-until-oidc-role.md)
+
+## Template
+
+```markdown
+# NNNN — Title
+
+Date:
+Status: accepted | superseded by NNNN
+
+## Context
+What prompted the decision.
+
+## Decision
+What was decided, stated so it can be implemented.
+
+## Consequences
+What changes in the LLD, contracts, tests, or operations.
+```

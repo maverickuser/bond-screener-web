@@ -1,0 +1,382 @@
+# Bond Screener web — low-level design
+
+Status: proposed, revised after G2 review (2026-11-28). Nothing in this repository is built yet; this document specifies what the bootstrap and feature PRs build.
+
+Authority: this LLD is authoritative for this repository's behaviour. The cross-repository design is the lead [HLD](https://github.com/maverickuser/data-processing-service/blob/main/docs/specs/bond-screener-webapp-hld.md) in data-processing-service. The API is defined by data-processing-service's read OpenAPI 1.1.0 (until it merges: its [proposal](https://github.com/maverickuser/data-processing-service/blob/main/docs/specs/screener-read-openapi-proposal.yaml)) and its [LLD sections 20.6–20.11](https://github.com/maverickuser/data-processing-service/blob/main/docs/specs/structured-file-processing-lld.md#206-screener-universe-and-derived-attributes). The approved requirement, with its G2 amendments, is data-processing-service's [requirement.md](https://github.com/maverickuser/data-processing-service/blob/main/docs/plans/active/bond-screener-webapp/requirement.md); acceptance criteria are cited as AC-n. Decisions: [0001](../decisions/0001-static-thin-client-on-s3-cloudfront.md), [0002](../decisions/0002-deploy-inactive-until-oidc-role.md).
+
+## 1. Scope
+
+A public, read-only single-page app at `https://bonds.kagent.app` that renders the bond screener of the reference design. It is a thin client. Every filter, search, sort, page, group and count comes from `GET /v1/screener/bonds` and `GET /v1/screener/facets` (AC-3). The browser calls them same-origin, as relative paths on `bonds.kagent.app`, and this repository's CloudFront distribution forwards them to `processing.kagent.app` (section 8). The client never filters, sorts or counts rows itself, and never computes a money or rate value; it formats what the API returns.
+
+Not in v1 (AC-7, AC-8):
+
+- Yield and its slider, column, sort, preset and median summary; XIRR.
+- Industry, listing-company status, tax treatment and open for subscription: disabled rail entries labelled "needs data".
+- NSE symbol, BSE security name and outstanding principal after part-repayment: "Not on record" in row detail.
+- No authentication, analytics, third-party script or font, service worker, or AWS WAF (deferred, tech debt).
+
+## 2. Repository layout and toolchain
+
+Bootstrapped per the workspace harness guide §16–17 in the bootstrap PR (not in this design PR):
+
+```text
+AGENTS.md, CLAUDE.md (@AGENTS.md), README.md, Makefile
+docs/                      README.md map, specs/ (this LLD, OpenAPI copy and its provenance), decisions/, plans/, engineering/
+scripts/                   check_docs.py, check_coverage.mjs, check_bundle.mjs, sync_dps_openapi.sh, each with tests
+src/
+  domain/                  pure TypeScript: filter model, canonical query, presets, tags, labels, formatting, stale rule, explanations
+  api/                     HTTP client for the two endpoints; generated/ holds types generated from the OpenAPI copy
+  state/                   URL codec, preferences storage, query lifecycle (debounce, abort, paging, retries)
+  components/              presentational React components (rail, chips, ranges, table, cards, drawer, popovers)
+  app/                     wiring: hooks joining state, api and components; main.tsx entry
+public/                    fonts/ (self-hosted Inter, OFL)
+tests/e2e/                 Playwright specs, fixtures/ (mock API responses), mock server routes
+infra/application/         Terraform root (section 8), tests/ with mocked terraform test
+.github/workflows/         ci.yml, deploy.yml
+.github/pull_request_template.md
+```
+
+Toolchain, every version pinned (exact versions; actions by commit SHA):
+
+- Node.js LTS pinned in `.nvmrc` and `package.json` `engines` (exact version fixed by the bootstrap PR); npm with a committed lockfile and `npm ci`.
+- TypeScript in strict mode; React 19 with React DOM; Vite.
+- Vitest with jsdom and V8 coverage; Testing Library.
+- Playwright (Chromium, WebKit, Firefox) with `@axe-core/playwright`.
+- ESLint with `eslint-plugin-import`; Prettier.
+- `openapi-typescript` for generated types; Ajv for fixture validation.
+- Terraform 1.16.4 (the version data-processing-service pins).
+
+Runtime dependencies are React and React DOM only.
+
+### 2.1 Module rules
+
+Dependencies point inward, enforced by ESLint `import/no-restricted-paths` in `make lint`, with messages that say what to do instead:
+
+| Module | May import | Never |
+|---|---|---|
+| `domain` | nothing outside `domain` | React, `fetch`, `window`, `localStorage`, `location`, `Math.random` |
+| `api` | `domain`, `api/generated` | React, storage, URL state |
+| `state` | `domain`, `api` (types and client interface) | React components |
+| `components` | `domain`, React | `api`, `state`, `fetch`, storage |
+| `app` | everything | — |
+
+Single owners of global APIs, enforced by ESLint `no-restricted-globals` and `no-restricted-properties` with per-file overrides:
+
+- Only `src/api/client.ts` calls `fetch`.
+- Only `src/state/preferences.ts` touches `localStorage`.
+- Only `src/state/url.ts` reads `location` or calls `history.replaceState`/`pushState`.
+- Only `src/state/random.ts` calls `Math.random`, injected wherever jitter is needed.
+
+A self-test lints planted bad files and asserts each message (U-WEB-16).
+
+## 3. Types and functions
+
+### 3.1 `domain`
+
+- **`ScreenerFilters`.** `{ q, issuers[], ratingGrades[], ratingAgencies[], coupon: [min, max], maturityYears: [min, max], includeMatured, issuerTypes[], security[], seniority[], interestFrequencies[], structures[], hideDefaults }`. Enum members and ranges are exactly the API's (DPS LLD 20.7). Coupon bounds are decimal strings on the 0.25 grid (`"0"` to `"16"`), maturity years likewise (`"0"` to `"10"`), so no floating-point value is ever sent. Also `emptyFilters()` and `isRangeActive`.
+- **`canonicalQuery(params)`** (G2 review). Builds the query string with keys sorted, repeated values sorted and de-duplicated, and default-valued parameters omitted. Equal screens therefore produce byte-identical URLs and share one CloudFront cache entry. The output is deterministic for any order of input.
+- **`ScreenerSort`.** `{ key: 'rating' | 'coupon' | 'maturity' | 'price' | 'issuer' | 'volume', order?: 'asc' | 'desc' }`, with the API defaults. `toggleOrder(sort, key)` implements the column-header toggle: the same key reverses, a new key takes its default.
+- **`VolumePeriod`.** `'1D' | '1W' | '1M' | … | '12M'`, default `'1M'`, with labels "1 day", "1 week", "1 month" … "12 months".
+- **`Preset`.** `paysMonthly` sets `interestFrequencies = ['MONTHLY']` on empty filters; `maturesWithinOneYear` sets `maturityYears = ['0', '1']` on empty filters. `applyPreset(current, preset, activePreset)` returns empty filters and no active preset when the preset is already active (AC-6). Any other filter change clears the active preset.
+- **`activeTags(filters)`.** One removable tag per selected value and per active range, with labels such as "Rating AA", "Pays monthly", "Coupon ≥ 9%", "Maturity 0 to 1 yrs", "Including matured", "No default on record", "Search: …" and issuer names. Also `removeTag(filters, tag)` and `clearAll()` (AC-9).
+- **`emptyStateSuggestions(filters, facets)`.** For each tag whose removal has a count derivable from the current facets response, the count of rows without it:
+  - a value that is its group's only selection gives the sum of that group's facet counts;
+  - an active coupon or maturity range gives the sum of its histogram's bins plus its `unknownCount`;
+  - other tags give no suggestion.
+
+  At most four, highest first (AC-15).
+- **`staleness(latestTradeDate, now)`.** Today in `Asia/Kolkata` (via `Intl.DateTimeFormat` with that time zone). Stale when `latestTradeDate` is more than 7 days before it; returns the age in days (AC-14).
+- **`format`.** `en-IN` grouping via `Intl.NumberFormat`, `₹` prefix, dates as `8 Jun 2029`, "N months left" under a year, otherwise "Y.Y yrs left" from whole calendar months, "Matured", and "Not on record" for `null`. Numbers are shown with every fraction digit the API sent and are never used in arithmetic: the client computes no price, income or percentage of money. The one ratio shown, "% rated A or better", is `ratedAOrBetter / matching` of the facets totals, rounded to a whole percent for display (AC-9).
+- **`explanations`.** The plain-language text and worked example of each info button, taken from the reference design for coupon, face value, price and face value, income, rating, time to maturity, secured, senior, interest frequency, structure, issuer type, traded volume, and payment default. Edits to the design's copy:
+  - "outstanding principal" becomes "face value";
+  - income is "per ₹1 lakh face value a year" and notes it is not shown for part-repayment bonds;
+  - the rating text says the rating shown comes from the most-preferred agency that rates the bond (CRISIL, then ICRA, CARE, India Ratings, others), and that the detail lists every agency;
+  - the issuer-type text describes Government/PSU and Non-PSU;
+  - the traded-volume text says the period ends at the latest trade date in the data;
+  - nothing mentions yield or XIRR (AC-17).
+- **`columns`.** Column definitions and sets (AC-12). Bond is always shown.
+  - Essentials: Bond, Rating, Coupon · pays, Matures, Price · face value, Traded volume.
+  - Income: Essentials plus "Income per ₹1 lakh face value / yr".
+  - Risk: Essentials plus Security, Rated on · outlook, Issuer type.
+
+### 3.2 `api`
+
+- **`ScreenerClient`.** Interface with `listBonds(params, signal)` and `getFacets(params, signal)`. Each returns a typed body generated from the OpenAPI copy, or throws `ApiError` `{ kind: 'throttled' | 'unavailable' | 'network' | 'client' | 'server' | 'timeout', status? }`.
+- **`HttpScreenerClient`.**
+  - Calls `GET /v1/screener/bonds?…` and `GET /v1/screener/facets?…`, relative paths, same-origin, with `credentials: 'omit'`. No origin, CORS mode or extra header is configured.
+  - Query strings come from `canonicalQuery`, through `toBondsQuery(filters, sort, volumePeriod, mode, pageToken)` and `toFacetsQuery(filters, issuerSearch)`. Facets never receives list parameters.
+  - Errors: `429` is `throttled`, `503` is `unavailable`, a `TypeError` from `fetch` is `network`, other `4xx` are `client`, other `5xx` are `server`. A call not answered in 10 seconds is aborted as `timeout`. An `AbortError` from a superseded request is rethrown untouched.
+  - Response bodies are JSON-parsed and shape-checked against the generated types' required properties; a body that fails is `server`.
+- **`withRetries(call, random, sleep)`** (G2 review).
+  - `throttled` and `unavailable` are retried up to 3 times. Before retry `n` (1, 2, 3) it waits a full-jitter delay: uniformly random between 0 and 1 s, 2 s, then 4 s.
+  - `network` is retried once, after a full-jitter delay of up to 1 s.
+  - Nothing else is retried.
+  - `random` and `sleep` are injected, so tests use a fixed sequence and fake timers.
+
+### 3.3 `state`
+
+- **`url.ts`.** `readFilters(location.search)` and `writeFilters(filters, sort)` use the API's parameter names in canonical order, so a shared link is the query the page sends. Unknown or invalid parameters are dropped on read and never sent. Filter changes use `replaceState` within a debounce window and `pushState` once it settles, so Back returns to the previous filter set (AC-18).
+- **`preferences.ts`.** `loadPreferences()` and `savePreferences(p)` for `{ columns, compact, grouped, volumePeriod }` under the key `bs-prefs`, each wrapped in `try/catch`. A throwing or corrupt store gives defaults: Essentials columns, not compact, not grouped, `1M` (AC-18).
+- **`queryLifecycle.ts`.** The state machine below.
+
+## 4. Behaviour
+
+### 4.1 Query lifecycle
+
+```text
+idle --filter change--> debouncing (250 ms; further changes restart it)
+debouncing --elapsed--> loading: abort in-flight calls; send bonds page 1 and facets in parallel
+loading --both 2xx--> loaded (rows replace the list; counts replace the rail and header)
+loading --429 or 503--> retrying: show "Busy, retrying"; full-jitter wait (≤ 1 s, ≤ 2 s, ≤ 4 s); resend that call
+loading --network error--> retrying once (≤ 1 s)
+retrying --retries used--> error
+loading --other 4xx, 5xx, timeout--> error: list area shows the error and Retry; rows and counts are cleared
+error --Retry--> loading
+loaded --sentinel visible and nextToken--> paging: one bonds call with pageToken; rows appended
+paging --failure after retries--> loaded with an inline "Could not load more" and Retry below the rows (rows on screen are still current)
+```
+
+- A filter change sends at most two calls (bonds and facets). A sort change, a volume-period change, or a grouping toggle sends only a bonds call. Typing in the rail's issuer search sends only a facets call with `issuerSearch`, debounced the same way. Expanding an issuer group sends one bonds call with `group` (AC-11).
+- A response for a superseded query is discarded even if it arrives. Earlier results are never presented as current: from the moment a new query starts loading, the list is marked as loading, and on error it is emptied (AC-16).
+- A `400` means the URL held a combination the server refuses: the error offers "Clear filters" instead of Retry. A `403` (the origin check failed, a deployment fault) is shown as the generic error with Retry.
+- The page never shows a mix of two queries: a late page of an old query is dropped.
+
+### 4.2 Screens
+
+- **Header.** Match count (`totals.matching`), "% rated A or better", issuer count, active tags with remove buttons, and "Clear all" (AC-9). Presets "Pays monthly" and "Matures within 1 year" (AC-6).
+- **Filter rail.** Sections as in the design (AC-4, AC-5):
+  - Credit rating: grade chips (the lead rating's grade) and agency chips ("rated by": a bond matches when any selected agency rates it). A note under the agency chips says "A bond rated by several agencies is counted under each", because those counts can add up to more than the match count.
+  - Coupon: dual slider 0–16 in 0.25 steps, with the 32-bin histogram and the unknown-count hint.
+  - Time to maturity: 0–10 years in 0.25 steps, the 20-bin histogram, and "Include matured".
+  - Issuer: search box, the facets' issuers with counts, multi-select up to 20, and issuer-type chips.
+  - Security and seniority.
+  - Interest payout and structure.
+  - More filters: "Hide bonds with a recorded payment default" (`hideDefaults`: any agency rating D, not only the lead rating), and the disabled "needs data" entries.
+
+  Every chip shows its facet count and is dimmed at zero unless selected. A range's top value means "no upper bound", as the API defines.
+- **Search box.** Free text, at most 64 characters (the input refuses more). While typing, suggestions list up to six of the facets response's `issuers` that contain the text. Picking one adds it to the issuer filter and clears the text.
+- **Toolbar** (AC-10, AC-12):
+  - Sort select: Rating best first, Coupon high to low, Maturity soonest, Price in ₹ low to high, Issuer A to Z, Traded volume high to low.
+  - Group by issuer, Compact rows, Hide filters.
+  - Columns menu with the three presets and per-column checkboxes.
+- **Table.**
+  - Sortable headers toggle direction. The Traded volume header holds the period select.
+  - The Rating cell shows the lead rating (chosen by agency preference) and its agency. The Bond cell shows a "Default on record" tag when `defaultOnRecord` is true, whatever the lead rating; group rows show "N with a default on record" from `defaultOnRecordCount` when it is above 0.
+  - Group rows show bond count, best-to-worst rating, coupon range, maturity range and summed volume. They expand on click or Enter (AC-11).
+  - Clicking a row, or Enter/Space on it, opens the detail (AC-13):
+    - ISIN, BSE scrip code;
+    - the lead rating with agency, rating date and outlook, then every agency's current rating (agency, rating, date, outlook) from `ratings`;
+    - backing, repayment priority, issuer type;
+    - last-day volume, last price date, price of one bond in ₹, face value;
+    - income per ₹1 lakh face value ("Not on record" for part-repayment bonds);
+    - when `defaultOnRecord` is true, "Default on record" with each agency whose current rating in `ratings` has notch `D`, for example "ICRA rates this bond D", even when the lead rating shown is not D;
+    - "Not on record" for NSE symbol, BSE security name and outstanding principal.
+- **Infinite scroll.** An `IntersectionObserver` sentinel 400 px below the last row requests the next page (AC-3).
+- **Stale banner.** When stale: "The latest trade in this data is dated D MMM YYYY (N days ago). Prices are shown as recorded." (AC-14).
+- **Empty state.** "No bonds match all of these", suggestions from `emptyStateSuggestions` as "Remove ‘X’ → N bonds", and "Clear all filters" (AC-15).
+- **Footer.** "Not investment advice." with a one-line data note (no yield wording) (AC-20).
+- **Responsive (AC-19).**
+  - At ≤ 900 px the rail becomes a bottom drawer (modal dialog), opened by a Filters button and closed by Esc, its close button, or "Show N bonds" (N is `totals.matching`).
+  - At ≤ 700 px rows render as cards with labelled fields.
+  - Nothing overflows horizontally at 360 px.
+- **Themes (AC-20).** Light and dark follow `prefers-color-scheme`. A `data-theme` attribute on the root can force either (used by tests). Both palettes meet WCAG 2.1 AA contrast. `prefers-reduced-motion` disables transitions.
+- **Keyboard and semantics (AC-17, AC-20).**
+  - Chips are toggle buttons with `aria-pressed`.
+  - Sliders are native range inputs with paired number inputs.
+  - Info buttons open a non-modal popover with the topic's title, text and example. Esc, an outside click or the button closes it and returns focus to the button.
+  - The columns menu and drawer trap focus while open.
+  - Rows and group rows are focusable with `aria-expanded`.
+
+## 5. Contract consumption
+
+- **OpenAPI copy.** `docs/specs/data-processing-service-read-openapi.yaml` is a byte-for-byte copy of data-processing-service's read OpenAPI at a recorded commit of its merged `origin/main` (1.1.0 or later). `docs/specs/data-processing-service-copies.md` records the source commit. `scripts/sync_dps_openapi.sh` copies it; `--check` fails when the copy differs from the recorded commit's file (harness §13). The copy is added in the PR that adds the API client, after data-processing-service's routes PR has merged.
+- **Generated types.** `src/api/generated/` is generated from the copy by `openapi-typescript`. `make check-contracts` regenerates and fails on drift.
+- **Fixtures.** Every Playwright mock fixture under `tests/e2e/fixtures/` is validated by Ajv against the copy's response schemas in `make check-contracts`, so the mocked API cannot drift from the provider.
+
+## 6. Security and data
+
+Response headers for the site, set by the CloudFront response-headers policy of the default behaviour (section 8):
+
+- `Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'`. `connect-src` is `'self'` only, because the API is same-origin.
+- `Strict-Transport-Security: max-age=31536000; includeSubDomains`.
+- `X-Content-Type-Options: nosniff`.
+- `Referrer-Policy: no-referrer`.
+- `X-Frame-Options: DENY`.
+
+Other rules:
+
+- The build emits no inline script or `<style>` element. Dynamic sizes (histogram bars, slider fill) are set through React's `style` property, which writes the CSSOM and is allowed under `style-src 'self'`.
+- The Inter font files are served from this origin (`public/fonts/`, SIL Open Font License 1.1, licence file committed).
+- No PII: nothing is collected, stored (preferences hold only UI choices) or sent beyond the query parameters.
+- The origin secret (section 8) exists only in Terraform state and the CloudFront origin configuration. It is never in the repository, the build, or any browser request.
+
+## 7. Performance
+
+- **JS budget.** The gzipped total of all emitted `.js` files is at most 200 KB; `scripts/check_bundle.mjs` fails `make build` above it. Runtime dependencies are React and React DOM only; no router, state or UI library.
+- **Asset caching.** Static assets are content-hashed by Vite and uploaded with `Cache-Control: public, max-age=31536000, immutable`; `index.html` is uploaded with `Cache-Control: no-cache`.
+- **FCP < 2 s at p75 on 4G**, checked in the lab only. A Playwright test on Chromium throttles the network (CDP emulation: 4 Mbit/s down, 1.5 Mbit/s up, 150 ms round trip) and fails if First Contentful Paint of the built site exceeds 2 s. The site has no analytics, so real-user p75 is not measured (tech debt).
+- **Shared cache.** Screener responses are cached at the edge for 60 s per canonical query (section 8), so popular views, the default first page above all, are served without reaching the API.
+- **Freshness.** data-processing-service serves the screener from an in-memory copy up to 60 minutes old (prices change once a day), and the edge may add up to 60 s more: a view can be up to about 61 minutes behind the database. The stale banner (AC-14) is about the data's latest trade date, not this delay.
+
+## 8. Infrastructure
+
+One Terraform root, `infra/application`, because every resource is disposable: the site bucket holds only build output, recreated from Git. Terraform state lives in the S3 bucket `bond-screener-web-terraform-state` (assumed name), key `application/terraform.tfstate`, region `var.aws_region`. The deploy workflow creates the bucket if absent, with versioning, SSE-S3 and public access blocked, as data-processing-service's workflow does.
+
+| Resource | Settings |
+|---|---|
+| Providers | `aws` in `var.aws_region` (assumed `ap-south-1`, as data-processing-service), and `aws.us_east_1` for ACM, the alarm and its topic (CloudFront requires its certificate and publishes its metrics there) |
+| `aws_s3_bucket.site` | Name `bond-screener-web-site-<account id>` (from `aws_caller_identity`); all public access blocked; `BucketOwnerEnforced`; SSE-S3; `force_destroy = true` |
+| `aws_cloudfront_origin_access_control.site` | S3, `sigv4`, signing `always` |
+| `aws_s3_bucket_policy.site` | `s3:GetObject` on `site/*` and `s3:ListBucket` on the bucket, for principal `cloudfront.amazonaws.com`, only when `AWS:SourceArn` equals this distribution's ARN. With `ListBucket`, a missing key is S3's own `404`, so no distribution-wide error page is needed |
+| `data.aws_ssm_parameter.screener_origin_secret` | `var.screener_origin_secret_parameter` (default `/data-processing-service/screener-origin-secret`), with decryption. Data-processing-service creates it (its LLD 20.10). The value lands in this root's state |
+| `aws_acm_certificate.site` (us-east-1) | `bonds.kagent.app`, DNS validation; validation records in `var.hosted_zone_id` with `allow_overwrite = true` (validation records only) |
+| `aws_cloudfront_cache_policy.site` | Min TTL 0 (so `no-cache` on `index.html` is honoured), default 86,400 s, max 31,536,000 s; no query string, header or cookie in the cache key; gzip and Brotli |
+| `aws_cloudfront_cache_policy.screener` | Min TTL 0, default 60 s, max 60 s (the API sends `public, max-age=60`); **all query strings** in the cache key and forwarded; no header or cookie; gzip and Brotli |
+| `aws_cloudfront_response_headers_policy.site` | The headers of section 6 |
+| `aws_cloudfront_response_headers_policy.screener` | HSTS and `nosniff` only, without overriding the API's own headers (its `Content-Security-Policy: default-src 'none'`) |
+| `aws_cloudfront_distribution.site` | See below |
+| `aws_route53_record` A and AAAA | `bonds.kagent.app` alias to the distribution in `var.hosted_zone_id`; `allow_overwrite = false`, so an existing record of that name stops the apply instead of being replaced. The zone itself is never managed here |
+| `aws_sns_topic.alarms` (us-east-1) | `bond-screener-web-alarms`; an email subscription only when `var.alert_email` is set (default `null`; it stays unset for the pilot, an accepted risk) |
+| `aws_cloudwatch_metric_alarm.cloudfront_5xx` (us-east-1) | `AWS/CloudFront` `5xxErrorRate`, dimensions `DistributionId`, `Region = Global`; Average; period 60 s; 5 of 5 datapoints above 1 (percent); missing data not breaching; alarm and OK actions to the topic. This is the webapp's only alarm |
+
+`aws_cloudfront_distribution.site` settings:
+
+- **Viewer side.** Alias `bonds.kagent.app`; the certificate above, `TLSv1.2_2021`, SNI; HTTP/2 and HTTP/3; IPv6; `PriceClass_All`; default root object `index.html`; no access logging (it would record IP addresses); no web ACL (AWS WAF deferred, tech debt).
+- **Origins.**
+  - `site`: the bucket, through OAC.
+  - `screener-api`: `var.api_domain_name` (default `processing.kagent.app`), HTTPS only, `TLSv1.2`, origin read timeout 30 s. It has the custom origin header `X-Screener-Origin-Secret` set to the SSM value.
+- **Default behaviour.** Origin `site`, `GET`/`HEAD`, `redirect-to-https`, compression, the site cache policy and the site headers policy.
+- **Ordered behaviour `/v1/screener/*`.** Origin `screener-api`, `GET`/`HEAD`, `redirect-to-https`, compression, the screener cache policy and the screener headers policy. No origin request policy, so CloudFront sends the origin's domain as `Host` and no viewer header or cookie.
+- **Error caching.** Custom error responses with error caching minimum TTL 0 and no replacement page for `403`, `500`, `502`, `503` and `504`. A refused or failed screener call is never served from the cache, and the API's problem bodies pass through unchanged.
+
+Variables:
+
+| Variable | Default |
+|---|---|
+| `aws_region` | `ap-south-1` |
+| `hosted_zone_id` | required; from the `HOSTED_ZONE_ID` secret |
+| `domain_name` | `bonds.kagent.app` |
+| `api_domain_name` | `processing.kagent.app` |
+| `screener_origin_secret_parameter` | `/data-processing-service/screener-origin-secret` |
+| `alert_email` | `null` |
+
+Outputs: `site_bucket_name`, `distribution_id`, `distribution_domain_name`.
+
+**Origin-secret rotation** (data-processing-service's runbook, LLD 20.10):
+
+1. Data-processing-service adds a generation, so it accepts the old and the new value and the parameter holds the new one.
+2. Here, run `deploy.yml` by `workflow_dispatch`. Terraform reads the new value and updates the origin header.
+3. Data-processing-service removes the old generation.
+
+**AWS WAF, deferred.** Adding it later is one change to this root: an `aws_wafv2_web_acl` in us-east-1 (scope `CLOUDFRONT`) with a rate-based rule per IP scoped to `/v1/screener/*`, associated through the distribution's `web_acl_id`, and the matching `wafv2:*` permissions for the deploy role. AWS list prices as known at design time give an estimate of about $6 a month plus about $0.60 per million requests.
+
+`make check-infra` runs `terraform fmt -check`, `validate` and `terraform test` with mocked providers, with no credentials (I-INF-01 to I-INF-05).
+
+### 8.1 Deploy role (created by the user)
+
+The deploy workflow assumes an IAM role through GitHub OIDC (`AWS_ROLE_TO_ASSUME`). The user creates it; its ARN is `pending` and is never written into this repository.
+
+Trust: `token.actions.githubusercontent.com` with audience `sts.amazonaws.com` and subject `repo:maverickuser/bond-screener-web:environment:prod`.
+
+Permissions, least privilege, scoped to this repository's resources where the service allows:
+
+- **S3:** create and configure the state bucket and the site bucket (bucket, public access block, ownership, encryption, policy, tagging); `GetObject`, `PutObject`, `DeleteObject`, `ListBucket` on both.
+- **SSM:** `ssm:GetParameter` on the parameter `/data-processing-service/screener-origin-secret` in `ap-south-1`. The parameter uses the AWS-managed `aws/ssm` key. Whether the role also needs `kms:Decrypt` on that key, through `kms:ViaService` for SSM, is checked when the role is created; the S-WEB-01 smoke fails if decryption is refused.
+- **CloudFront:** distribution, origin access control, cache policies and response headers policies (create, get, update, delete, tag); `CreateInvalidation`, `GetInvalidation`.
+- **ACM in us-east-1:** request, describe, delete, list and tag certificates.
+- **Route 53:** `GetHostedZone`, `ListResourceRecordSets`, `ChangeResourceRecordSets` on the `kagent.app` zone only; `GetChange`.
+- **CloudWatch in us-east-1:** `PutMetricAlarm`, `DescribeAlarms`, `DeleteAlarms`, `ListTagsForResource`, `TagResource`.
+- **SNS in us-east-1:** create, get and set attributes of, tag and delete the alarm topic; `Subscribe`, `Unsubscribe`.
+- **STS:** `GetCallerIdentity`.
+
+## 9. CI, deploy and operations
+
+### 9.1 Command contract (Makefile)
+
+| Command | Purpose | Needs |
+|---|---|---|
+| `make fmt` | Prettier write; `terraform fmt` | Node |
+| `make lint` | Prettier check, ESLint (module rules of section 2.1), `tsc --noEmit` | Node |
+| `make test-unit` | Vitest unit tests with a unit-only V8 coverage report; no network, real timers or browser | Node |
+| `make coverage-check` | Fails unless unit line coverage of authored code under `src/` (generated types excluded) is strictly greater than 95% | Node |
+| `make test-integration` | Builds the site and runs Playwright against it, serving the build and the mocked `/v1/screener/*` from one local origin, on Chromium, WebKit and Firefox | Node, Playwright browsers |
+| `make build` | Vite production build into `dist/` and the 200 KB gzipped JS budget | Node |
+| `make check-contracts` | OpenAPI copy `--check`, generated-type drift, fixture validation | Node |
+| `make check-docs` | `scripts/test_check_docs.py` then `scripts/check_docs.py` (the harness §7.1 checks) | Python 3 |
+| `make check-infra` | `terraform fmt -check`, `validate`, mocked `terraform test` | Terraform 1.16.4, no credentials |
+| `make check` | Every target above except `fmt` | All of the above |
+
+No target is a placeholder that succeeds. The bootstrap PR defines every target. Three have nothing to check until a later PR, so until then each is a stub that fails: it exits 1 with "arrives in <PR>". They are `check-contracts` (until the OpenAPI copy, W12b), `test-integration` (until the app wiring, W16) and `check-infra` (until the first Terraform, W14). A stub target is left out of `make check` and has no CI stage until its PR replaces it with the real command. That PR adds the CI stage and moves the target into `make check`. AGENTS.md states this rule and lists the targets; `make check-docs` fails when a document names a target the Makefile lacks.
+
+### 9.2 `ci.yml`
+
+- Triggers: every pull request, whatever its base, and pushes to `main`.
+- No AWS credentials; `permissions: contents: read`.
+- Staged jobs, in order:
+  1. install (`npm ci`, cached by lockfile);
+  2. lint;
+  3. unit tests and coverage;
+  4. contracts and docs;
+  5. integration (Playwright, browsers installed by `npx playwright install --with-deps` at the pinned version);
+  6. build (budget);
+  7. infrastructure checks;
+  8. `ci passed`, which succeeds only when every stage did and is the required check on `main`.
+- It is also callable (`workflow_call`), so the deploy workflow reruns it on the exact commit.
+
+### 9.3 `deploy.yml`
+
+```text
+on: push to main, workflow_dispatch; concurrency group bond-screener-web-deploy, never cancelled
+gate (no environment):   active = secrets.AWS_ROLE_TO_ASSUME != '' && secrets.HOSTED_ZONE_ID != ''
+                         when inactive: writes a notice "Deploy inactive: AWS_ROLE_TO_ASSUME and HOSTED_ZONE_ID are not set" and succeeds
+checks  (if active):     uses ci.yml on the same commit; uploads dist/ as an artifact
+deploy  (if active, environment prod, id-token: write):
+  1. assume the role by OIDC; verify the zone is the public kagent.app zone and record the account
+  2. create the state bucket if absent
+  3. terraform init and apply infra/application (TF_VAR_hosted_zone_id from the secret); this reads the origin secret from SSM
+  4. upload dist/assets/ with immutable caching (no delete, so pages cached before the deploy keep their assets)
+  5. upload fonts, then index.html last, with no-cache
+  6. invalidate / and /index.html and wait
+smoke   (if active):     S-WEB-01 against https://bonds.kagent.app
+```
+
+- Secrets are read into environment variables in the gate step and compared there, because `secrets` cannot be used in a job-level `if`.
+- With either secret missing, no job after the gate runs, nothing assumes a role, and no merge deploys (decision 0002).
+- Once the user sets both secrets, the next push to `main` or a manual run deploys.
+- The first active deploy needs data-processing-service's origin-secret parameter to exist; its plan creates it before this repository's infrastructure PR merges.
+- Nothing is ever applied from a workstation.
+
+### 9.4 Observability and runbook
+
+- The site sends no telemetry. Server-side signals are CloudFront's default metrics and data-processing-service's screener metrics.
+- **`cloudfront_5xx` alarm.** Edge 5xx come from either origin. Check them in order:
+  1. For the site origin: the OAC settings and the bucket policy's `AWS:SourceArn` (a recreated distribution changes it; reapply Terraform through the workflow).
+  2. For `/v1/screener/*`: data-processing-service's screener 5xx alarms and its `503` log lines.
+- **A burst of `403` on `/v1/screener/*`** means the origin header no longer matches an accepted value, for example a rotation step missed. Rerun this repository's deploy, then check data-processing-service's `ScreenerRequest` with `Outcome=FORBIDDEN`.
+- **No notifications for the pilot.** The alarm topic has no subscriber while `alert_email` is unset. This is an accepted risk and tech debt, and no rollout step depends on it.
+
+## 10. Configuration
+
+| Input | Status |
+|---|---|
+| Domain `bonds.kagent.app` | known (G1) |
+| API origin domain `processing.kagent.app` | known (data-processing-service) |
+| Origin-secret parameter `/data-processing-service/screener-origin-secret` | known design; created by data-processing-service before this repository's infrastructure PR merges |
+| Hosted zone ID for `kagent.app` (`HOSTED_ZONE_ID` secret in this repository) | pending: the user sets it |
+| OIDC deploy role (`AWS_ROLE_TO_ASSUME` secret), including `ssm:GetParameter` | pending: the user creates the role and sets it |
+| AWS region for the bucket and state | assumed: `ap-south-1`, as data-processing-service |
+| State bucket name `bond-screener-web-terraform-state` | assumed; a name collision fails the first deploy and needs a new name |
+| Alert recipient `alert_email` | stays unset for the pilot (accepted risk) |
+| Node.js, npm package and action versions | pinned by the bootstrap PR |
+
+## 11. Tests
+
+The catalogue with IDs is [testing-strategy.md](../engineering/testing-strategy.md):
+
+| IDs | Sections |
+|---|---|
+| U-WEB-01 to U-WEB-20 | 3–4, 9.1 |
+| C-WEB-01, C-WEB-02 | 5 |
+| I-WEB-01 to I-WEB-14 | 4, 6, 7 |
+| I-INF-01 to I-INF-06 | 8, 9.3 |
+| S-WEB-01 (release only) | 9.3 |
