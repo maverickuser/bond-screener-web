@@ -13,7 +13,7 @@ Goal: the public, read-only bond screener at `https://bonds.kagent.app`, as a st
 |---|---|
 | G1 requirement | approved 2026-11-28 |
 | G2 design | approved 2026-11-28 |
-| G3 task DAG and stack layout | pending |
+| G3 task DAG and stack layout | approved 2026-11-28 |
 
 ## Scope in this repository
 
@@ -21,7 +21,7 @@ In merge order (lead HLD section 8). No merge deploys: CI only, and `deploy.yml`
 
 1. **Design documents** (W1, `docs/bond-screener-web-design`, this branch).
 2. **Bootstrap** (W2, U-WEB-16): AGENTS.md, CLAUDE.md, Makefile, ESLint module rules, the coverage gate, `ci.yml`, PR template, status file, app shell.
-   - `check-contracts`, `test-integration` and `check-infra` start as failing stubs, outside `make check` and CI, until W12b, W16 and W14 make them real.
+   - `check-contracts`, `test-integration`, `check-infra` and `check-docs` start as failing stubs, outside `make check` and CI, until W12b, W16, W14 and W3 make them real.
    - Then the docs check (W3, U-WEB-19).
 3. **Domain** (W4, W5): U-WEB-17, U-WEB-12, U-WEB-07, U-WEB-08, U-WEB-13.
 4. **Components** (W6 to W10b): U-WEB-15, U-WEB-18, U-WEB-09, U-WEB-14, U-WEB-10, U-WEB-11, U-WEB-20.
@@ -37,7 +37,7 @@ The task DAG for both repositories is in the lead plan and its `tasks.json` in d
 
 | Task | Repository | Stack | Type | Title | Prod lines | Depends on | Test IDs | NFR | Branch | PR | State |
 |---|---|---|---|---|---|---|---|---|---|---|---|
-| W1 | bond-screener-web | SW1 | design | Design: webapp LLD, decisions 0001-0002, testing strategy (U-WEB-18 to U-WEB-20 added), tech debt, plan | 0 | - | - | - | `docs/bond-screener-web-design` | - | planned |
+| W1 | bond-screener-web | SW1 | design | Design: webapp LLD, decisions 0001-0002, testing strategy (U-WEB-18 to U-WEB-20 added), tech debt, plan | 0 | - | - | - | `docs/bond-screener-web-design` | [#1](https://github.com/maverickuser/bond-screener-web/pull/1) | pr_open |
 | W2 | bond-screener-web | SW1 | code | Bootstrap: toolchain pins, Makefile with failing stubs for later targets, ESLint module rules, coverage gate, ci.yml, PR template, AGENTS.md, status file, app shell | 385 | W1 | U-WEB-16 | security, config | `feat/bond-screener-webapp-bootstrap` | - | planned |
 | W3 | bond-screener-web | SW1 | code | Documentation check: scripts/check_docs.py with tests, make check-docs, CI stage | 170 | W2 | U-WEB-19 | - | `feat/bond-screener-webapp-docs-check` | - | planned |
 | W4 | bond-screener-web | SW1 | code | Domain core: ScreenerFilters, canonicalQuery, ScreenerSort/toggleOrder, VolumePeriod, format, view types for rows, groups and facets | 330 | W3 | U-WEB-17, U-WEB-12 | compatibility | `feat/bond-screener-webapp-domain-core` | - | planned |
@@ -97,7 +97,8 @@ Stacks:
 
 - 2026-11-28: G1 approved. Design written on `docs/bond-screener-webapp` (renamed `docs/bond-screener-web-design` at G3 review): LLD, decisions 0001 and 0002, testing strategy, tech debt.
 - 2026-11-28: G2 review changes: same-origin `/v1/screener/*` behaviour with a 60 s shared cache and the origin secret header; CSP `connect-src 'self'`; canonical query strings; retries only on 429/503 (full jitter) and once on network errors; no WAF in v1 (tech debt); no alarm notifications (accepted risk); income label and all agencies' ratings in the detail. New test U-WEB-17.
-- 2026-11-28: second G2 revision: data-processing-service now serves the screener from an in-memory copy (responses up to about 120 s behind the database with the edge cache); agency chips are "rated by" with a "counted under each" note; rating text explains agency preference; route throttles in data-processing-service are 10 per second, burst 20.
+- 2026-11-28: second G2 revision: data-processing-service now serves the screener from an in-memory copy (responses up to about 120 s behind the database with the edge cache); agency chips are "rated by" with a "counted under each" note; rating text explains agency preference; route throttles in data-processing-service are 10 per second, burst 20 (superseded by revision 3.1).
 - 2026-11-28: revision 3.1: the copy lifetime in data-processing-service is one hour, so views are up to about 61 minutes behind the database; a bond with any agency rated D is a recorded default (`defaultOnRecord`): tag in the list, the agency named in the detail, hidden by `hideDefaults`.
-- 2026-11-28: G2 approved. Task DAG set (W1 to W19, five stacks) in the lead plan; waiting for G3.
+- 2026-11-28: G2 approved. Task DAG set in the lead plan: W1 to W19, five stacks (six after revision 2).
 - 2026-11-28: plan revision 2 after the G3 critique: W10 and W12 split, failing stub targets in the bootstrap, new U-WEB-18 to U-WEB-20, design branch renamed `docs/bond-screener-web-design`.
+- 2026-11-28: G3 approved: task DAG (W1 to W19 with W10a/b and W12a/b, six stacks) and stack layout. W1 opened as PR #1.

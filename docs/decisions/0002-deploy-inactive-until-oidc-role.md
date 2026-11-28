@@ -1,7 +1,7 @@
 # 0002 — Merge without deploying until the OIDC role and secrets exist
 
 Date: 2026-11-28
-Status: accepted (design; awaiting G2)
+Status: accepted (G2 approved 2026-11-28)
 
 ## Context
 

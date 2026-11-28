@@ -1,6 +1,6 @@
 # Bond Screener web — low-level design
 
-Status: proposed, revised after G2 review (2026-11-28). Nothing in this repository is built yet; this document specifies what the bootstrap and feature PRs build.
+Status: approved at G2 (2026-11-28). Nothing in this repository is built yet; this document specifies what the bootstrap and feature PRs build.
 
 Authority: this LLD is authoritative for this repository's behaviour. The cross-repository design is the lead [HLD](https://github.com/maverickuser/data-processing-service/blob/main/docs/specs/bond-screener-webapp-hld.md) in data-processing-service. The API is defined by data-processing-service's read OpenAPI 1.1.0 (until it merges: its [proposal](https://github.com/maverickuser/data-processing-service/blob/main/docs/specs/screener-read-openapi-proposal.yaml)) and its [LLD sections 20.6–20.11](https://github.com/maverickuser/data-processing-service/blob/main/docs/specs/structured-file-processing-lld.md#206-screener-universe-and-derived-attributes). The approved requirement, with its G2 amendments, is data-processing-service's [requirement.md](https://github.com/maverickuser/data-processing-service/blob/main/docs/plans/active/bond-screener-webapp/requirement.md); acceptance criteria are cited as AC-n. Decisions: [0001](../decisions/0001-static-thin-client-on-s3-cloudfront.md), [0002](../decisions/0002-deploy-inactive-until-oidc-role.md).
 
@@ -25,7 +25,7 @@ docs/                      README.md map, specs/ (this LLD, OpenAPI copy and its
 scripts/                   check_docs.py, check_coverage.mjs, check_bundle.mjs, sync_dps_openapi.sh, each with tests
 src/
   domain/                  pure TypeScript: filter model, canonical query, presets, tags, labels, formatting, stale rule, explanations
-  api/                     HTTP client for the two endpoints; generated/ holds types generated from the OpenAPI copy
+  api/                     HTTP client for the two endpoints (W12a, typed by the domain view types); generated/ holds types generated from the OpenAPI copy (W12b)
   state/                   URL codec, preferences storage, query lifecycle (debounce, abort, paging, retries)
   components/              presentational React components (rail, chips, ranges, table, cards, drawer, popovers)
   app/                     wiring: hooks joining state, api and components; main.tsx entry
@@ -55,7 +55,7 @@ Dependencies point inward, enforced by ESLint `import/no-restricted-paths` in `m
 | Module | May import | Never |
 |---|---|---|
 | `domain` | nothing outside `domain` | React, `fetch`, `window`, `localStorage`, `location`, `Math.random` |
-| `api` | `domain`, `api/generated` | React, storage, URL state |
+| `api` | `domain`; `api/generated` once it exists (W12b) | React, storage, URL state |
 | `state` | `domain`, `api` (types and client interface) | React components |
 | `components` | `domain`, React | `api`, `state`, `fetch`, storage |
 | `app` | everything | — |
@@ -80,9 +80,10 @@ A self-test lints planted bad files and asserts each message (U-WEB-16).
 - **`Preset`.** `paysMonthly` sets `interestFrequencies = ['MONTHLY']` on empty filters; `maturesWithinOneYear` sets `maturityYears = ['0', '1']` on empty filters. `applyPreset(current, preset, activePreset)` returns empty filters and no active preset when the preset is already active (AC-6). Any other filter change clears the active preset.
 - **`activeTags(filters)`.** One removable tag per selected value and per active range, with labels such as "Rating AA", "Pays monthly", "Coupon ≥ 9%", "Maturity 0 to 1 yrs", "Including matured", "No default on record", "Search: …" and issuer names. Also `removeTag(filters, tag)` and `clearAll()` (AC-9).
 - **`emptyStateSuggestions(filters, facets)`.** For each tag whose removal has a count derivable from the current facets response, the count of rows without it:
-  - a value that is its group's only selection gives the sum of that group's facet counts;
-  - an active coupon or maturity range gives the sum of its histogram's bins plus its `unknownCount`;
-  - other tags give no suggestion.
+  - in a single-valued group (`ratingGrade`, `issuerType`, `security`, `seniority`, `interestFrequency`, `structure`), where each row is counted exactly once, a value that is its group's only selection gives the sum of that group's facet counts;
+  - an active maturity range gives the sum of its histogram's bins plus `unknownCount` plus `maturedCount` (`maturedCount` is non-zero only with `includeMatured=true`);
+  - an active coupon range gives the sum of its histogram's bins plus `unknownCount`;
+  - `ratingAgency` (a row rated by several agencies is counted under each), `issuer` (the facets list only the top 40 and the selected issuers), `q` and every other tag give no suggestion.
 
   At most four, highest first (AC-15).
 - **`staleness(latestTradeDate, now)`.** Today in `Asia/Kolkata` (via `Intl.DateTimeFormat` with that time zone). Stale when `latestTradeDate` is more than 7 days before it; returns the age in days (AC-14).
@@ -101,12 +102,13 @@ A self-test lints planted bad files and asserts each message (U-WEB-16).
 
 ### 3.2 `api`
 
-- **`ScreenerClient`.** Interface with `listBonds(params, signal)` and `getFacets(params, signal)`. Each returns a typed body generated from the OpenAPI copy, or throws `ApiError` `{ kind: 'throttled' | 'unavailable' | 'network' | 'client' | 'server' | 'timeout', status? }`.
+- **`ScreenerClient`.** Interface with `listBonds(params, signal)` and `getFacets(params, signal)`. Each returns the W4 domain view type of its body (rows, groups and facets), or throws `ApiError` `{ kind: 'throttled' | 'unavailable' | 'network' | 'client' | 'server' | 'timeout', status? }`.
 - **`HttpScreenerClient`.**
   - Calls `GET /v1/screener/bonds?…` and `GET /v1/screener/facets?…`, relative paths, same-origin, with `credentials: 'omit'`. No origin, CORS mode or extra header is configured.
   - Query strings come from `canonicalQuery`, through `toBondsQuery(filters, sort, volumePeriod, mode, pageToken)` and `toFacetsQuery(filters, issuerSearch)`. Facets never receives list parameters.
   - Errors: `429` is `throttled`, `503` is `unavailable`, a `TypeError` from `fetch` is `network`, other `4xx` are `client`, other `5xx` are `server`. A call not answered in 10 seconds is aborted as `timeout`. An `AbortError` from a superseded request is rethrown untouched.
-  - Response bodies are JSON-parsed and shape-checked against the generated types' required properties; a body that fails is `server`.
+  - Response bodies are JSON-parsed and shape-checked against the required properties of the domain view types; a body that fails is `server`.
+  - The client (W12a) uses no generated type and needs nothing from data-processing-service. W12b checks the view types against the generated types (section 5).
 - **`withRetries(call, random, sleep)`** (G2 review).
   - `throttled` and `unavailable` are retried up to 3 times. Before retry `n` (1, 2, 3) it waits a full-jitter delay: uniformly random between 0 and 1 s, 2 s, then 4 s.
   - `network` is retried once, after a full-jitter delay of up to 1 s.
@@ -189,9 +191,10 @@ paging --failure after retries--> loaded with an inline "Could not load more" an
 
 ## 5. Contract consumption
 
-- **OpenAPI copy.** `docs/specs/data-processing-service-read-openapi.yaml` is a byte-for-byte copy of data-processing-service's read OpenAPI at a recorded commit of its merged `origin/main` (1.1.0 or later). `docs/specs/data-processing-service-copies.md` records the source commit. `scripts/sync_dps_openapi.sh` copies it; `--check` fails when the copy differs from the recorded commit's file (harness §13). The copy is added in the PR that adds the API client, after data-processing-service's routes PR has merged.
-- **Generated types.** `src/api/generated/` is generated from the copy by `openapi-typescript`. `make check-contracts` regenerates and fails on drift.
-- **Fixtures.** Every Playwright mock fixture under `tests/e2e/fixtures/` is validated by Ajv against the copy's response schemas in `make check-contracts`, so the mocked API cannot drift from the provider.
+- **OpenAPI copy** (W12b). `docs/specs/data-processing-service-read-openapi.yaml` is a byte-for-byte copy of data-processing-service's read OpenAPI at a recorded commit of its merged `origin/main` (1.1.0 or later). `docs/specs/data-processing-service-copies.md` records the source commit. `scripts/sync_dps_openapi.sh` copies it; `--check` fails when the copy differs from the recorded commit's file (harness §13). The copy is added by W12b, after data-processing-service's routes PR (D17) has merged, not by the API client PR (W12a).
+- **Generated types** (W12b). `src/api/generated/` is generated from the copy by `openapi-typescript`. `make check-contracts` regenerates and fails on drift.
+- **View-type check** (W12b). A type-level test asserts that the W4 domain view types and the W12a client's return types match the generated types; `tsc --noEmit` fails on drift, and W12b fixes any it finds.
+- **Fixtures** (W12b). Every Playwright mock fixture under `tests/e2e/fixtures/` is validated by Ajv against the copy's response schemas in `make check-contracts`, so the mocked API cannot drift from the provider.
 
 ## 6. Security and data
 
@@ -212,7 +215,7 @@ Other rules:
 
 ## 7. Performance
 
-- **JS budget.** The gzipped total of all emitted `.js` files is at most 200 KB; `scripts/check_bundle.mjs` fails `make build` above it. Runtime dependencies are React and React DOM only; no router, state or UI library.
+- **JS budget.** The gzipped total of all emitted `.js` files is at most 200 KB; `scripts/check_bundle.mjs` fails `make build` above it; the budget joins `make build` in W18, and until then `make build` is the Vite build only. Runtime dependencies are React and React DOM only; no router, state or UI library.
 - **Asset caching.** Static assets are content-hashed by Vite and uploaded with `Cache-Control: public, max-age=31536000, immutable`; `index.html` is uploaded with `Cache-Control: no-cache`.
 - **FCP < 2 s at p75 on 4G**, checked in the lab only. A Playwright test on Chromium throttles the network (CDP emulation: 4 Mbit/s down, 1.5 Mbit/s up, 150 ms round trip) and fails if First Contentful Paint of the built site exceeds 2 s. The site has no analytics, so real-user p75 is not measured (tech debt).
 - **Shared cache.** Screener responses are cached at the edge for 60 s per canonical query (section 8), so popular views, the default first page above all, are served without reaching the API.
@@ -247,7 +250,7 @@ One Terraform root, `infra/application`, because every resource is disposable: t
   - `screener-api`: `var.api_domain_name` (default `processing.kagent.app`), HTTPS only, `TLSv1.2`, origin read timeout 30 s. It has the custom origin header `X-Screener-Origin-Secret` set to the SSM value.
 - **Default behaviour.** Origin `site`, `GET`/`HEAD`, `redirect-to-https`, compression, the site cache policy and the site headers policy.
 - **Ordered behaviour `/v1/screener/*`.** Origin `screener-api`, `GET`/`HEAD`, `redirect-to-https`, compression, the screener cache policy and the screener headers policy. No origin request policy, so CloudFront sends the origin's domain as `Host` and no viewer header or cookie.
-- **Error caching.** Custom error responses with error caching minimum TTL 0 and no replacement page for `403`, `500`, `502`, `503` and `504`. A refused or failed screener call is never served from the cache, and the API's problem bodies pass through unchanged.
+- **Error caching.** Custom error responses with error caching minimum TTL 0 and no replacement page for `403` and every cacheable `5xx`: `500`, `501`, `502`, `503` and `504`. A refused or failed screener call is never served from the cache, and the API's problem bodies pass through unchanged.
 
 Variables:
 
@@ -300,13 +303,13 @@ Permissions, least privilege, scoped to this repository's resources where the se
 | `make test-unit` | Vitest unit tests with a unit-only V8 coverage report; no network, real timers or browser | Node |
 | `make coverage-check` | Fails unless unit line coverage of authored code under `src/` (generated types excluded) is strictly greater than 95% | Node |
 | `make test-integration` | Builds the site and runs Playwright against it, serving the build and the mocked `/v1/screener/*` from one local origin, on Chromium, WebKit and Firefox | Node, Playwright browsers |
-| `make build` | Vite production build into `dist/` and the 200 KB gzipped JS budget | Node |
+| `make build` | Vite production build into `dist/`; from W18 also the 200 KB gzipped JS budget | Node |
 | `make check-contracts` | OpenAPI copy `--check`, generated-type drift, fixture validation | Node |
 | `make check-docs` | `scripts/test_check_docs.py` then `scripts/check_docs.py` (the harness §7.1 checks) | Python 3 |
 | `make check-infra` | `terraform fmt -check`, `validate`, mocked `terraform test` | Terraform 1.16.4, no credentials |
 | `make check` | Every target above except `fmt` | All of the above |
 
-No target is a placeholder that succeeds. The bootstrap PR defines every target. Three have nothing to check until a later PR, so until then each is a stub that fails: it exits 1 with "arrives in <PR>". They are `check-contracts` (until the OpenAPI copy, W12b), `test-integration` (until the app wiring, W16) and `check-infra` (until the first Terraform, W14). A stub target is left out of `make check` and has no CI stage until its PR replaces it with the real command. That PR adds the CI stage and moves the target into `make check`. AGENTS.md states this rule and lists the targets; `make check-docs` fails when a document names a target the Makefile lacks.
+No target is a placeholder that succeeds. The bootstrap PR (W2) defines every target. Four have nothing to check until a later PR, so until then each is a stub that fails: it exits 1 with "arrives in <PR>". They are `check-contracts` (until the OpenAPI copy, W12b), `test-integration` (until the app wiring, W16), `check-infra` (until the first Terraform, W14) and `check-docs` (until the docs check, W3). A stub target is left out of `make check` and has no CI stage until its PR replaces it with the real command. That PR adds the CI stage and moves the target into `make check`. AGENTS.md states this rule and lists the targets; `make check-docs` fails when a document names a target the Makefile lacks.
 
 ### 9.2 `ci.yml`
 

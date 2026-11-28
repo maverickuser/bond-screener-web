@@ -1,7 +1,7 @@
 # 0001 — A static React thin client on S3 and CloudFront
 
 Date: 2026-11-28
-Status: accepted (design; awaiting G2)
+Status: accepted (G2 approved 2026-11-28)
 
 ## Context
 
@@ -23,4 +23,4 @@ The owner approved, at G1 on 2026-11-28, a public bond screener at `bonds.kagent
 - The read OpenAPI of data-processing-service is copied byte for byte with provenance; types and test fixtures are checked against it.
 - The origin secret is read from data-processing-service's SSM parameter at deploy time and lands in this repository's Terraform state (accepted). Data-processing-service creates it before this repository's infrastructure PR merges.
 - The site cannot measure real-user performance (no analytics); FCP is checked in the lab.
-- Tests: U-WEB-01 to U-WEB-17, C-WEB-01, C-WEB-02, I-WEB-01 to I-WEB-14, I-INF-01 to I-INF-05.
+- Tests: U-WEB-01 to U-WEB-18 and U-WEB-20, C-WEB-01, C-WEB-02, I-WEB-01 to I-WEB-14, I-INF-01 to I-INF-05.
