@@ -1,0 +1,268 @@
+// ESLint configuration: general rules plus the module and global-owner rules of LLD section 2.1.
+// Every module-rule message says what to do instead, because it is the next author's instruction.
+import js from '@eslint/js';
+import { defineConfig } from 'eslint/config';
+import importPlugin from 'eslint-plugin-import';
+import globals from 'globals';
+import tseslint from 'typescript-eslint';
+
+/** SOURCE_FILES matches authored TypeScript under src/. */
+const SOURCE_FILES = ['src/**/*.{ts,tsx}'];
+
+/**
+ * TEST_FILES matches unit tests. They may set up and stub the globals that only owners touch in
+ * production, so the global-owner rules are off for them, except Math.random: tests use the
+ * injected random source too (LLD 2.1).
+ */
+const TEST_FILES = ['src/**/*.test.{ts,tsx}'];
+
+/** DOMAIN_FILES matches the pure domain module. */
+const DOMAIN_FILES = ['src/domain/**/*.{ts,tsx}'];
+
+/** FETCH_OWNER is the only file that calls fetch. */
+const FETCH_OWNER = 'src/api/client.ts';
+/** STORAGE_OWNER is the only file that touches browser storage. */
+const STORAGE_OWNER = 'src/state/preferences.ts';
+/** LOCATION_OWNER is the only file that reads location or changes history. */
+const LOCATION_OWNER = 'src/state/url.ts';
+/** RANDOM_OWNER is the only file that calls Math.random. */
+const RANDOM_OWNER = 'src/state/random.ts';
+
+const FETCH_MESSAGE = `Only ${FETCH_OWNER} calls fetch. Call the ScreenerClient interface instead (the app injects HttpScreenerClient).`;
+const STORAGE_MESSAGE = `Only ${STORAGE_OWNER} touches browser storage. Use loadPreferences() and savePreferences() instead.`;
+const LOCATION_MESSAGE = `Only ${LOCATION_OWNER} reads location or changes history. Use readFilters() and writeFilters() instead.`;
+const RANDOM_MESSAGE = `Only ${RANDOM_OWNER} calls Math.random. Take the random source as a parameter, injected by app, instead.`;
+
+/**
+ * OWNED_GLOBALS lists each global API with its single owner file. A global is reachable bare
+ * (`fetch`) or through `window`, `globalThis` or `self`, so both forms are restricted.
+ */
+const OWNED_GLOBALS = [
+  { name: 'fetch', owner: FETCH_OWNER, message: FETCH_MESSAGE },
+  { name: 'localStorage', owner: STORAGE_OWNER, message: STORAGE_MESSAGE },
+  { name: 'sessionStorage', owner: STORAGE_OWNER, message: STORAGE_MESSAGE },
+  { name: 'location', owner: LOCATION_OWNER, message: LOCATION_MESSAGE },
+  { name: 'history', owner: LOCATION_OWNER, message: LOCATION_MESSAGE },
+];
+
+/** GLOBAL_OBJECTS are the names through which a browser global can be reached as a property. */
+const GLOBAL_OBJECTS = ['window', 'globalThis', 'self'];
+
+/**
+ * OWNED_PROPERTIES lists each owned API reached as a property: owned globals through a global
+ * object, `document.location`, `document.cookie` and `Math.random`.
+ */
+const OWNED_PROPERTIES = [
+  ...OWNED_GLOBALS.flatMap(({ name, owner, message }) =>
+    GLOBAL_OBJECTS.map((object) => ({ object, property: name, owner, message })),
+  ),
+  { object: 'document', property: 'location', owner: LOCATION_OWNER, message: LOCATION_MESSAGE },
+  { object: 'document', property: 'cookie', owner: STORAGE_OWNER, message: STORAGE_MESSAGE },
+  { object: 'Math', property: 'random', owner: RANDOM_OWNER, message: RANDOM_MESSAGE },
+];
+
+/** DOMAIN_GLOBALS_MESSAGE explains why domain code never uses a browser global. */
+const DOMAIN_GLOBALS_MESSAGE =
+  'domain is pure TypeScript and never uses browser globals. Pass the value in as an argument from state or app instead.';
+
+/** DOMAIN_CLOCK_MESSAGE explains why domain code never reads the clock. */
+const DOMAIN_CLOCK_MESSAGE =
+  'domain never reads the clock. Take the current time as a parameter, as staleness(latestTradeDate, now) does, instead.';
+
+/**
+ * BROWSER_ONLY_GLOBALS are the browser globals that are not ECMAScript built-ins (document,
+ * navigator, URL, setTimeout and the like), less the owned ones, which keep their owner message.
+ */
+const BROWSER_ONLY_GLOBALS = Object.keys(globals.browser).filter(
+  (name) => !(name in globals.builtin) && !OWNED_GLOBALS.some((owned) => owned.name === name),
+);
+
+/** REACT_IMPORTS matches React and React DOM, including their subpaths. */
+const REACT_IMPORTS = ['react', 'react/*', 'react-dom', 'react-dom/*'];
+
+/**
+ * restrictedGlobals returns the `no-restricted-globals` options for a file owning `ownedBy`
+ * (a file path, or null for none), plus any `extra` entries.
+ * @returns {import('eslint').Linter.RuleEntry}
+ */
+function restrictedGlobals(ownedBy, extra = []) {
+  const owned = OWNED_GLOBALS.filter((global) => global.owner !== ownedBy).map(
+    ({ name, message }) => ({ name, message }),
+  );
+  return ['error', ...owned, ...extra];
+}
+
+/**
+ * restrictedProperties returns the `no-restricted-properties` options for the entries of
+ * OWNED_PROPERTIES that `keep` accepts, plus any `extra` entries.
+ * @returns {import('eslint').Linter.RuleEntry}
+ */
+function restrictedProperties(keep, extra = []) {
+  const owned = OWNED_PROPERTIES.filter(keep).map(({ object, property, message }) => ({
+    object,
+    property,
+    message,
+  }));
+  return ['error', ...owned, ...extra];
+}
+
+/** notOwnedBy returns a filter keeping the OWNED_PROPERTIES entries that `owner` does not own. */
+function notOwnedBy(owner) {
+  return (entry) => entry.owner !== owner;
+}
+
+/**
+ * zone returns one `import/no-restricted-paths` zone: files under `target` may not import from
+ * `from`, with a message saying what to do instead.
+ */
+function zone(target, from, message) {
+  return { target: `./src/${target}`, from: `./src/${from}`, message };
+}
+
+/** MODULE_ZONES are the dependency rules of LLD section 2.1: dependencies point inward. */
+const MODULE_ZONES = [
+  zone(
+    'domain',
+    'api',
+    'domain imports nothing outside domain. Move the shared type into domain and import it from api instead.',
+  ),
+  zone(
+    'domain',
+    'state',
+    'domain imports nothing outside domain. Pass the value in as an argument from state instead.',
+  ),
+  zone(
+    'domain',
+    'components',
+    'domain imports nothing outside domain. Keep rendering in components and import domain from there instead.',
+  ),
+  zone('domain', 'app', 'domain imports nothing outside domain. Do the wiring in app instead.'),
+  zone('api', 'state', 'api may import only domain and api/generated. Let state call api instead.'),
+  zone(
+    'api',
+    'components',
+    'api may import only domain and api/generated. Let components receive data as props instead.',
+  ),
+  zone('api', 'app', 'api may import only domain and api/generated. Do the wiring in app instead.'),
+  zone(
+    'state',
+    'components',
+    'state never imports React components. Expose state through a hook in app instead.',
+  ),
+  zone('state', 'app', 'state may import only domain and api. Do the wiring in app instead.'),
+  zone(
+    'components',
+    'api',
+    'components never import api. Receive data as props and let app call the ScreenerClient instead.',
+  ),
+  zone(
+    'components',
+    'state',
+    'components never import state. Receive values and callbacks as props from app instead.',
+  ),
+  zone(
+    'components',
+    'app',
+    'components never import app. Receive values and callbacks as props from app instead.',
+  ),
+];
+
+/**
+ * noReact returns the `no-restricted-imports` options banning React from `module`.
+ * @returns {import('eslint').Linter.RuleEntry}
+ */
+function noReact(module, instead) {
+  return [
+    'error',
+    { patterns: [{ group: REACT_IMPORTS, message: `${module} never imports React. ${instead}` }] },
+  ];
+}
+
+/**
+ * createConfig returns the flat ESLint configuration for a repository rooted at `rootDir`. The
+ * module zones resolve against `rootDir`, so the self-test can lint planted files in a temporary
+ * repository with exactly these rules.
+ */
+export function createConfig(rootDir) {
+  return defineConfig(
+    { ignores: ['node_modules/', 'dist/', 'coverage/'] },
+    js.configs.recommended,
+    {
+      files: ['**/*.{js,mjs}'],
+      languageOptions: { globals: globals.node },
+    },
+    {
+      files: ['vite.config.ts'],
+      extends: [tseslint.configs.strict],
+      languageOptions: { globals: globals.node },
+    },
+    {
+      files: SOURCE_FILES,
+      extends: [tseslint.configs.strict],
+      plugins: { import: importPlugin },
+      settings: {
+        'import/resolver': { node: { extensions: ['.ts', '.tsx', '.js', '.mjs'] } },
+      },
+      rules: {
+        'import/no-restricted-paths': ['error', { basePath: rootDir, zones: MODULE_ZONES }],
+        'no-restricted-globals': restrictedGlobals(null),
+        'no-restricted-properties': restrictedProperties(notOwnedBy(null)),
+      },
+    },
+    // Browser globals everywhere in src/ except domain, which has ECMAScript globals only.
+    { files: SOURCE_FILES, ignores: DOMAIN_FILES, languageOptions: { globals: globals.browser } },
+    {
+      files: DOMAIN_FILES,
+      rules: {
+        'no-restricted-imports': noReact(
+          'domain',
+          'Keep domain pure TypeScript and render in components instead.',
+        ),
+        'no-restricted-globals': restrictedGlobals(
+          null,
+          BROWSER_ONLY_GLOBALS.map((name) => ({ name, message: DOMAIN_GLOBALS_MESSAGE })),
+        ),
+        'no-restricted-properties': restrictedProperties(notOwnedBy(null), [
+          { object: 'Date', property: 'now', message: DOMAIN_CLOCK_MESSAGE },
+        ]),
+        'no-restricted-syntax': [
+          'error',
+          {
+            selector: "NewExpression[callee.name='Date'][arguments.length=0]",
+            message: DOMAIN_CLOCK_MESSAGE,
+          },
+        ],
+      },
+    },
+    {
+      files: ['src/api/**/*.{ts,tsx}'],
+      rules: {
+        'no-restricted-imports': noReact(
+          'api',
+          'Return plain data and let app pass it to components instead.',
+        ),
+      },
+    },
+    { files: [FETCH_OWNER], rules: ownerRules(FETCH_OWNER) },
+    { files: [STORAGE_OWNER], rules: ownerRules(STORAGE_OWNER) },
+    { files: [LOCATION_OWNER], rules: ownerRules(LOCATION_OWNER) },
+    { files: [RANDOM_OWNER], rules: ownerRules(RANDOM_OWNER) },
+    {
+      files: TEST_FILES,
+      rules: {
+        'no-restricted-globals': 'off',
+        'no-restricted-properties': restrictedProperties((entry) => entry.owner === RANDOM_OWNER),
+      },
+    },
+  );
+}
+
+/** ownerRules returns the global restrictions for `owner`, which may use the API it owns. */
+function ownerRules(owner) {
+  return {
+    'no-restricted-globals': restrictedGlobals(owner),
+    'no-restricted-properties': restrictedProperties(notOwnedBy(owner)),
+  };
+}
+
+export default createConfig(import.meta.dirname);

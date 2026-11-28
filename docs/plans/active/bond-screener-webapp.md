@@ -37,8 +37,8 @@ The task DAG for both repositories is in the lead plan and its `tasks.json` in d
 
 | Task | Repository | Stack | Type | Title | Prod lines | Depends on | Test IDs | NFR | Branch | PR | State |
 |---|---|---|---|---|---|---|---|---|---|---|---|
-| W1 | bond-screener-web | SW1 | design | Design: webapp LLD, decisions 0001-0002, testing strategy (U-WEB-18 to U-WEB-20 added), tech debt, plan | 0 | - | - | - | `docs/bond-screener-web-design` | [#1](https://github.com/maverickuser/bond-screener-web/pull/1) | pr_open |
-| W2 | bond-screener-web | SW1 | code | Bootstrap: toolchain pins, Makefile with failing stubs for later targets, ESLint module rules, coverage gate, ci.yml, PR template, AGENTS.md, status file, app shell | 385 | W1 | U-WEB-16 | security, config | `feat/bond-screener-webapp-bootstrap` | - | planned |
+| W1 | bond-screener-web | SW1 | design | Design: webapp LLD, decisions 0001-0002, testing strategy (U-WEB-18 to U-WEB-20 added), tech debt, plan | 0 | - | - | - | `docs/bond-screener-web-design` | [#1](https://github.com/maverickuser/bond-screener-web/pull/1) | merged (672aadb) |
+| W2 | bond-screener-web | SW1 | code | Bootstrap: toolchain pins, Makefile with failing stubs for later targets, ESLint module rules, coverage gate, ci.yml, PR template, AGENTS.md, status file, app shell | 385 | W1 | U-WEB-16 | security, config | `feat/bond-screener-webapp-bootstrap` | [#2](https://github.com/maverickuser/bond-screener-web/pull/2) | pr_open |
 | W3 | bond-screener-web | SW1 | code | Documentation check: scripts/check_docs.py with tests, make check-docs, CI stage | 170 | W2 | U-WEB-19 | - | `feat/bond-screener-webapp-docs-check` | - | planned |
 | W4 | bond-screener-web | SW1 | code | Domain core: ScreenerFilters, canonicalQuery, ScreenerSort/toggleOrder, VolumePeriod, format, view types for rows, groups and facets | 330 | W3 | U-WEB-17, U-WEB-12 | compatibility | `feat/bond-screener-webapp-domain-core` | - | planned |
 | W5 | bond-screener-web | SW1 | code | Domain: presets, active tags and Clear all, column definitions and sets | 200 | W4 | U-WEB-07, U-WEB-08, U-WEB-13 | - | `feat/bond-screener-webapp-domain-presets-tags` | - | planned |
@@ -102,3 +102,5 @@ Stacks:
 - 2026-11-28: G2 approved. Task DAG set in the lead plan: W1 to W19, five stacks (six after revision 2).
 - 2026-11-28: plan revision 2 after the G3 critique: W10 and W12 split, failing stub targets in the bootstrap, new U-WEB-18 to U-WEB-20, design branch renamed `docs/bond-screener-web-design`.
 - 2026-11-28: G3 approved: task DAG (W1 to W19 with W10a/b and W12a/b, six stacks) and stack layout. W1 opened as PR #1.
+- 2026-11-28: W1 merged (#1, 672aadb).
+- 2026-11-28: W2 committed on `feat/bond-screener-webapp-bootstrap`: toolchain pins (Node 26.13.1, npm 11.20.0), Makefile, ESLint module rules (U-WEB-16), coverage gate, `ci.yml`, PR template, AGENTS.md, status file, app shell. `check-docs` is a fourth failing stub until W3 (W1 review amendment); the JS budget in `make build` arrives in W18.

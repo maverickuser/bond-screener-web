@@ -54,7 +54,7 @@ Dependencies point inward, enforced by ESLint `import/no-restricted-paths` in `m
 
 | Module | May import | Never |
 |---|---|---|
-| `domain` | nothing outside `domain` | React, `fetch`, `window`, `localStorage`, `location`, `Math.random` |
+| `domain` | nothing outside `domain` | React, browser globals (`window`, `document`, `navigator`, the DOM `URL`, `fetch`, `localStorage`, `location` and the like; ECMAScript built-ins only), `Math.random`, the clock (`Date.now()`, `new Date()` with no arguments; the current time is a parameter, as in `staleness(latestTradeDate, now)`) |
 | `api` | `domain`; `api/generated` once it exists (W12b) | React, storage, URL state |
 | `state` | `domain`, `api` (types and client interface) | React components |
 | `components` | `domain`, React | `api`, `state`, `fetch`, storage |
@@ -63,9 +63,11 @@ Dependencies point inward, enforced by ESLint `import/no-restricted-paths` in `m
 Single owners of global APIs, enforced by ESLint `no-restricted-globals` and `no-restricted-properties` with per-file overrides:
 
 - Only `src/api/client.ts` calls `fetch`.
-- Only `src/state/preferences.ts` touches `localStorage`.
-- Only `src/state/url.ts` reads `location` or calls `history.replaceState`/`pushState`.
+- Only `src/state/preferences.ts` touches browser storage (`localStorage`, `sessionStorage`) and `document.cookie`.
+- Only `src/state/url.ts` reads `location` (also as `document.location`) or calls `history.replaceState`/`pushState`.
 - Only `src/state/random.ts` calls `Math.random`, injected wherever jitter is needed.
+
+Each owned global is also restricted when reached through `window`, `globalThis` or `self`. Unit tests (`src/**/*.test.ts(x)`) are exempt from the global-owner rules, because they set up and stub those globals, except `Math.random`: tests use the injected random source too. The import rules apply to tests as well.
 
 A self-test lints planted bad files and asserts each message (U-WEB-16).
 

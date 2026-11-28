@@ -1,0 +1,97 @@
+# Agent instructions — bond-screener-web
+
+This file follows the open [AGENTS.md](https://github.com/agentsmd/agents.md) convention. It is the entry point for any coding agent or new contributor and links to detailed documents rather than repeating them.
+
+Only the toolchain, the quality gates, CI and a placeholder app shell are built; no screener feature exists and nothing is deployed. `docs/plans/implementation-status.md` records what is built, verified and deployed. Only claim a module, command or feature exists after inspecting the checkout.
+
+## Purpose
+
+A public, read-only single-page app at `https://bonds.kagent.app` that renders the bond screener for Indian corporate bonds and NCDs:
+
+- It is a thin client of data-processing-service's `GET /v1/screener/bonds` and `GET /v1/screener/facets`, called same-origin through this repository's CloudFront distribution.
+- Every filter, search, sort, page, group and count comes from the API; the client formats what it returns.
+- It is static: React and Vite build output on S3 behind CloudFront.
+
+It does not filter, sort or count rows itself, compute any money or rate value, collect personal data, or load third-party scripts, fonts or analytics.
+
+## Reading order
+
+1. `docs/README.md`: documentation map and authority labels.
+2. `docs/specs/bond-screener-web-lld.md`: the design and source of truth for behaviour. Its sections agree; a contradiction is a defect to fix. `docs/decisions/` explains decisions; each record also updates the LLD.
+3. `docs/plans/implementation-status.md`: verified progress. `docs/plans/active/` holds the multi-PR plan (`bond-screener-webapp.md`); `docs/plans/tech-debt.md` lists known gaps.
+4. `docs/engineering/testing-strategy.md`: test sizes and the required test-case IDs.
+
+Do not resolve a contradiction between documents by inventing behaviour. Name the conflict and ask one focused question.
+
+## Repository map
+
+```text
+AGENTS.md, CLAUDE.md      agent entry point; CLAUDE.md only imports this file
+README.md                 human overview
+Makefile                  the command contract below
+package.json, package-lock.json, .nvmrc, .npmrc   exact toolchain pins; npm ci only
+eslint.config.js          ESLint, including the module and global-owner rules of LLD 2.1
+vite.config.ts            Vite build and Vitest unit tests with V8 coverage
+tsconfig.json             strict TypeScript for src/; tsconfig.node.json for config files and scripts
+index.html                Vite entry page
+docs/                     specs/ (LLD), decisions/, plans/, engineering/; map in docs/README.md
+scripts/                  check_coverage.mjs (coverage gate) and tests, module_rules.test.mjs (U-WEB-16)
+src/
+  app/                    wiring and the main.tsx entry; today a placeholder page
+.github/
+  workflows/ci.yml        CI on every pull request and on push to main; no credentials
+  pull_request_template.md
+```
+
+Later PRs add `src/domain`, `src/components`, `src/state`, `src/api`, `infra/application` and `tests/e2e`, each with its row here.
+
+## Local command contract
+
+Needs Node.js 26.13.1 (`.nvmrc`) and `npm ci`. No `make` target needs cloud credentials or the network.
+
+| Command | Purpose |
+|---|---|
+| `make fmt` | Prettier write on authored code |
+| `make lint` | Prettier check, ESLint with the module rules of LLD 2.1 (zero warnings), `tsc --noEmit` for `src/` and for config files and scripts |
+| `make test-unit` | Vitest unit tests (jsdom for `src/`, Node for `scripts/`) with a unit-only V8 coverage report in `coverage/` |
+| `make coverage-check` | Runs `make test-unit`, then fails unless line coverage of authored code under `src/` (generated types excluded) is strictly greater than 95% |
+| `make build` | Vite production build into `dist/`. The 200 KB gzipped JS budget is added in W18 |
+| `make check` | Every real gate: `lint`, `test-unit`, `coverage-check`, `build` |
+
+Stub targets. No target is a placeholder that succeeds. These four exist now so documents can name them, but each fails: its recipe prints "arrives in <PR>" and exits 1 (make exits non-zero), until that PR replaces it with the real command:
+
+| Command | Arrives in |
+|---|---|
+| `make check-docs` | W3 |
+| `make check-contracts` | W12b |
+| `make check-infra` | W14 |
+| `make test-integration` | W16 |
+
+Rule: a stub target stays out of `make check` and has no CI stage. The PR that makes it real moves it into `make check`, adds its CI stage, and updates this table.
+
+## Implementation invariants
+
+Breaking any of these is a blocking review finding.
+
+- **Thin client.** Never filter, sort, page or count rows in the browser, and never compute a price, income or other money or rate value; format what the API sends (LLD 1, 3.1).
+- **Dependencies point inward.** The module table of LLD 2.1 is enforced by ESLint; its messages say what to do instead. Change a rule only together with the LLD.
+- **Single owners of global APIs.** Only `src/api/client.ts` calls `fetch`, only `src/state/preferences.ts` touches browser storage (`localStorage`, `sessionStorage`, `document.cookie`), only `src/state/url.ts` reads `location` or changes `history`, and only `src/state/random.ts` calls `Math.random` (LLD 2.1).
+- **Same origin.** The API is called by relative paths with `credentials: 'omit'`; `connect-src 'self'`. No inline script or `<style>` element in the build (LLD 6).
+- **Exact pins.** Every npm package at an exact version with the committed lockfile; GitHub Actions by commit SHA. Runtime dependencies are React and React DOM only.
+- **No secrets.** The origin secret, role ARNs and account IDs are never written into the repository, the build, logs or PRs.
+
+## Tests and review
+
+Unit line coverage strictly greater than 95% of authored code under `src/`, unit tests only, with no new coverage exclusion. Unit tests use no network, real timers or browser. Each PR lists the test-case IDs it adds from `docs/engineering/testing-strategy.md`. Implementer and reviewer are separate agent passes; never claim a human approved something an agent reviewed.
+
+## PR and release workflow
+
+Branch `feat/`, `fix/` or `docs/<slug>`; about 400 production lines per PR, larger changes as a stack (`docs/plans/active/bond-screener-webapp.md`). The PR description follows `.github/pull_request_template.md`. `ci.yml` runs on every pull request, whatever its base, and on push to `main`; `ci passed` is the single check to require. **A merge to `main` does not deploy:** it runs CI checks only. A deploy workflow arrives in W19 and stays inactive until the owner sets its secrets (decision 0002).
+
+## Context management
+
+The repository holds durable state. Before compacting or clearing, write down the branch, its base, the PR, the plan step, failing checks with their exact errors and open findings. Afterwards re-read this file and the status file, and check the branch and `git status`.
+
+## Keeping guidance current
+
+When behaviour changes, update the LLD, the test catalogue and the status file in the same PR. Record decisions in `docs/decisions/` and list them in its README. Add unfixed gaps to `docs/plans/tech-debt.md`. Update this file when a directory, module or `make` target changes. `CLAUDE.md` only imports this file.
