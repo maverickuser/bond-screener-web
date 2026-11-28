@@ -1,0 +1,12 @@
+# Active plans
+
+A change that takes more than one PR, or more than one session, gets a plan here before work starts. A one-PR change needs no plan; its PR description is enough.
+
+- Name the file after the change: `<slug>.md`, matching the branch slug.
+- Start with the goal, the decision records it implements, and the PRs in order, each with its scope and test-case IDs.
+- Keep a short progress log at the end and update it in every PR of the change.
+- When the last PR merges, move the file to `../completed/` in that PR.
+
+Active plans:
+
+- [bond-screener-webapp](bond-screener-webapp.md): the bond screener site.

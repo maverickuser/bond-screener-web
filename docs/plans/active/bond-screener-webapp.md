@@ -1,0 +1,104 @@
+# Bond Screener webapp
+
+Goal: the public, read-only bond screener at `https://bonds.kagent.app`, as a static thin client of data-processing-service's screener API. Decision records: [0001](../../decisions/0001-static-thin-client-on-s3-cloudfront.md), [0002](../../decisions/0002-deploy-inactive-until-oidc-role.md).
+
+- Lead HLD (authoritative across repositories): <https://github.com/maverickuser/data-processing-service/blob/main/docs/specs/bond-screener-webapp-hld.md>
+- Requirement (authoritative for scope): <https://github.com/maverickuser/data-processing-service/blob/main/docs/plans/active/bond-screener-webapp/requirement.md>
+- Lead plan, with the gates and the task DAG: <https://github.com/maverickuser/data-processing-service/blob/main/docs/plans/active/bond-screener-webapp.md>
+- This repository's design: [bond-screener-web-lld.md](../../specs/bond-screener-web-lld.md); tests: [testing-strategy.md](../../engineering/testing-strategy.md)
+
+## Gates
+
+| Gate | State |
+|---|---|
+| G1 requirement | approved 2026-11-28 |
+| G2 design | approved 2026-11-28 |
+| G3 task DAG and stack layout | approved 2026-11-28 |
+
+## Scope in this repository
+
+In merge order (lead HLD section 8). No merge deploys: CI only, and `deploy.yml` stays inactive until the owner sets `AWS_ROLE_TO_ASSUME` and `HOSTED_ZONE_ID`.
+
+1. **Design documents** (W1, `docs/bond-screener-web-design`, this branch).
+2. **Bootstrap** (W2, U-WEB-16): AGENTS.md, CLAUDE.md, Makefile, ESLint module rules, the coverage gate, `ci.yml`, PR template, status file, app shell.
+   - `check-contracts`, `test-integration`, `check-infra` and `check-docs` start as failing stubs, outside `make check` and CI, until W12b, W16, W14 and W3 make them real.
+   - Then the docs check (W3, U-WEB-19).
+3. **Domain** (W4, W5): U-WEB-17, U-WEB-12, U-WEB-07, U-WEB-08, U-WEB-13.
+4. **Components** (W6 to W10b): U-WEB-15, U-WEB-18, U-WEB-09, U-WEB-14, U-WEB-10, U-WEB-11, U-WEB-20.
+5. **State, client and lifecycle** (W11, W12a, W13): U-WEB-01, U-WEB-06, U-WEB-02, U-WEB-03 to U-WEB-05. The client is typed against the domain view types and needs nothing from data-processing-service.
+6. **Terraform** (W14, then W15 after data-processing-service's origin-secret PR D4): I-INF-01 to I-INF-05.
+7. **App wiring and Playwright** (W16 to W18): I-WEB-01 to I-WEB-14.
+8. **Contract copy** (W12b, after data-processing-service's routes PR D17): C-WEB-01, C-WEB-02.
+9. **Gated `deploy.yml`** (W19): I-INF-06; S-WEB-01 runs once deploys are active. This plan then moves to `docs/plans/completed/`.
+
+## Tasks
+
+The task DAG for both repositories is in the lead plan and its `tasks.json` in data-processing-service (`docs/plans/active/bond-screener-webapp/tasks.json`). These are this repository's tasks. A dependency on a task in another stack, or on a data-processing-service task (D4, D17), means that task is merged first.
+
+| Task | Repository | Stack | Type | Title | Prod lines | Depends on | Test IDs | NFR | Branch | PR | State |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| W1 | bond-screener-web | SW1 | design | Design: webapp LLD, decisions 0001-0002, testing strategy (U-WEB-18 to U-WEB-20 added), tech debt, plan | 0 | - | - | - | `docs/bond-screener-web-design` | [#1](https://github.com/maverickuser/bond-screener-web/pull/1) | pr_open |
+| W2 | bond-screener-web | SW1 | code | Bootstrap: toolchain pins, Makefile with failing stubs for later targets, ESLint module rules, coverage gate, ci.yml, PR template, AGENTS.md, status file, app shell | 385 | W1 | U-WEB-16 | security, config | `feat/bond-screener-webapp-bootstrap` | - | planned |
+| W3 | bond-screener-web | SW1 | code | Documentation check: scripts/check_docs.py with tests, make check-docs, CI stage | 170 | W2 | U-WEB-19 | - | `feat/bond-screener-webapp-docs-check` | - | planned |
+| W4 | bond-screener-web | SW1 | code | Domain core: ScreenerFilters, canonicalQuery, ScreenerSort/toggleOrder, VolumePeriod, format, view types for rows, groups and facets | 330 | W3 | U-WEB-17, U-WEB-12 | compatibility | `feat/bond-screener-webapp-domain-core` | - | planned |
+| W5 | bond-screener-web | SW1 | code | Domain: presets, active tags and Clear all, column definitions and sets | 200 | W4 | U-WEB-07, U-WEB-08, U-WEB-13 | - | `feat/bond-screener-webapp-domain-presets-tags` | - | planned |
+| W6 | bond-screener-web | SW2 | code | Info buttons, popovers and the explanations content | 230 | W5 | U-WEB-15 | - | `feat/bond-screener-webapp-info-popovers` | - | planned |
+| W7 | bond-screener-web | SW2 | code | Filter rail: chip groups with facet counts, coupon and maturity ranges with histograms, issuer search and multi-select, needs-data entries | 370 | W6 | U-WEB-18 | - | `feat/bond-screener-webapp-filter-rail` | - | planned |
+| W8 | bond-screener-web | SW2 | code | Results header, presets bar, active tags, toolbar (sort, group, compact, hide filters) and the columns menu | 330 | W7 | U-WEB-09 | - | `feat/bond-screener-webapp-header-toolbar` | - | planned |
+| W9 | bond-screener-web | SW2 | code | Table, sortable headers, group rows, mobile cards and row detail | 380 | W8 | U-WEB-14 | - | `feat/bond-screener-webapp-table-detail` | - | planned |
+| W10a | bond-screener-web | SW2 | code | States: stale banner, empty state with suggestions, error and retry states | 230 | W9 | U-WEB-10, U-WEB-11 | - | `feat/bond-screener-webapp-states` | - | planned |
+| W10b | bond-screener-web | SW2 | code | Layout and themes: filter drawer, responsive layout, footer, light/dark palettes, reduced motion, self-hosted Inter | 250 | W10a | U-WEB-20 | - | `feat/bond-screener-webapp-layout-themes` | - | planned |
+| W11 | bond-screener-web | SW3 | code | State: URL codec (replaceState/pushState), preferences storage, injected random source | 170 | W4 | U-WEB-01, U-WEB-06 | reliability | `feat/bond-screener-webapp-url-preferences` | - | planned |
+| W12a | bond-screener-web | SW3 | code | API client: HttpScreenerClient and withRetries against the domain view types | 200 | W11 | U-WEB-02 | reliability | `feat/bond-screener-webapp-api-client` | - | planned |
+| W13 | bond-screener-web | SW3 | code | Query lifecycle: 250 ms debounce, abort and discard, parallel bonds+facets, paging, retry states | 240 | W12a | U-WEB-03, U-WEB-04, U-WEB-05 | reliability | `feat/bond-screener-webapp-query-lifecycle` | - | planned |
+| W14 | bond-screener-web | SW4 | infra | Terraform part 1: providers, site bucket with OAC and policy, ACM (us-east-1), distribution with the site behaviour and headers policy, Route 53 alias; make check-infra | 260 | W2 | I-INF-01, I-INF-04, I-INF-02, I-INF-03 | security, config | `feat/bond-screener-webapp-infra-site` | - | planned |
+| W15 | bond-screener-web | SW4 | infra | Terraform part 2: /v1/screener/* behaviour to processing.kagent.app with the origin header from DPS's SSM parameter, screener cache and headers policies, error caching, CloudFront 5xx alarm | 170 | W14, D4 | I-INF-02, I-INF-03, I-INF-05 | security, alarms, runbook, performance | `feat/bond-screener-webapp-infra-screener` | - | planned |
+| W16 | bond-screener-web | SW5 | code | App wiring: hooks joining state, api and components, main.tsx, mock API server and fixtures, make test-integration, first Playwright cases | 250 | W10b, W13 | I-WEB-01, I-WEB-02 | reliability | `feat/bond-screener-webapp-app-wiring` | - | planned |
+| W17 | bond-screener-web | SW5 | test | Playwright suite: filters and URL, sort and period, groups, row detail, errors and retries, stale and empty states, popovers, preferences | 0 | W16 | I-WEB-03, I-WEB-04, I-WEB-05, I-WEB-06, I-WEB-07, I-WEB-08, I-WEB-09, I-WEB-12 | reliability | `feat/bond-screener-webapp-e2e-behaviour` | - | planned |
+| W18 | bond-screener-web | SW5 | test | Playwright: responsive, accessibility, CSP and performance; JS bundle budget in make build | 40 | W17 | I-WEB-10, I-WEB-11, I-WEB-13, I-WEB-14 | performance, security | `feat/bond-screener-webapp-e2e-quality` | - | planned |
+| W12b | bond-screener-web | SW6 | contract | Contract: OpenAPI 1.1.0 copy from DPS main with provenance, generated types, sync script, make check-contracts, fixture validation | 120 | W16, D17 | C-WEB-01, C-WEB-02 | compatibility | `feat/bond-screener-webapp-contract-copy` | - | planned |
+| W19 | bond-screener-web | SW6 | code | Gated deploy.yml (inactive until AWS_ROLE_TO_ASSUME and HOSTED_ZONE_ID exist), S-WEB-01 smoke script; close the webapp plan | 170 | W12b, W18, W15 | I-INF-06, S-WEB-01 | config, security, runbook | `feat/bond-screener-webapp-deploy-workflow` | - | planned |
+
+Stacks:
+
+| Stack | Order (bottom to top) | Starts from `main` after |
+|---|---|---|
+| SW1 | W1, W2, W3, W4, W5 | – |
+| SW2 | W6, W7, W8, W9, W10a, W10b | W5 merged |
+| SW3 | W11, W12a, W13 | W4 merged |
+| SW4 | W14, W15 | W2 merged; W15 also waits for data-processing-service D4 |
+| SW5 | W16, W17, W18 | W10b and W13 merged |
+| SW6 | W12b, W19 | W16 and data-processing-service D17 merged; W19 also waits for W18 and W15 |
+
+**Directories.** Each task adds its directories to the AGENTS.md map, which lists only what exists: W4 `src/domain`, W6 `src/components`, W11 `src/state`, W12a `src/api`, W12b `src/api/generated`, W14 `infra/application`, W16 `tests/e2e`.
+
+**Test IDs.** U-WEB-18 to U-WEB-20 were added to the testing strategy at G3 review.
+
+## Merge procedure
+
+1. Before each merge, rebase the PR onto the current `origin/main` (`git rebase --onto` for a stacked child), push, and wait for green CI on that exact head. A rewritten head needs the reviewer's `git range-diff` check.
+2. Merge with squash. A conflict in the status file or the PR table is resolved by keeping both rows.
+3. Each task's `tasks.json` and PR-table updates (in the lead plan) are committed in that task's own PR, or in the next PR of its stack.
+
+## Merge triggers
+
+`main` has no workflow until W2. From W2, `ci.yml` runs checks only. From W19, `deploy.yml` also runs on push to `main`, but its gate job finds `AWS_ROLE_TO_ASSUME` and `HOSTED_ZONE_ID` absent and deploys nothing (decision 0002). No merge in this plan deploys.
+
+## User actions outside the DAG
+
+1. After W2 merges, make `ci passed` a required check on `main`.
+2. After W19 merges, and after data-processing-service's single bundled deploy (origin secret and routes live):
+   - create the OIDC deploy role (LLD 8.1, including `ssm:GetParameter` on the origin-secret parameter, and `kms:Decrypt` if needed);
+   - set `AWS_ROLE_TO_ASSUME` and `HOSTED_ZONE_ID`.
+
+   The next push to `main`, or a manual run, then deploys the site and runs S-WEB-01. No agent runs a deploy.
+
+## Progress log
+
+- 2026-11-28: G1 approved. Design written on `docs/bond-screener-webapp` (renamed `docs/bond-screener-web-design` at G3 review): LLD, decisions 0001 and 0002, testing strategy, tech debt.
+- 2026-11-28: G2 review changes: same-origin `/v1/screener/*` behaviour with a 60 s shared cache and the origin secret header; CSP `connect-src 'self'`; canonical query strings; retries only on 429/503 (full jitter) and once on network errors; no WAF in v1 (tech debt); no alarm notifications (accepted risk); income label and all agencies' ratings in the detail. New test U-WEB-17.
+- 2026-11-28: second G2 revision: data-processing-service now serves the screener from an in-memory copy (responses up to about 120 s behind the database with the edge cache); agency chips are "rated by" with a "counted under each" note; rating text explains agency preference; route throttles in data-processing-service are 10 per second, burst 20 (superseded by revision 3.1).
+- 2026-11-28: revision 3.1: the copy lifetime in data-processing-service is one hour, so views are up to about 61 minutes behind the database; a bond with any agency rated D is a recorded default (`defaultOnRecord`): tag in the list, the agency named in the detail, hidden by `hideDefaults`.
+- 2026-11-28: G2 approved. Task DAG set in the lead plan: W1 to W19, five stacks (six after revision 2).
+- 2026-11-28: plan revision 2 after the G3 critique: W10 and W12 split, failing stub targets in the bootstrap, new U-WEB-18 to U-WEB-20, design branch renamed `docs/bond-screener-web-design`.
+- 2026-11-28: G3 approved: task DAG (W1 to W19 with W10a/b and W12a/b, six stacks) and stack layout. W1 opened as PR #1.
