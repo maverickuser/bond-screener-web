@@ -58,7 +58,7 @@ Needs Node.js 26.13.1 (`.nvmrc`) and `npm ci`. No `make` target needs cloud cred
 | `make build` | Vite production build into `dist/`. The 200 KB gzipped JS budget is added in W18 |
 | `make check` | Every real gate: `lint`, `test-unit`, `coverage-check`, `build` |
 
-Stub targets. No target is a placeholder that succeeds. These four exist now so documents can name them, but each fails with exit status 1 and "arrives in <PR>" until that PR replaces it with the real command:
+Stub targets. No target is a placeholder that succeeds. These four exist now so documents can name them, but each fails: its recipe prints "arrives in <PR>" and exits 1 (make exits non-zero), until that PR replaces it with the real command:
 
 | Command | Arrives in |
 |---|---|
@@ -75,7 +75,7 @@ Breaking any of these is a blocking review finding.
 
 - **Thin client.** Never filter, sort, page or count rows in the browser, and never compute a price, income or other money or rate value; format what the API sends (LLD 1, 3.1).
 - **Dependencies point inward.** The module table of LLD 2.1 is enforced by ESLint; its messages say what to do instead. Change a rule only together with the LLD.
-- **Single owners of global APIs.** Only `src/api/client.ts` calls `fetch`, only `src/state/preferences.ts` touches storage, only `src/state/url.ts` reads `location` or changes `history`, and only `src/state/random.ts` calls `Math.random` (LLD 2.1).
+- **Single owners of global APIs.** Only `src/api/client.ts` calls `fetch`, only `src/state/preferences.ts` touches browser storage (`localStorage`, `sessionStorage`, `document.cookie`), only `src/state/url.ts` reads `location` or changes `history`, and only `src/state/random.ts` calls `Math.random` (LLD 2.1).
 - **Same origin.** The API is called by relative paths with `credentials: 'omit'`; `connect-src 'self'`. No inline script or `<style>` element in the build (LLD 6).
 - **Exact pins.** Every npm package at an exact version with the committed lockfile; GitHub Actions by commit SHA. Runtime dependencies are React and React DOM only.
 - **No secrets.** The origin secret, role ARNs and account IDs are never written into the repository, the build, logs or PRs.

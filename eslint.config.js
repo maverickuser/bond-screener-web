@@ -9,8 +9,15 @@ import tseslint from 'typescript-eslint';
 /** SOURCE_FILES matches authored TypeScript under src/. */
 const SOURCE_FILES = ['src/**/*.{ts,tsx}'];
 
-/** TEST_FILES matches unit tests, which may set up globals that only owners touch in production. */
+/**
+ * TEST_FILES matches unit tests. They may set up and stub the globals that only owners touch in
+ * production, so the global-owner rules are off for them, except Math.random: tests use the
+ * injected random source too (LLD 2.1).
+ */
 const TEST_FILES = ['src/**/*.test.{ts,tsx}'];
+
+/** DOMAIN_FILES matches the pure domain module. */
+const DOMAIN_FILES = ['src/domain/**/*.{ts,tsx}'];
 
 /** FETCH_OWNER is the only file that calls fetch. */
 const FETCH_OWNER = 'src/api/client.ts';
@@ -41,9 +48,34 @@ const OWNED_GLOBALS = [
 /** GLOBAL_OBJECTS are the names through which a browser global can be reached as a property. */
 const GLOBAL_OBJECTS = ['window', 'globalThis', 'self'];
 
-/** DOMAIN_WINDOW_MESSAGE explains why domain code never reads window. */
-const DOMAIN_WINDOW_MESSAGE =
-  'domain is pure TypeScript and never reads window. Pass the value in as an argument from state or app instead.';
+/**
+ * OWNED_PROPERTIES lists each owned API reached as a property: owned globals through a global
+ * object, `document.location`, `document.cookie` and `Math.random`.
+ */
+const OWNED_PROPERTIES = [
+  ...OWNED_GLOBALS.flatMap(({ name, owner, message }) =>
+    GLOBAL_OBJECTS.map((object) => ({ object, property: name, owner, message })),
+  ),
+  { object: 'document', property: 'location', owner: LOCATION_OWNER, message: LOCATION_MESSAGE },
+  { object: 'document', property: 'cookie', owner: STORAGE_OWNER, message: STORAGE_MESSAGE },
+  { object: 'Math', property: 'random', owner: RANDOM_OWNER, message: RANDOM_MESSAGE },
+];
+
+/** DOMAIN_GLOBALS_MESSAGE explains why domain code never uses a browser global. */
+const DOMAIN_GLOBALS_MESSAGE =
+  'domain is pure TypeScript and never uses browser globals. Pass the value in as an argument from state or app instead.';
+
+/** DOMAIN_CLOCK_MESSAGE explains why domain code never reads the clock. */
+const DOMAIN_CLOCK_MESSAGE =
+  'domain never reads the clock. Take the current time as a parameter, as staleness(latestTradeDate, now) does, instead.';
+
+/**
+ * BROWSER_ONLY_GLOBALS are the browser globals that are not ECMAScript built-ins (document,
+ * navigator, URL, setTimeout and the like), less the owned ones, which keep their owner message.
+ */
+const BROWSER_ONLY_GLOBALS = Object.keys(globals.browser).filter(
+  (name) => !(name in globals.builtin) && !OWNED_GLOBALS.some((owned) => owned.name === name),
+);
 
 /** REACT_IMPORTS matches React and React DOM, including their subpaths. */
 const REACT_IMPORTS = ['react', 'react/*', 'react-dom', 'react-dom/*'];
@@ -61,19 +93,22 @@ function restrictedGlobals(ownedBy, extra = []) {
 }
 
 /**
- * restrictedProperties returns the `no-restricted-properties` options for a file owning `ownedBy`
- * (a file path, or null for none): owned globals reached through a global object, and Math.random.
+ * restrictedProperties returns the `no-restricted-properties` options for the entries of
+ * OWNED_PROPERTIES that `keep` accepts, plus any `extra` entries.
  * @returns {import('eslint').Linter.RuleEntry}
  */
-function restrictedProperties(ownedBy) {
-  const owned = OWNED_GLOBALS.filter((global) => global.owner !== ownedBy).flatMap(
-    ({ name, message }) => GLOBAL_OBJECTS.map((object) => ({ object, property: name, message })),
-  );
-  const random =
-    ownedBy === RANDOM_OWNER
-      ? []
-      : [{ object: 'Math', property: 'random', message: RANDOM_MESSAGE }];
-  return ['error', ...owned, ...random];
+function restrictedProperties(keep, extra = []) {
+  const owned = OWNED_PROPERTIES.filter(keep).map(({ object, property, message }) => ({
+    object,
+    property,
+    message,
+  }));
+  return ['error', ...owned, ...extra];
+}
+
+/** notOwnedBy returns a filter keeping the OWNED_PROPERTIES entries that `owner` does not own. */
+function notOwnedBy(owner) {
+  return (entry) => entry.owner !== owner;
 }
 
 /**
@@ -157,9 +192,13 @@ export function createConfig(rootDir) {
       languageOptions: { globals: globals.node },
     },
     {
+      files: ['vite.config.ts'],
+      extends: [tseslint.configs.strict],
+      languageOptions: { globals: globals.node },
+    },
+    {
       files: SOURCE_FILES,
       extends: [tseslint.configs.strict],
-      languageOptions: { globals: globals.browser },
       plugins: { import: importPlugin },
       settings: {
         'import/resolver': { node: { extensions: ['.ts', '.tsx', '.js', '.mjs'] } },
@@ -167,19 +206,32 @@ export function createConfig(rootDir) {
       rules: {
         'import/no-restricted-paths': ['error', { basePath: rootDir, zones: MODULE_ZONES }],
         'no-restricted-globals': restrictedGlobals(null),
-        'no-restricted-properties': restrictedProperties(null),
+        'no-restricted-properties': restrictedProperties(notOwnedBy(null)),
       },
     },
+    // Browser globals everywhere in src/ except domain, which has ECMAScript globals only.
+    { files: SOURCE_FILES, ignores: DOMAIN_FILES, languageOptions: { globals: globals.browser } },
     {
-      files: ['src/domain/**/*.{ts,tsx}'],
+      files: DOMAIN_FILES,
       rules: {
         'no-restricted-imports': noReact(
           'domain',
           'Keep domain pure TypeScript and render in components instead.',
         ),
-        'no-restricted-globals': restrictedGlobals(null, [
-          { name: 'window', message: DOMAIN_WINDOW_MESSAGE },
+        'no-restricted-globals': restrictedGlobals(
+          null,
+          BROWSER_ONLY_GLOBALS.map((name) => ({ name, message: DOMAIN_GLOBALS_MESSAGE })),
+        ),
+        'no-restricted-properties': restrictedProperties(notOwnedBy(null), [
+          { object: 'Date', property: 'now', message: DOMAIN_CLOCK_MESSAGE },
         ]),
+        'no-restricted-syntax': [
+          'error',
+          {
+            selector: "NewExpression[callee.name='Date'][arguments.length=0]",
+            message: DOMAIN_CLOCK_MESSAGE,
+          },
+        ],
       },
     },
     {
@@ -197,7 +249,10 @@ export function createConfig(rootDir) {
     { files: [RANDOM_OWNER], rules: ownerRules(RANDOM_OWNER) },
     {
       files: TEST_FILES,
-      rules: { 'no-restricted-globals': 'off', 'no-restricted-properties': 'off' },
+      rules: {
+        'no-restricted-globals': 'off',
+        'no-restricted-properties': restrictedProperties((entry) => entry.owner === RANDOM_OWNER),
+      },
     },
   );
 }
@@ -206,7 +261,7 @@ export function createConfig(rootDir) {
 function ownerRules(owner) {
   return {
     'no-restricted-globals': restrictedGlobals(owner),
-    'no-restricted-properties': restrictedProperties(owner),
+    'no-restricted-properties': restrictedProperties(notOwnedBy(owner)),
   };
 }
 

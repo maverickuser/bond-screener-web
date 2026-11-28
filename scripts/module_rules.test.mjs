@@ -34,6 +34,9 @@ const FETCH = 'Only src/api/client.ts calls fetch. Call the ScreenerClient inter
 const STORAGE = 'Only src/state/preferences.ts touches browser storage. Use loadPreferences()';
 const LOCATION = 'Only src/state/url.ts reads location or changes history. Use readFilters()';
 const RANDOM = 'Only src/state/random.ts calls Math.random. Take the random source as a parameter';
+const DOMAIN_GLOBALS =
+  'domain is pure TypeScript and never uses browser globals. Pass the value in';
+const CLOCK = 'domain never reads the clock. Take the current time as a parameter';
 
 /** GLOBAL_CASES plants one file per forbidden use of a global API. */
 const GLOBAL_CASES = [
@@ -113,7 +116,55 @@ const GLOBAL_CASES = [
     name: 'window in domain',
     file: 'src/domain/size.ts',
     code: 'export const v = window.innerWidth;\n',
-    message: 'domain is pure TypeScript and never reads window. Pass the value in as an argument',
+    message: DOMAIN_GLOBALS,
+  },
+  {
+    name: 'document in domain',
+    file: 'src/domain/title.ts',
+    code: 'export const v = document.title;\n',
+    message: DOMAIN_GLOBALS,
+  },
+  {
+    name: 'navigator in domain',
+    file: 'src/domain/lang.ts',
+    code: 'export const v = navigator.language;\n',
+    message: DOMAIN_GLOBALS,
+  },
+  {
+    name: 'the DOM URL in domain',
+    file: 'src/domain/link.ts',
+    code: "export const v = new URL('https://x');\n",
+    message: DOMAIN_GLOBALS,
+  },
+  {
+    name: 'Date.now in domain',
+    file: 'src/domain/now.ts',
+    code: 'export const v = Date.now();\n',
+    message: CLOCK,
+  },
+  {
+    name: 'new Date() in domain',
+    file: 'src/domain/today.ts',
+    code: 'export const v = new Date();\n',
+    message: CLOCK,
+  },
+  {
+    name: 'document.location outside state/url.ts',
+    file: 'src/app/here.ts',
+    code: 'export const v = document.location.href;\n',
+    message: LOCATION,
+  },
+  {
+    name: 'document.cookie outside state/preferences.ts',
+    file: 'src/components/Cookie.ts',
+    code: 'export const v = document.cookie;\n',
+    message: STORAGE,
+  },
+  {
+    name: 'Math.random in a unit test',
+    file: 'src/state/jitter.test.ts',
+    code: 'export const v = Math.random();\n',
+    message: RANDOM,
   },
   {
     name: 'React in domain',
@@ -137,14 +188,14 @@ const ALLOWED_CASES = [
     code: "export const r = fetch('/x');\n",
   },
   {
-    name: 'state/preferences.ts using localStorage',
+    name: 'state/preferences.ts using localStorage and document.cookie',
     file: 'src/state/preferences.ts',
-    code: "export const v = window.localStorage.getItem('k');\n",
+    code: "export const v = [window.localStorage.getItem('k'), document.cookie];\n",
   },
   {
-    name: 'state/url.ts using location and history',
+    name: 'state/url.ts using location, document.location and history',
     file: 'src/state/url.ts',
-    code: "export const v = location.search;\nhistory.replaceState(null, '', v);\n",
+    code: "export const v = location.search + document.location.hash;\nhistory.replaceState(null, '', v);\n",
   },
   {
     name: 'state/random.ts calling Math.random',
@@ -171,7 +222,17 @@ const ALLOWED_CASES = [
   {
     name: 'a unit test stubbing fetch and storage',
     file: 'src/components/Chip.test.ts',
-    code: 'export const v = [fetch, localStorage, location, Math.random()];\n',
+    code: 'export const v = [fetch, localStorage, location, history, document.cookie];\n',
+  },
+  {
+    name: 'domain parsing a given date with Intl',
+    file: 'src/domain/dates.ts',
+    code: "export const v = new Intl.DateTimeFormat('en-IN').format(new Date('2026-11-28'));\n",
+  },
+  {
+    name: 'components using document',
+    file: 'src/components/Focus.ts',
+    code: 'export const v = document.activeElement;\n',
   },
 ];
 

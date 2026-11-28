@@ -5,6 +5,8 @@
     "module": "ESNext",
     "moduleResolution": "bundler",
     "strict": true,
+    // Config files and scripts are plain JavaScript checked through checkJs; without JSDoc types
+    // every parameter would be an implicit any. src/ (tsconfig.json) keeps noImplicitAny on.
     "noImplicitAny": false,
     "allowJs": true,
     "checkJs": true,
