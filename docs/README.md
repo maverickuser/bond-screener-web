@@ -10,7 +10,8 @@
 | [Lead plan in data-processing-service](https://github.com/maverickuser/data-processing-service/blob/main/docs/plans/active/bond-screener-webapp.md) | Gates and the cross-repository task DAG | External reference; authoritative for the task DAG and gates |
 | [decisions/](decisions/README.md) | Decision records | Records why; the LLD states the current design |
 | [engineering/testing-strategy.md](engineering/testing-strategy.md) | Test sizes and the required test-case catalogue | Authoritative for what must be tested |
+| [plans/implementation-status.md](plans/implementation-status.md) | What is built, verified and deployed | Factual record |
 | [plans/active/](plans/active/README.md) | Multi-PR plans in progress | Authoritative for the order and scope of that change |
 | [plans/tech-debt.md](plans/tech-debt.md) | Known gaps | Factual record |
 
-Added by the bootstrap PR (LLD section 2): `AGENTS.md`, `docs/plans/implementation-status.md`, the context specification, the TypeScript standards, the PR review policy, the context-management rules, and the byte-for-byte copy of data-processing-service's read OpenAPI with its provenance file.
+The repository's entry point for agents is [AGENTS.md](../AGENTS.md), added with the bootstrap PR. Not yet written: the context specification, the TypeScript standards, the PR review policy and the context-management rules (listed in [tech debt](plans/tech-debt.md)); the byte-for-byte copy of data-processing-service's read OpenAPI and its provenance file arrive with the contract PR (W12b).
