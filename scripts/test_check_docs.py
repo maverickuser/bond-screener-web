@@ -208,10 +208,25 @@ class CheckDocsTest(unittest.TestCase):
 
     def test_a_code_span_wrapping_across_lines_is_paired_correctly(self):
         self.write("docs/guide.md", "A `code\nspan` then [gone](gone.md) and `x`.\n\n"
-                                    "`a\n\nb [late](late.md)\n\nRun `make\nnope`.\n")
+                                    "`a\n \t\nb [late](late.md)\nRun `make\nnope`.\n")
         self.assert_only("docs/guide.md:2: link target gone.md does not exist.",
                          "docs/guide.md:6: link target late.md does not exist.",
-                         "docs/guide.md:8: `make nope` is not a Makefile target.")
+                         "docs/guide.md:7: `make nope` is not a Makefile target.")
+
+    def test_a_code_span_does_not_wrap_into_a_list_item(self):
+        self.write("docs/guide.md", "Text with `one\n- item [gone](gone.md) and `x`.\n")
+        self.assert_only("docs/guide.md:2: link target gone.md does not exist.")
+
+    def test_a_code_span_does_not_wrap_into_a_table_row(self):
+        self.write("docs/guide.md", "| a | b |\n|---|---|\n| `x | y |\n| [gone](gone.md) | `z` |\n")
+        self.assert_only("docs/guide.md:4: link target gone.md does not exist.")
+
+    def test_only_ascii_punctuation_is_unescaped_before_the_fragment_is_removed(self):
+        self.write("docs/a", "")
+        self.write("docs/a\\b.md", "")
+        self.write("docs/c#d.md", "")
+        self.write("docs/guide.md", "[x](a\\#b.md) [y](a\\b.md) [z](c\\#d.md)\n")
+        self.assert_only("docs/guide.md:1: link target c\\#d.md does not exist.")
 
     def test_a_tilde_line_does_not_close_a_backtick_fence(self):
         self.write("docs/guide.md", "```\n~~~\n[gone](gone.md)\n```\n[late](late.md)\n")

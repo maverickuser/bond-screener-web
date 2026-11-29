@@ -14,7 +14,9 @@ Each finding names the file and says how to fix it:
 
 Fenced code blocks, code spans (for links), footnotes, external and protocol-relative links, queries,
 heading anchors and completed plans are not checked. A fence opener is accepted at any indentation, and
-fences inside blockquotes ("> ```") are not recognised, so their contents are checked as prose. Files
+fences inside blockquotes ("> ```") are not recognised, so their contents are checked as prose. A code span
+may wrap across lines but stops at a blank line and at a line that starts a list item, numbered item, heading,
+blockquote or table row. Only ASCII punctuation is unescaped, before the query or fragment is removed. Files
 git ignores are not counted; outside a git checkout (the self-test) the filesystem is used instead.
 Python 3.9 or later, standard library only; run with `python3 -I`.
 """
@@ -27,8 +29,12 @@ import sys
 from urllib.parse import unquote
 
 FENCE_OPENER = re.compile(r"^\s*(`{3,}(?!.*`)|~{3,})")
-# A code span may wrap across lines but not across a blank line (a paragraph break).
-CODE_SPAN = re.compile(r"(?<!`)(`+)(?!`)((?:(?!\n[ \t]*\n)[\s\S])+?)(?<!`)\1(?!`)")
+# A code span may wrap across lines, but not across a blank line or into a line that starts a new block: a
+# list item, numbered item, heading, blockquote or table row.
+NEW_BLOCK = r"\n[ \t]*(?:\n|[-*+][ \t]|\d+[.)][ \t]|#{1,6}[ \t]|>|\|)"
+CODE_SPAN = re.compile(r"(?<!`)(`+)(?!`)((?:(?!" + NEW_BLOCK + r")[\s\S])+?)(?<!`)\1(?!`)")
+# A backslash escapes only ASCII punctuation (CommonMark); before any other character it is literal.
+ESCAPE = re.compile(r"\\([!-/:-@\[-`{-~])")
 # A destination is <...> (spaces allowed) or bare, with one level of balanced parentheses.
 DESTINATION = r"(?:<([^<>\n]*)>|((?:[^\s()\\]|\\.|\((?:[^\s()\\]|\\.)*\))+))"
 INLINE_LINK = re.compile(r"\]\(\s*" + DESTINATION + r"(?:\s+(?:\"[^\"]*\"|'[^']*'|\([^)]*\)))?\s*\)")
@@ -134,9 +140,10 @@ def subdirectories(parent, files):
 
 
 def resolve(document, target):
-    """Return the repository-relative path a link target in document names ("/" is the root), without its
-    query or fragment and with backslash escapes and percent-encoding undone."""
-    target = unquote(re.sub(r"\\(.)", r"\1", re.split(r"[?#]", target)[0]))
+    """Return the repository-relative path a link target in document names ("/" is the root), with backslash
+    escapes undone first (so an escaped "#" still starts the fragment, as in CommonMark), then without its
+    query or fragment and with percent-encoding undone."""
+    target = unquote(re.split(r"[?#]", ESCAPE.sub(r"\1", target))[0])
     base = "" if target.startswith("/") else posixpath.dirname(document)
     return posixpath.normpath(posixpath.join(base, target.lstrip("/")))
 

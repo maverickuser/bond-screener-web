@@ -1,0 +1,141 @@
+// Structural view types of the two screener response bodies (data-processing-service LLD 20.7 and
+// 20.8, read OpenAPI 1.1.0 schemas named in each comment). The API client returns them and components
+// render them, so components never import api. W12b checks them against the generated types.
+import type {
+  Backing,
+  InterestFrequency,
+  IssuerType,
+  Notch,
+  RatingAgency,
+  RatingGrade,
+  RepaymentPriority,
+  Structure,
+} from './enums';
+import type { VolumePeriod } from './volumePeriod';
+
+/** IsoDate is a calendar date as the API sends it, YYYY-MM-DD. */
+export type IsoDate = string;
+
+/** Percent is a rate as sent (Percent). */
+export interface Percent {
+  readonly value: number;
+  readonly unit: 'PERCENT';
+}
+
+/** RatingView is one agency's current rating (ScreenerRating). */
+export interface RatingView {
+  readonly grade: RatingGrade;
+  readonly notch: Notch | null;
+  readonly text: string | null;
+  readonly agency: RatingAgency;
+  readonly agencyName: string | null;
+  readonly ratingDate: IsoDate | null;
+  readonly outlook: string | null;
+}
+
+/** LastTradeView is the latest BSE daily summary, values as stored (ScreenerLastTrade). */
+export interface LastTradeView {
+  readonly tradeDate: IsoDate;
+  readonly closePrice: number | null;
+  readonly faceValue: number | null;
+  readonly tradedVolume: number | null;
+}
+
+/** BondView is one bond row (ScreenerBond). */
+export interface BondView {
+  readonly isin: string;
+  readonly issuerName: string | null;
+  readonly bseScripCode: string | null;
+  readonly rating: RatingView | null;
+  readonly ratings: readonly RatingView[];
+  readonly couponRate: Percent | null;
+  readonly incomePerLakhFaceValuePerYear: number | null;
+  readonly interestFrequency: InterestFrequency;
+  readonly structure: Structure;
+  readonly redemptionDate: IsoDate | null;
+  readonly matured: boolean;
+  readonly lastTrade: LastTradeView;
+  readonly tradedVolume: number;
+  readonly backing: Backing;
+  readonly repaymentPriority: RepaymentPriority;
+  readonly issuerType: IssuerType;
+  readonly defaultOnRecord: boolean;
+}
+
+/** GradeNotch is a lead rating's grade and notch (ScreenerGradeNotch). */
+export interface GradeNotch {
+  readonly grade: RatingGrade;
+  readonly notch: Notch;
+}
+
+/** IssuerGroupView is one issuer group row (ScreenerIssuerGroup). */
+export interface IssuerGroupView {
+  readonly groupKey: string;
+  readonly issuerName: string | null;
+  readonly bondCount: number;
+  readonly bestRating: GradeNotch | null;
+  readonly worstRating: GradeNotch | null;
+  readonly couponRange: { readonly min: Percent; readonly max: Percent } | null;
+  readonly maturityRange: { readonly earliest: IsoDate; readonly latest: IsoDate } | null;
+  readonly tradedVolume: number;
+  readonly issuerType: IssuerType;
+  readonly defaultOnRecordCount: number;
+  readonly bond: BondView | null;
+}
+
+/** BondPageView is one page of bond rows, or of issuer groups (ScreenerBondPage). */
+export interface BondPageView {
+  readonly latestTradeDate: IsoDate | null;
+  readonly asOfDate: IsoDate;
+  readonly volumePeriod: VolumePeriod;
+  readonly items: readonly BondView[];
+  readonly groups: readonly IssuerGroupView[] | null;
+  readonly nextToken: string | null;
+}
+
+/** FacetCount is one chip's count (ScreenerCount). */
+export interface FacetCount {
+  readonly value: string;
+  readonly count: number;
+}
+
+/** CouponBin is one coupon histogram bin; `to` is exclusive and null for the open last bin. */
+export interface CouponBin {
+  readonly from: number;
+  readonly to: number | null;
+  readonly count: number;
+}
+
+/** MaturityBin is one maturity histogram bin in whole months; `toMonths` is null for the last bin. */
+export interface MaturityBin {
+  readonly fromMonths: number;
+  readonly toMonths: number | null;
+  readonly count: number;
+}
+
+/** FacetsView is the facets response (ScreenerFacets). */
+export interface FacetsView {
+  readonly latestTradeDate: IsoDate | null;
+  readonly asOfDate: IsoDate;
+  readonly totals: {
+    readonly matching: number;
+    readonly ratedAOrBetter: number;
+    readonly issuers: number;
+  };
+  readonly groups: {
+    readonly ratingGrade: readonly FacetCount[];
+    readonly ratingAgency: readonly FacetCount[];
+    readonly issuerType: readonly FacetCount[];
+    readonly security: readonly FacetCount[];
+    readonly seniority: readonly FacetCount[];
+    readonly interestFrequency: readonly FacetCount[];
+    readonly structure: readonly FacetCount[];
+  };
+  readonly issuers: readonly { readonly name: string; readonly count: number }[];
+  readonly couponHistogram: { readonly bins: readonly CouponBin[]; readonly unknownCount: number };
+  readonly maturityHistogram: {
+    readonly bins: readonly MaturityBin[];
+    readonly unknownCount: number;
+    readonly maturedCount: number;
+  };
+}

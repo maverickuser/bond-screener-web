@@ -2,7 +2,7 @@
 
 This file follows the open [AGENTS.md](https://github.com/agentsmd/agents.md) convention. It is the entry point for any coding agent or new contributor and links to detailed documents rather than repeating them.
 
-Only the toolchain, the quality gates, CI, a placeholder app shell and the Terraform root (never applied) are built; no screener feature exists and nothing is deployed. `docs/plans/implementation-status.md` records what is built, verified and deployed. Only claim a module, command or feature exists after inspecting the checkout.
+Only the toolchain, the quality gates, CI, a placeholder app shell, the domain core (`src/domain`: filters, canonical query, sort, volume period, formatting, view types) and the Terraform root (never applied) are built; no screener screen exists and nothing is deployed. `docs/plans/implementation-status.md` records what is built, verified and deployed. Only claim a module, command or feature exists after inspecting the checkout.
 
 ## Purpose
 
@@ -36,8 +36,11 @@ tsconfig.json             strict TypeScript for src/; tsconfig.node.json for con
 index.html                Vite entry page
 docs/                     specs/ (LLD), decisions/, plans/, engineering/; map in docs/README.md
 scripts/                  check_coverage.mjs (coverage gate) and tests, module_rules.test.mjs (U-WEB-16),
-                          check_docs.py (documentation check) and test_check_docs.py (U-WEB-19)
+                          check_docs.py (documentation check) and test_check_docs.py (U-WEB-19),
+                          no_yield_labels.test.mjs (U-WEB-12 guard over src/)
 src/
+  domain/                 pure TypeScript: API enums, filters, canonicalQuery, sort, volume period,
+                          format, and the view types of rows, groups and facets
   app/                    wiring and the main.tsx entry; today a placeholder page
 infra/
   application/            Terraform root (LLD 8): site bucket, OAC, ACM in us-east-1, distribution with the /v1/screener/*
@@ -47,7 +50,7 @@ infra/
   pull_request_template.md
 ```
 
-Later PRs add the domain, components, state and api modules under `src/`, then `tests/e2e`, each with its row here. `make check-docs` fails while a directory is missing from this map or the map names one that is gone, so this file names only paths that exist.
+Later PRs add the components, state and api modules under `src/`, then `tests/e2e`, each with its row here. `make check-docs` fails while a directory is missing from this map or the map names one that is gone, so this file names only paths that exist.
 
 ## Local command contract
 
