@@ -40,18 +40,19 @@ check-docs:
 ## check-infra: Terraform fmt check, the zone guard, init without a backend, validate and the mocked
 ## `terraform test` (LLD 8); no AWS credentials.
 ## Zone guard (I-INF-04): the kagent.app zone is never managed here, so an aws_route53_zone resource in
-## HCL or JSON under infra fails the check, and so does any module in infra/application, whose
+## HCL (a block header) or any aws_route53_zone key in JSON (data sources included) under infra fails the check, and so does any module in infra/application, whose
 ## resources the guard could not see. grep exits 0 on a match, 1 on none and 2 on an error; 2 fails too.
 check-infra:
 	$(TERRAFORM) fmt -check -recursive infra
 	@guard() { \
+	  [ -d "$$3" ] || { echo "check-infra: $$3 is missing; the zone guard could not finish." >&2; exit 1; }; \
 	  grep -rEn --exclude-dir=.terraform --include="$$2" "$$1" "$$3"; status=$$?; \
 	  if [ $$status -eq 0 ]; then echo "check-infra: $$4" >&2; exit 1; fi; \
 	  if [ $$status -ne 1 ]; then echo "check-infra: grep failed (exit $$status) on $$3; the zone guard could not finish." >&2; exit 1; fi; \
 	}; \
 	zone="infra must not manage a hosted zone; use var.hosted_zone_id (LLD 8)."; \
 	module="infra/application must not call modules: the zone guard cannot see their resources (LLD 8)."; \
-	guard 'resource[[:space:]]+"?aws_route53_zone"?[[:space:]{]' '*.tf' infra "$$zone"; \
+	guard '^[[:space:]]*resource[[:space:]]+"?aws_route53_zone"?[[:space:]{]' '*.tf' infra "$$zone"; \
 	guard '"aws_route53_zone"' '*.tf.json' infra "$$zone"; \
 	guard '^[[:space:]]*module[[:space:]]+("|[[:alpha:]_])' '*.tf' $(INFRA_DIR) "$$module"; \
 	guard '"module"[[:space:]]*:' '*.tf.json' $(INFRA_DIR) "$$module"
