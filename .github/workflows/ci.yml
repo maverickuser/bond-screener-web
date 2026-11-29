@@ -21,10 +21,10 @@ concurrency:
   cancel-in-progress: true
 
 # Stages run in this order; a later stage starts only when the stages it needs have passed.
-# Contracts and docs (W3, W12b), integration (W16) and infrastructure (W14) stages are added by the
-# PRs that make their `make` targets real.
+# The contracts check (W12b, in stage 4), integration (W16) and infrastructure (W14) stages are
+# added by the PRs that make their `make` targets real.
 #
-#   install ── lint ── unit-test ── build ── ci-passed
+#   install ── lint ── unit-test ── contracts-docs ── build ── ci-passed
 jobs:
   install:
     name: 1 · install
@@ -78,9 +78,23 @@ jobs:
       - name: Unit tests and the coverage gate (strictly above 95%)
         run: make coverage-check
 
+  contracts-docs:
+    name: 4 · contracts and documentation
+    needs: [unit-test]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # check-docs needs only the runner's Python 3 standard library, so no npm ci. W12b adds
+      # setup-node, npm ci and make check-contracts to this stage.
+      - name: Documentation check and its self-test (U-WEB-19)
+        run: make check-docs
+
   build:
     name: 6 · build
-    needs: [unit-test]
+    needs: [contracts-docs]
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -100,7 +114,7 @@ jobs:
   ci-passed:
     name: ci passed
     if: always()
-    needs: [install, lint, unit-test, build]
+    needs: [install, lint, unit-test, contracts-docs, build]
     runs-on: ubuntu-latest
     timeout-minutes: 2
     steps:

@@ -35,7 +35,8 @@ vite.config.ts            Vite build and Vitest unit tests with V8 coverage
 tsconfig.json             strict TypeScript for src/; tsconfig.node.json for config files and scripts
 index.html                Vite entry page
 docs/                     specs/ (LLD), decisions/, plans/, engineering/; map in docs/README.md
-scripts/                  check_coverage.mjs (coverage gate) and tests, module_rules.test.mjs (U-WEB-16)
+scripts/                  check_coverage.mjs (coverage gate) and tests, module_rules.test.mjs (U-WEB-16),
+                          check_docs.py (documentation check) and test_check_docs.py (U-WEB-19)
 src/
   app/                    wiring and the main.tsx entry; today a placeholder page
 .github/
@@ -43,11 +44,11 @@ src/
   pull_request_template.md
 ```
 
-Later PRs add `src/domain`, `src/components`, `src/state`, `src/api`, `infra/application` and `tests/e2e`, each with its row here.
+Later PRs add the domain, components, state and api modules under `src/`, then `infra/application` and `tests/e2e`, each with its row here. `make check-docs` fails while a directory is missing from this map or the map names one that is gone, so this file names only paths that exist.
 
 ## Local command contract
 
-Needs Node.js 26.13.1 (`.nvmrc`) and `npm ci`. No `make` target needs cloud credentials or the network.
+Needs Node.js 26.13.1 (`.nvmrc`) and `npm ci`; `make check-docs` also needs Python 3 (standard library only). No `make` target needs cloud credentials or the network.
 
 | Command | Purpose |
 |---|---|
@@ -56,13 +57,13 @@ Needs Node.js 26.13.1 (`.nvmrc`) and `npm ci`. No `make` target needs cloud cred
 | `make test-unit` | Vitest unit tests (jsdom for `src/`, Node for `scripts/`) with a unit-only V8 coverage report in `coverage/` |
 | `make coverage-check` | Runs `make test-unit`, then fails unless line coverage of authored code under `src/` (generated types excluded) is strictly greater than 95% |
 | `make build` | Vite production build into `dist/`. The 200 KB gzipped JS budget is added in W18 |
-| `make check` | Every real gate: `lint`, `test-unit`, `coverage-check`, `build` |
+| `make check-docs` | Runs the U-WEB-19 self-test (`scripts/test_check_docs.py`), then `scripts/check_docs.py`: relative links, backticked paths and the repository map in this file, `make` targets named in documents (and every Makefile target named here), and the decision-record index; each finding says how to fix it |
+| `make check` | Every real gate: `lint`, `test-unit`, `coverage-check`, `check-docs`, `build` |
 
-Stub targets. No target is a placeholder that succeeds. These four exist now so documents can name them, but each fails: its recipe prints "arrives in <PR>" and exits 1 (make exits non-zero), until that PR replaces it with the real command:
+Stub targets. No target is a placeholder that succeeds. These three exist now so documents can name them, but each fails: its recipe prints "arrives in <PR>" and exits 1 (make exits non-zero), until that PR replaces it with the real command:
 
 | Command | Arrives in |
 |---|---|
-| `make check-docs` | W3 |
 | `make check-contracts` | W12b |
 | `make check-infra` | W14 |
 | `make test-integration` | W16 |
@@ -75,7 +76,7 @@ Breaking any of these is a blocking review finding.
 
 - **Thin client.** Never filter, sort, page or count rows in the browser, and never compute a price, income or other money or rate value; format what the API sends (LLD 1, 3.1).
 - **Dependencies point inward.** The module table of LLD 2.1 is enforced by ESLint; its messages say what to do instead. Change a rule only together with the LLD.
-- **Single owners of global APIs.** Only `src/api/client.ts` calls `fetch`, only `src/state/preferences.ts` touches browser storage (`localStorage`, `sessionStorage`, `document.cookie`), only `src/state/url.ts` reads `location` or changes `history`, and only `src/state/random.ts` calls `Math.random` (LLD 2.1).
+- **Single owners of global APIs.** Only the API client calls `fetch`, only the preferences module touches browser storage (`localStorage`, `sessionStorage`, `document.cookie`), only the URL module reads `location` or changes `history`, and only the random-source module calls `Math.random`. LLD 2.1 names the owner files (they arrive in W11 and W12a) and ESLint enforces it.
 - **Same origin.** The API is called by relative paths with `credentials: 'omit'`; `connect-src 'self'`. No inline script or `<style>` element in the build (LLD 6).
 - **Exact pins.** Every npm package at an exact version with the committed lockfile; GitHub Actions by commit SHA. Runtime dependencies are React and React DOM only.
 - **No secrets.** The origin secret, role ARNs and account IDs are never written into the repository, the build, logs or PRs.

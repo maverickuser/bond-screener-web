@@ -54,20 +54,20 @@ Dependencies point inward, enforced by ESLint `import/no-restricted-paths` in `m
 
 | Module | May import | Never |
 |---|---|---|
-| `domain` | nothing outside `domain` | React, browser globals (`window`, `document`, `navigator`, the DOM `URL`, `fetch`, `localStorage`, `location` and the like; ECMAScript built-ins only), `Math.random`, the clock (`Date.now()`, `new Date()` with no arguments; the current time is a parameter, as in `staleness(latestTradeDate, now)`) |
+| `domain` | nothing outside `domain` | React, browser globals (`window`, `document`, `navigator`, the DOM `URL`, `fetch`, `localStorage`, `location` and the like; ECMAScript built-ins only), `Math.random`, the clock (`Date.now()`, `new Date()` with no arguments, `Date()` called without `new`, also through `globalThis`, `window` or `self`; the current time is a parameter, as in `staleness(latestTradeDate, now)`) |
 | `api` | `domain`; `api/generated` once it exists (W12b) | React, storage, URL state |
 | `state` | `domain`, `api` (types and client interface) | React components |
 | `components` | `domain`, React | `api`, `state`, `fetch`, storage |
 | `app` | everything | — |
 
-Single owners of global APIs, enforced by ESLint `no-restricted-globals` and `no-restricted-properties` with per-file overrides:
+Single owners of global APIs, enforced by ESLint `no-restricted-globals`, `no-restricted-properties` and `no-restricted-syntax` with per-file overrides:
 
 - Only `src/api/client.ts` calls `fetch`.
 - Only `src/state/preferences.ts` touches browser storage (`localStorage`, `sessionStorage`) and `document.cookie`.
 - Only `src/state/url.ts` reads `location` (also as `document.location`) or calls `history.replaceState`/`pushState`.
 - Only `src/state/random.ts` calls `Math.random`, injected wherever jitter is needed.
 
-Each owned global is also restricted when reached through `window`, `globalThis` or `self`. Unit tests (`src/**/*.test.ts(x)`) are exempt from the global-owner rules, because they set up and stub those globals, except `Math.random`: tests use the injected random source too. The import rules apply to tests as well.
+Each owned global is also restricted when reached through `window`, `globalThis` or `self`, and so are `document.cookie`, `document.location` and `Math.random` (as in `window.document.cookie`, `globalThis.document.location`, `window.Math.random()`), by name or by string-literal computed access. Other indirection, such as aliasing a global to a variable, is not detected; review catches it. Unit tests (`src/**/*.test.ts(x)`) are exempt from the global-owner rules, because they set up and stub those globals, except `Math.random` in every form: tests use the injected random source too. Unit tests are also exempt from the domain clock rule: `Date.now()` and `new Date()` are both allowed in tests, which control time with fake timers. The import rules apply to tests as well.
 
 A self-test lints planted bad files and asserts each message (U-WEB-16).
 
@@ -307,11 +307,11 @@ Permissions, least privilege, scoped to this repository's resources where the se
 | `make test-integration` | Builds the site and runs Playwright against it, serving the build and the mocked `/v1/screener/*` from one local origin, on Chromium, WebKit and Firefox | Node, Playwright browsers |
 | `make build` | Vite production build into `dist/`; from W18 also the 200 KB gzipped JS budget | Node |
 | `make check-contracts` | OpenAPI copy `--check`, generated-type drift, fixture validation | Node |
-| `make check-docs` | `scripts/test_check_docs.py` then `scripts/check_docs.py` (the harness §7.1 checks) | Python 3 |
+| `make check-docs` | `scripts/test_check_docs.py` (U-WEB-19) then `scripts/check_docs.py`, both with `python3 -I` and the standard library only: relative links, backticked paths in AGENTS.md, the AGENTS.md repository map (every listed path exists; every top-level directory and `src/*` module is listed), `make` targets named in documents (completed plans skipped) and every Makefile target named in AGENTS.md, and the decision-record index (the harness §7.1 checks); fenced code blocks are skipped and each finding says how to fix it | Python 3 |
 | `make check-infra` | `terraform fmt -check`, `validate`, mocked `terraform test` | Terraform 1.16.4, no credentials |
 | `make check` | Every target above except `fmt` | All of the above |
 
-No target is a placeholder that succeeds. The bootstrap PR (W2) defines every target. Four have nothing to check until a later PR, so until then each is a stub that fails: it exits 1 with "arrives in <PR>". They are `check-contracts` (until the OpenAPI copy, W12b), `test-integration` (until the app wiring, W16), `check-infra` (until the first Terraform, W14) and `check-docs` (until the docs check, W3). A stub target is left out of `make check` and has no CI stage until its PR replaces it with the real command. That PR adds the CI stage and moves the target into `make check`. AGENTS.md states this rule and lists the targets; `make check-docs` fails when a document names a target the Makefile lacks.
+No target is a placeholder that succeeds. The bootstrap PR (W2) defines every target. Those with nothing to check until a later PR are stubs that fail: each exits 1 with "arrives in <PR>". They are `check-contracts` (until the OpenAPI copy, W12b), `test-integration` (until the app wiring, W16) and `check-infra` (until the first Terraform, W14); `check-docs` was the fourth until W3 made it real. A stub target is left out of `make check` and has no CI stage until its PR replaces it with the real command. That PR adds the CI stage and moves the target into `make check`. AGENTS.md states this rule and lists the targets; `make check-docs` fails when a document names a target the Makefile lacks.
 
 ### 9.2 `ci.yml`
 
@@ -321,7 +321,7 @@ No target is a placeholder that succeeds. The bootstrap PR (W2) defines every ta
   1. install (`npm ci`, cached by lockfile);
   2. lint;
   3. unit tests and coverage;
-  4. contracts and docs;
+  4. contracts and docs (`make check-docs` from W3; `make check-contracts` joins it in W12b);
   5. integration (Playwright, browsers installed by `npx playwright install --with-deps` at the pinned version);
   6. build (budget);
   7. infrastructure checks;

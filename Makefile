@@ -1,5 +1,6 @@
 # Command contract (LLD 9.1). Every target does what AGENTS.md says; none succeeds without checking.
-# Local targets need Node (version in .nvmrc) and `npm ci`; none needs cloud credentials.
+# Local targets need Node (version in .nvmrc) and `npm ci`; check-docs needs Python 3 (standard library only).
+# None needs cloud credentials.
 
 BIN := node_modules/.bin
 
@@ -28,15 +29,16 @@ coverage-check: test-unit
 build:
 	$(BIN)/vite build
 
+## check-docs: the U-WEB-19 self-test, then the documentation check (LLD 9.1, harness guide 7.1).
+check-docs:
+	python3 -I scripts/test_check_docs.py
+	python3 -I scripts/check_docs.py
+
 ## check: every real gate. The stub targets below join it in the PR that makes them real.
-check: lint test-unit coverage-check build
+check: lint test-unit coverage-check check-docs build
 
 # Stub targets: each fails until the PR named in its message replaces it with the real command,
 # moves it into `check` and adds its CI stage (AGENTS.md, "Local command contract").
-check-docs:
-	@echo "make check-docs arrives in W3 (scripts/check_docs.py); nothing checks the docs yet." >&2
-	@exit 1
-
 check-contracts:
 	@echo "make check-contracts arrives in W12b (the OpenAPI copy); there is no contract to check yet." >&2
 	@exit 1
