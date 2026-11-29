@@ -12,7 +12,8 @@ const SOURCE_FILES = ['src/**/*.{ts,tsx}'];
 /**
  * TEST_FILES matches unit tests. They may set up and stub the globals that only owners touch in
  * production, so the global-owner rules are off for them, except Math.random: tests use the
- * injected random source too (LLD 2.1).
+ * injected random source too. Domain tests may read the clock (Date.now(), new Date()) under fake
+ * timers (LLD 2.1).
  */
 const TEST_FILES = ['src/**/*.test.{ts,tsx}'];
 
@@ -48,6 +49,19 @@ const OWNED_GLOBALS = [
 /** GLOBAL_OBJECTS are the names through which a browser global can be reached as a property. */
 const GLOBAL_OBJECTS = ['window', 'globalThis', 'self'];
 
+/** GLOBAL_OBJECT matches, as an esquery attribute value, any of GLOBAL_OBJECTS. */
+const GLOBAL_OBJECT = `/^(${GLOBAL_OBJECTS.join('|')})$/`;
+
+/** named returns an esquery test that the node at `path` is named `name` (`a.name` or `a['name']`). */
+function named(path, name) {
+  return `:matches([${path}.name='${name}'], [${path}.value='${name}'])`;
+}
+
+/** viaGlobalObject returns an esquery test that `path` is `<global object>.<name>`, as in window.Math. */
+function viaGlobalObject(path, name) {
+  return `[${path}.type='MemberExpression']${named(`${path}.property`, name)}[${path}.object.name=${GLOBAL_OBJECT}]`;
+}
+
 /**
  * OWNED_PROPERTIES lists each owned API reached as a property: owned globals through a global
  * object, `document.location`, `document.cookie` and `Math.random`.
@@ -60,6 +74,19 @@ const OWNED_PROPERTIES = [
   { object: 'document', property: 'cookie', owner: STORAGE_OWNER, message: STORAGE_MESSAGE },
   { object: 'Math', property: 'random', owner: RANDOM_OWNER, message: RANDOM_MESSAGE },
 ];
+
+/**
+ * NESTED_PROPERTIES are the owned properties of `document` and `Math` reached through a global
+ * object (window.document.cookie, globalThis.Math.random()), which `no-restricted-properties`
+ * cannot see, as `no-restricted-syntax` selectors.
+ */
+const NESTED_PROPERTIES = OWNED_PROPERTIES.filter(
+  ({ object }) => !GLOBAL_OBJECTS.includes(object),
+).map(({ object, property, owner, message }) => ({
+  selector: `MemberExpression${named('property', property)}${viaGlobalObject('object', object)}`,
+  owner,
+  message,
+}));
 
 /** DOMAIN_GLOBALS_MESSAGE explains why domain code never uses a browser global. */
 const DOMAIN_GLOBALS_MESSAGE =
@@ -74,8 +101,22 @@ const DOMAIN_CLOCK_MESSAGE =
  * navigator, URL, setTimeout and the like), less the owned ones, which keep their owner message.
  */
 const BROWSER_ONLY_GLOBALS = Object.keys(globals.browser).filter(
-  (name) => !(name in globals.builtin) && !OWNED_GLOBALS.some((owned) => owned.name === name),
+  (name) => !OWNED_GLOBALS.some((owned) => owned.name === name),
 );
+
+/**
+ * DOMAIN_CLOCK_SELECTORS are the clock reads that `no-restricted-properties` cannot see: new Date()
+ * with no arguments, Date() called without new with any arguments (it ignores them and returns the
+ * current time), both also through a global object, and Date.now() through a global object
+ * (globalThis.Date.now()). Bare Date.now() is a restricted property.
+ */
+const DOMAIN_CLOCK_SELECTORS = [
+  "NewExpression[callee.name='Date'][arguments.length=0]",
+  "CallExpression[callee.name='Date']",
+  `NewExpression[arguments.length=0]${viaGlobalObject('callee', 'Date')}`,
+  `CallExpression${viaGlobalObject('callee', 'Date')}`,
+  `MemberExpression${named('property', 'now')}${viaGlobalObject('object', 'Date')}`,
+].map((selector) => ({ selector, message: DOMAIN_CLOCK_MESSAGE }));
 
 /** REACT_IMPORTS matches React and React DOM, including their subpaths. */
 const REACT_IMPORTS = ['react', 'react/*', 'react-dom', 'react-dom/*'];
@@ -101,6 +142,19 @@ function restrictedProperties(keep, extra = []) {
   const owned = OWNED_PROPERTIES.filter(keep).map(({ object, property, message }) => ({
     object,
     property,
+    message,
+  }));
+  return ['error', ...owned, ...extra];
+}
+
+/**
+ * restrictedSyntax returns the `no-restricted-syntax` options for the entries of NESTED_PROPERTIES
+ * that `keep` accepts, plus any `extra` entries.
+ * @returns {import('eslint').Linter.RuleEntry}
+ */
+function restrictedSyntax(keep, extra = []) {
+  const owned = NESTED_PROPERTIES.filter(keep).map(({ selector, message }) => ({
+    selector,
     message,
   }));
   return ['error', ...owned, ...extra];
@@ -207,6 +261,7 @@ export function createConfig(rootDir) {
         'import/no-restricted-paths': ['error', { basePath: rootDir, zones: MODULE_ZONES }],
         'no-restricted-globals': restrictedGlobals(null),
         'no-restricted-properties': restrictedProperties(notOwnedBy(null)),
+        'no-restricted-syntax': restrictedSyntax(notOwnedBy(null)),
       },
     },
     // Browser globals everywhere in src/ except domain, which has ECMAScript globals only.
@@ -225,13 +280,7 @@ export function createConfig(rootDir) {
         'no-restricted-properties': restrictedProperties(notOwnedBy(null), [
           { object: 'Date', property: 'now', message: DOMAIN_CLOCK_MESSAGE },
         ]),
-        'no-restricted-syntax': [
-          'error',
-          {
-            selector: "NewExpression[callee.name='Date'][arguments.length=0]",
-            message: DOMAIN_CLOCK_MESSAGE,
-          },
-        ],
+        'no-restricted-syntax': restrictedSyntax(notOwnedBy(null), DOMAIN_CLOCK_SELECTORS),
       },
     },
     {
@@ -251,7 +300,8 @@ export function createConfig(rootDir) {
       files: TEST_FILES,
       rules: {
         'no-restricted-globals': 'off',
-        'no-restricted-properties': restrictedProperties((entry) => entry.owner === RANDOM_OWNER),
+        'no-restricted-properties': restrictedProperties(onlyRandom),
+        'no-restricted-syntax': restrictedSyntax(onlyRandom),
       },
     },
   );
@@ -262,7 +312,13 @@ function ownerRules(owner) {
   return {
     'no-restricted-globals': restrictedGlobals(owner),
     'no-restricted-properties': restrictedProperties(notOwnedBy(owner)),
+    'no-restricted-syntax': restrictedSyntax(notOwnedBy(owner)),
   };
+}
+
+/** onlyRandom keeps the Math.random entries: tests use the injected random source too. */
+function onlyRandom(entry) {
+  return entry.owner === RANDOM_OWNER;
 }
 
 export default createConfig(import.meta.dirname);

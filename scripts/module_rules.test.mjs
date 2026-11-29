@@ -167,6 +167,66 @@ const GLOBAL_CASES = [
     message: RANDOM,
   },
   {
+    name: 'Date() called without new in domain',
+    file: 'src/domain/stamp.ts',
+    code: 'export const v = Date();\n',
+    message: CLOCK,
+  },
+  {
+    name: 'globalThis.Date.now() in domain',
+    file: 'src/domain/nowThis.ts',
+    code: 'export const v = globalThis.Date.now();\n',
+    message: CLOCK,
+  },
+  {
+    name: "globalThis['Date']['now']() in domain",
+    file: 'src/domain/nowComputed.ts',
+    code: "export const v = globalThis['Date']['now']();\n",
+    message: CLOCK,
+  },
+  {
+    name: 'new globalThis.Date() in domain',
+    file: 'src/domain/todayThis.ts',
+    code: 'export const v = new globalThis.Date();\n',
+    message: CLOCK,
+  },
+  {
+    name: 'globalThis.Date() in domain',
+    file: 'src/domain/stampThis.ts',
+    code: 'export const v = globalThis.Date();\n',
+    message: CLOCK,
+  },
+  {
+    name: 'window.document.cookie outside state/preferences.ts',
+    file: 'src/components/CookieWindow.ts',
+    code: 'export const v = window.document.cookie;\n',
+    message: STORAGE,
+  },
+  {
+    name: 'globalThis.document.location outside state/url.ts',
+    file: 'src/app/hereThis.ts',
+    code: 'export const v = globalThis.document.location.href;\n',
+    message: LOCATION,
+  },
+  {
+    name: 'window.Math.random() outside state/random.ts',
+    file: 'src/state/jitterWindow.ts',
+    code: 'export const v = window.Math.random();\n',
+    message: RANDOM,
+  },
+  {
+    name: 'self.Math.random() in a unit test',
+    file: 'src/state/jitterSelf.test.ts',
+    code: 'export const v = self.Math.random();\n',
+    message: RANDOM,
+  },
+  {
+    name: "window['Math']['random']() in a unit test",
+    file: 'src/state/jitterComputed.test.ts',
+    code: "export const v = window['Math']['random']();\n",
+    message: RANDOM,
+  },
+  {
     name: 'React in domain',
     file: 'src/domain/view.ts',
     code: "import { useState } from 'react';\nexport const v = useState;\n",
@@ -186,11 +246,6 @@ const ALLOWED_CASES = [
     name: 'api/client.ts calling fetch',
     file: 'src/api/client.ts',
     code: "export const r = fetch('/x');\n",
-  },
-  {
-    name: 'state/preferences.ts using localStorage and document.cookie',
-    file: 'src/state/preferences.ts',
-    code: "export const v = [window.localStorage.getItem('k'), document.cookie];\n",
   },
   {
     name: 'state/url.ts using location, document.location and history',
@@ -228,6 +283,26 @@ const ALLOWED_CASES = [
     name: 'domain parsing a given date with Intl',
     file: 'src/domain/dates.ts',
     code: "export const v = new Intl.DateTimeFormat('en-IN').format(new Date('2026-11-28'));\n",
+  },
+  {
+    name: 'state/preferences.ts using localStorage, document.cookie and window.document.cookie',
+    file: 'src/state/preferences.ts',
+    code: "export const v = [window.localStorage.getItem('k'), document.cookie, window.document.cookie];\n",
+  },
+  {
+    name: 'a domain unit test reading the clock under fake timers',
+    file: 'src/domain/stale.test.ts',
+    code: 'export const v = [Date.now(), new Date(), Date(), globalThis.Date.now()];\n',
+  },
+  {
+    name: 'a unit test stubbing window.document.cookie and globalThis.document.location',
+    file: 'src/app/stub.test.ts',
+    code: 'export const v = [window.document.cookie, globalThis.document.location];\n',
+  },
+  {
+    name: 'domain building a date from given parts',
+    file: 'src/domain/build.ts',
+    code: 'export const v = [new Date(2026, 10, 28), new globalThis.Date(0), Date.UTC(2026, 10, 28)];\n',
   },
   {
     name: 'components using document',
