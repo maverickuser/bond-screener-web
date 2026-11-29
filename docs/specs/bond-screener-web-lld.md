@@ -120,8 +120,14 @@ A self-test lints planted bad files and asserts each message (U-WEB-16).
 
 ### 3.3 `state`
 
-- **`url.ts`.** `readFilters(location.search)` and `writeFilters(filters, sort)` use the API's parameter names in canonical order, so a shared link is the query the page sends. Unknown or invalid parameters are dropped on read and never sent. Filter changes use `replaceState` within a debounce window and `pushState` once it settles, so Back returns to the previous filter set (AC-18).
-- **`preferences.ts`.** `loadPreferences()` and `savePreferences(p)` for `{ columns, compact, grouped, volumePeriod }` under the key `bs-prefs`, each wrapped in `try/catch`. A throwing or corrupt store gives defaults: Essentials columns, not compact, not grouped, `1M` (AC-18).
+- **`url.ts`.** `readFilters(location.search)` returns `{ filters, sort }` and `writeFilters(filters, sort)` returns the query string; both use the API's parameter names in canonical order (`canonicalQuery`), so a shared link is the query the page sends. Unknown or invalid parameters are dropped on read and never sent (W11):
+  - dropped: unknown names (`volumePeriod` and grouping are preferences, not URL state), unknown enum values, a single-valued parameter (`q`, a bound, a flag, `sort`, `order`) given more than once, a flag other than `true`/`false`, an unknown `sort` or `order`, and a range that is off the grid, above its top or crossed (the whole range is used);
+  - **API limits:** search text at most 64 characters (UTF-16 code units, after trimming and collapsing whitespace, as sent); a longer text is dropped. At most 20 distinct issuers; the first 20 in URL order are kept and the rest dropped;
+  - `writeFilters` passes its query through `readFilters`, so a value the reader would drop is never written; an order equal to the sort's default is omitted.
+
+  `createUrlWriter(history, timers)` writes filter changes through an injected history port and timers, with a 250 ms debounce window (LLD 4.1): a change while the URL is settled calls `pushState`, so Back returns to the previous filter set; a change within 250 ms of the last write calls `replaceState` on that entry and restarts the window; an unchanged query writes nothing; `settle()` closes the window (after Back or on unmount). `browserHistory()` adapts `location` and `history` for app wiring (AC-18).
+- **`preferences.ts`.** `loadPreferences()` and `savePreferences(p)` for `{ columns, compact, grouped, volumePeriod }` under the key `bs-prefs`, each wrapped in `try/catch` around reaching the store, reading and writing; both take an injected store source, `localStorage` by default. A throwing or corrupt store gives defaults: Essentials columns, not compact, not grouped, `1M` (AC-18). Nothing stored, stored text over 4096 characters, corrupt JSON or a non-object give all defaults; any id that is not a domain column id (`isColumnId`) gives the default columns; another invalid field gives its own default. Columns are restored by `shownColumns`: once each, in table order, always with Bond. `savePreferences` stores only the four fields and returns whether the store accepted them (W11).
+- **`random.ts`.** `systemRandom`, a `RandomSource` (`() => number` in [0, 1)) that app injects wherever jitter is needed (W11).
 - **`queryLifecycle.ts`.** The state machine below.
 
 ## 4. Behaviour
