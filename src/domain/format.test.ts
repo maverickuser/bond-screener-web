@@ -45,6 +45,13 @@ describe('formatDate', () => {
     ['2026-09-30', '30 Sep 2026'],
     ['2027-12-01', '1 Dec 2027'],
     ['2027-01-15', '15 Jan 2027'],
+    ['2027-01-31', '31 Jan 2027'],
+    ['2027-02-29', 'Not on record'],
+    ['2028-02-29', '29 Feb 2028'],
+    ['2000-02-29', '29 Feb 2000'],
+    ['2100-02-29', 'Not on record'],
+    ['2027-04-31', 'Not on record'],
+    ['2027-04-30', '30 Apr 2027'],
     [null, 'Not on record'],
     ['2027-13-01', 'Not on record'],
     ['2027-00-01', 'Not on record'],
@@ -84,12 +91,12 @@ describe('formatTimeLeft', () => {
 });
 
 describe('formatRatedAOrBetter', () => {
-  it.each<[number, number, string]>([
+  it.each<[number, number, string | null]>([
     [812, 640, '79%'],
     [3, 2, '67%'],
     [200, 1, '1%'],
     [10, 10, '100%'],
-    [0, 0, '0%'],
+    [0, 0, null],
   ])('shows %s matching with %s rated A or better as %s', (matching, ratedAOrBetter, text) => {
     expect(formatRatedAOrBetter({ matching, ratedAOrBetter })).toBe(text);
   });

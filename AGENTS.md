@@ -37,7 +37,7 @@ index.html                Vite entry page
 docs/                     specs/ (LLD), decisions/, plans/, engineering/; map in docs/README.md
 scripts/                  check_coverage.mjs (coverage gate) and tests, module_rules.test.mjs (U-WEB-16),
                           check_docs.py (documentation check) and test_check_docs.py (U-WEB-19),
-                          no_yield_labels.test.mjs (U-WEB-12 guard over src/)
+                          no_yield_labels.test.mjs (U-WEB-12 guard over src/ and index.html)
 src/
   domain/                 pure TypeScript: API enums, filters, canonicalQuery, sort, volume period,
                           format, and the view types of rows, groups and facets

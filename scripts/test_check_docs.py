@@ -217,6 +217,18 @@ class CheckDocsTest(unittest.TestCase):
         self.write("docs/guide.md", "Text with `one\n- item [gone](gone.md) and `x`.\n")
         self.assert_only("docs/guide.md:2: link target gone.md does not exist.")
 
+    def test_a_code_span_does_not_wrap_into_a_numbered_item(self):
+        self.write("docs/guide.md", "Text with `one\n1. item [gone](gone.md) and `x`.\n")
+        self.assert_only("docs/guide.md:2: link target gone.md does not exist.")
+
+    def test_a_code_span_does_not_wrap_into_a_heading(self):
+        self.write("docs/guide.md", "`one\n# Head [gone](gone.md) `x`\n")
+        self.assert_only("docs/guide.md:2: link target gone.md does not exist.")
+
+    def test_a_code_span_does_not_wrap_into_a_blockquote(self):
+        self.write("docs/guide.md", "`one\n> [gone](gone.md) `x`\n")
+        self.assert_only("docs/guide.md:2: link target gone.md does not exist.")
+
     def test_a_code_span_does_not_wrap_into_a_table_row(self):
         self.write("docs/guide.md", "| a | b |\n|---|---|\n| `x | y |\n| [gone](gone.md) | `z` |\n")
         self.assert_only("docs/guide.md:4: link target gone.md does not exist.")

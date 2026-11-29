@@ -49,14 +49,24 @@ export function formatPercent(rate: Percent | null): string {
   return rate === null ? NOT_ON_RECORD : `${formatNumber(rate.value)}%`;
 }
 
-/** parseIsoDate returns [year, month 1-12, day] of a YYYY-MM-DD text, or null when it is not one. */
+/** daysInMonth returns the days of a month 1-12, counting 29 for February in a Gregorian leap year. */
+function daysInMonth(year: number, month: number): number {
+  if (month === 2) {
+    const leap = (year % 4 === 0 && year % 100 !== 0) || year % 400 === 0;
+    return leap ? 29 : 28;
+  }
+  return [4, 6, 9, 11].includes(month) ? 30 : 31;
+}
+
+/** parseIsoDate returns [year, month 1-12, day] of a YYYY-MM-DD text, or null when it is not a real date. */
 function parseIsoDate(date: IsoDate): readonly [number, number, number] | null {
   const match = ISO_DATE.exec(date);
   if (!match) {
     return null;
   }
   const parts = [Number(match[1]), Number(match[2]), Number(match[3])] as const;
-  return parts[1] >= 1 && parts[1] <= 12 && parts[2] >= 1 && parts[2] <= 31 ? parts : null;
+  const [year, month, day] = parts;
+  return month >= 1 && month <= 12 && day >= 1 && day <= daysInMonth(year, month) ? parts : null;
 }
 
 /** formatDate returns a date as "8 Jun 2029", or "Not on record" for null or a malformed date. */
@@ -109,14 +119,15 @@ export function formatTimeLeft(
 
 /**
  * formatRatedAOrBetter returns "% rated A or better" from the facets totals, rounded to a whole
- * percent; "0%" when nothing matches. It is a ratio of two counts, not a money value.
+ * percent, or null when nothing matches, so the header leaves the percentage out (U-WEB-09). It is
+ * a ratio of two counts, not a money value.
  */
 export function formatRatedAOrBetter(totals: {
   readonly matching: number;
   readonly ratedAOrBetter: number;
-}): string {
+}): string | null {
   if (totals.matching === 0) {
-    return '0%';
+    return null;
   }
   return `${Math.round((totals.ratedAOrBetter * 100) / totals.matching)}%`;
 }

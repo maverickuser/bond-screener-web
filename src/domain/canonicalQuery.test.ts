@@ -119,6 +119,15 @@ describe('canonicalQuery', () => {
       { issuer: ['b', 'B', 'a', 'A'] },
       'issuer=A&issuer=B&issuer=a&issuer=b',
     ],
+    ['a lone high surrogate as U+FFFD', { q: 'a\uD800b' }, 'q=a%EF%BF%BDb'],
+    ['a lone low surrogate as U+FFFD', { q: '\uDC00z' }, 'q=%EF%BF%BDz'],
+    [
+      'lone surrogates that become one value once',
+      { issuer: ['a\uD800', 'a\uD801'] },
+      'issuer=a%EF%BF%BD',
+    ],
+    ['a lone surrogate in a name', { ['x\uD800']: 'v' }, 'x%EF%BF%BD=v'],
+    ['a surrogate pair unchanged', { q: '\uD83D\uDE00' }, 'q=%F0%9F%98%80'],
   ])('handles %s', (_, input, expected) => {
     expect(canonicalQuery(input)).toBe(expected);
   });

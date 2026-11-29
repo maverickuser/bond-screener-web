@@ -17,7 +17,18 @@ const DEFAULTS: Readonly<Record<string, string>> = {
   volumePeriod: DEFAULT_VOLUME_PERIOD,
 };
 
-/** valuesOf returns a parameter's non-empty values as sent; a flag is "true" or "false". */
+/** LONE_SURROGATE matches a UTF-16 surrogate without its pair, which encodeURIComponent rejects. */
+const LONE_SURROGATE = /[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/g;
+
+/**
+ * wellFormed replaces each lone surrogate (as pasted text can hold) with U+FFFD, as
+ * String.prototype.toWellFormed does; the TypeScript lib (ES2023) does not declare that method.
+ */
+function wellFormed(text: string): string {
+  return text.replace(LONE_SURROGATE, '\uFFFD');
+}
+
+/** valuesOf returns a parameter's non-empty, well-formed values as sent; a flag is "true" or "false". */
 function valuesOf(value: QueryValue): readonly string[] {
   if (value === undefined) {
     return [];
@@ -25,7 +36,9 @@ function valuesOf(value: QueryValue): readonly string[] {
   if (typeof value === 'boolean') {
     return [String(value)];
   }
-  return (typeof value === 'string' ? [value] : value).filter((text) => text !== '');
+  return (typeof value === 'string' ? [value] : value)
+    .filter((text) => text !== '')
+    .map(wellFormed);
 }
 
 /** defaultOf returns the value of `key` that the API assumes when it is absent, if any. */
@@ -50,7 +63,7 @@ export function canonicalQuery(params: QueryParams): string {
     const values = [...new Set(valuesOf(params[key]))].sort();
     for (const value of values) {
       if (value !== fallback) {
-        pairs.push(`${encodeURIComponent(key)}=${encodeURIComponent(value)}`);
+        pairs.push(`${encodeURIComponent(wellFormed(key))}=${encodeURIComponent(value)}`);
       }
     }
   }
