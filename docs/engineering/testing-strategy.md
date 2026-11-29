@@ -66,7 +66,7 @@ Rules: one behaviour per test, names are sentences, prefer the hand-written fake
 
 ## Infrastructure (mocked `terraform test`) and workflows
 
-I-INF-01 to I-INF-05 are runs in `infra/application/tests/`, named after their ID, under `make check-infra`. W14 covers I-INF-01, I-INF-04 and the site parts of I-INF-02 and I-INF-03; W15 adds the `/v1/screener/*` parts, error caching and I-INF-05. The "no hosted-zone resource" part of I-INF-04 is not a `terraform test` run: the zone guard in the Makefile's `check-infra` enforces it, rejecting an `aws_route53_zone` resource block in `*.tf` or any `aws_route53_zone` key in `*.tf.json` under `infra` and any `module` block in `infra/application` (LLD 8).
+I-INF-01 to I-INF-05 are runs in `infra/application/tests/`, named after their ID, under `make check-infra`. W14 covered I-INF-01, I-INF-04 and the site parts of I-INF-02 and I-INF-03; W15 added the `/v1/screener/*` parts, error caching and I-INF-05. The SSM data source is mocked with a test string, never a real secret; one run overrides it to show the header follows the parameter, and another checks that no output is sensitive, so none carries the secret. The "no hosted-zone resource" part of I-INF-04 is not a `terraform test` run: the zone guard in the Makefile's `check-infra` enforces it, rejecting an `aws_route53_zone` resource block in `*.tf` or any `aws_route53_zone` key in `*.tf.json` under `infra` and any `module` block in `infra/application` (LLD 8).
 
 | ID | Case | LLD |
 |---|---|---|

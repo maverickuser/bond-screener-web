@@ -233,28 +233,28 @@ One Terraform root, `infra/application`, because every resource is disposable: t
 | `aws_s3_bucket.site` | Name `bond-screener-web-site-<account id>` (from `aws_caller_identity`); all public access blocked; `BucketOwnerEnforced`; SSE-S3; `force_destroy = true` |
 | `aws_cloudfront_origin_access_control.site` | S3, `sigv4`, signing `always` |
 | `aws_s3_bucket_policy.site` | `s3:GetObject` on the bucket's objects (`<bucket ARN>/*`, no prefix) and `s3:ListBucket` on the bucket, for principal `cloudfront.amazonaws.com`, only when `AWS:SourceArn` equals this distribution's ARN. With `ListBucket`, a missing key is S3's own `404`, so no distribution-wide error page is needed |
-| `data.aws_ssm_parameter.screener_origin_secret` | `var.screener_origin_secret_parameter` (default `/data-processing-service/screener-origin-secret`), with decryption. Data-processing-service creates it (its LLD 20.10). The value lands in this root's state |
+| `data.aws_ssm_parameter.screener_origin_secret` | `var.screener_origin_secret_parameter` (default `/data-processing-service/screener-origin-secret`), with decryption, read through the default provider (`var.aws_region`, the region of data-processing-service). Data-processing-service creates it (its LLD 20.10) and stores only the newest generation, so CloudFront sends the parameter's single value as it is; during a rotation the read function accepts both. The value lands in this root's state, marked sensitive (`local.screener_origin_secret` wraps it in `sensitive()` as well), so plans redact the distribution's origins; no output, name, tag or description is derived from it |
 | `aws_acm_certificate.site` (us-east-1) | `bonds.kagent.app`, DNS validation; validation records in `var.hosted_zone_id` with `allow_overwrite = true` (validation records only) |
 | `aws_cloudfront_cache_policy.site` | Min TTL 0 (so `no-cache` on `index.html` is honoured), default 86,400 s, max 31,536,000 s; no query string, header or cookie in the cache key; gzip and Brotli |
 | `aws_cloudfront_cache_policy.screener` | Min TTL 0, default 60 s, max 60 s (the API sends `public, max-age=60`); **all query strings** in the cache key and forwarded; no header or cookie; gzip and Brotli |
 | `aws_cloudfront_response_headers_policy.site` | The headers of section 6 |
-| `aws_cloudfront_response_headers_policy.screener` | HSTS and `nosniff` only, without overriding the API's own headers (its `Content-Security-Policy: default-src 'none'`) |
+| `aws_cloudfront_response_headers_policy.screener` | HSTS (`max-age=31536000; includeSubDomains`) and `nosniff` only, each with `override = false`, so the API's own headers (its `Content-Security-Policy: default-src 'none'`) are kept; no CSP, CORS or custom header |
 | `aws_cloudfront_distribution.site` | See below |
 | `aws_route53_record` A and AAAA | `bonds.kagent.app` alias to the distribution in `var.hosted_zone_id`; `allow_overwrite = false`, so an existing record of that name stops the apply instead of being replaced. The zone itself is never managed here |
-| `aws_sns_topic.alarms` (us-east-1) | `bond-screener-web-alarms`; an email subscription only when `var.alert_email` is set (default `null`; it stays unset for the pilot, an accepted risk) |
-| `aws_cloudwatch_metric_alarm.cloudfront_5xx` (us-east-1) | `AWS/CloudFront` `5xxErrorRate`, dimensions `DistributionId`, `Region = Global`; Average; period 60 s; 5 of 5 datapoints above 1 (percent); missing data not breaching; alarm and OK actions to the topic. This is the webapp's only alarm |
+| `aws_sns_topic.alarms` (us-east-1) | `bond-screener-web-alarms`, without a customer-managed key (CloudWatch cannot publish to a topic encrypted with the AWS-managed SNS key; messages carry only alarm state); `aws_sns_topic_subscription.alarm_email`, protocol `email`, only when `var.alert_email` is set (default `null`; it stays unset for the pilot, an accepted risk) |
+| `aws_cloudwatch_metric_alarm.cloudfront_5xx` (us-east-1) | Name `bond-screener-web-cloudfront-5xx`, description naming the runbook (section 9.4); `AWS/CloudFront` `5xxErrorRate`, dimensions `DistributionId`, `Region = Global`; Average; period 60 s; 5 of 5 datapoints above 1 (percent); missing data not breaching; alarm and OK actions to the topic. This is the webapp's only alarm |
 
 `aws_cloudfront_distribution.site` settings:
 
 - **Viewer side.** Alias `bonds.kagent.app`; the certificate above, `TLSv1.2_2021`, SNI; HTTP/2 and HTTP/3; IPv6; `PriceClass_All`; default root object `index.html`; no access logging (it would record IP addresses); no web ACL (AWS WAF deferred, tech debt).
 - **Origins.**
   - `site`: the bucket, through OAC.
-  - `screener-api`: `var.api_domain_name` (default `processing.kagent.app`), HTTPS only, `TLSv1.2`, origin read timeout 30 s. It has the custom origin header `X-Screener-Origin-Secret` set to the SSM value.
+  - `screener-api`: `var.api_domain_name` (default `processing.kagent.app`), HTTPS only on port 443, `TLSv1.2`, origin read timeout 30 s. It has one custom origin header, `X-Screener-Origin-Secret`, set to the SSM value.
 - **Default behaviour.** Origin `site`, `GET`/`HEAD`, `redirect-to-https`, compression, the site cache policy and the site headers policy.
-- **Ordered behaviour `/v1/screener/*`.** Origin `screener-api`, `GET`/`HEAD`, `redirect-to-https`, compression, the screener cache policy and the screener headers policy. No origin request policy, so CloudFront sends the origin's domain as `Host` and no viewer header or cookie.
-- **Error caching.** Custom error responses with error caching minimum TTL 0 and no replacement page for `403` and every cacheable `5xx`: `500`, `501`, `502`, `503` and `504`. A refused or failed screener call is never served from the cache, and the API's problem bodies pass through unchanged.
+- **Ordered behaviour `/v1/screener/*`**, the only ordered behaviour. Origin `screener-api`, `GET`/`HEAD`, `redirect-to-https`, compression, the screener cache policy and the screener headers policy. No origin request policy, so CloudFront sends the origin's domain as `Host` and no viewer header or cookie.
+- **Error caching.** Custom error responses with error caching minimum TTL 0 and no replacement page or response code for `403` and every cacheable `5xx`: `500`, `501`, `502`, `503` and `504`. They apply to the whole distribution, so a refused or failed screener call is never served from the cache, the API's problem bodies pass through unchanged, and a site error is not cached either.
 
-Variables:
+Variables (each validated: DNS names, a hierarchical SSM parameter name, an email address or `null`):
 
 | Variable | Default |
 |---|---|

@@ -2,7 +2,7 @@
 
 This file follows the open [AGENTS.md](https://github.com/agentsmd/agents.md) convention. It is the entry point for any coding agent or new contributor and links to detailed documents rather than repeating them.
 
-Only the toolchain, the quality gates, CI, a placeholder app shell and the site part of the Terraform root (never applied) are built; no screener feature exists and nothing is deployed. `docs/plans/implementation-status.md` records what is built, verified and deployed. Only claim a module, command or feature exists after inspecting the checkout.
+Only the toolchain, the quality gates, CI, a placeholder app shell and the Terraform root (never applied) are built; no screener feature exists and nothing is deployed. `docs/plans/implementation-status.md` records what is built, verified and deployed. Only claim a module, command or feature exists after inspecting the checkout.
 
 ## Purpose
 
@@ -40,7 +40,8 @@ scripts/                  check_coverage.mjs (coverage gate) and tests, module_r
 src/
   app/                    wiring and the main.tsx entry; today a placeholder page
 infra/
-  application/            Terraform root (LLD 8): site bucket, OAC, ACM in us-east-1, distribution, Route 53 aliases; tests/ holds the mocked terraform test
+  application/            Terraform root (LLD 8): site bucket, OAC, ACM in us-east-1, distribution with the /v1/screener/*
+                          behaviour, Route 53 aliases, 5xx alarm; tests/ holds the mocked terraform test
 .github/
   workflows/ci.yml        CI on every pull request and on push to main; no credentials
   pull_request_template.md
