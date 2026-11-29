@@ -44,8 +44,9 @@ mock_provider "aws" {
       }]
     }
   }
+  # certificate_arn is set by the configuration, so only the computed id tells the providers apart.
   mock_resource "aws_acm_certificate_validation" {
-    defaults = { certificate_arn = "arn:aws:acm:ap-south-1:123456789012:certificate/wrong-region" }
+    defaults = { id = "wrong-region" }
   }
 }
 
@@ -65,7 +66,7 @@ mock_provider "aws" {
     }
   }
   mock_resource "aws_acm_certificate_validation" {
-    defaults = { certificate_arn = "arn:aws:acm:us-east-1:123456789012:certificate/00000000-0000-0000-0000-000000000000" }
+    defaults = { id = "us-east-1-validation" }
   }
 }
 
@@ -291,6 +292,11 @@ run "i_inf_04_alias_records_never_overwrite_and_only_validation_records_may" {
       aws_acm_certificate_validation.site.validation_record_fqdns == toset(["_validation.bonds.kagent.app"])
     )
     error_message = "The certificate is validated through its own records before CloudFront uses it."
+  }
+
+  assert {
+    condition     = aws_acm_certificate_validation.site.id == "us-east-1-validation"
+    error_message = "The certificate validation is created by the us-east-1 provider, where the certificate is."
   }
 }
 
