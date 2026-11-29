@@ -196,8 +196,26 @@ class CheckDocsTest(unittest.TestCase):
     def test_angle_destinations_escapes_and_balanced_parentheses_resolve(self):
         self.write("docs/a b.md", "")
         self.write("docs/a(b).md", "")
-        self.write("docs/guide.md", "[x](<a b.md>) [y](a%20b.md 'title') [z](a(b).md) [w](<a c.md>)\n")
-        self.assert_only("docs/guide.md:1: link target a c.md does not exist.")
+        self.write("docs/guide.md", "[x](<a b.md>) [y](a%20b.md 'title') [z](a(b).md) [w](<a c.md>)\n"
+                                    "[v](a\\(b\\).md) [u](a(c).md)\n")
+        self.assert_only("docs/guide.md:1: link target a c.md does not exist.",
+                         "docs/guide.md:2: link target a(c).md does not exist.")
+
+    def test_queries_are_stripped_and_protocol_relative_links_are_external(self):
+        self.write("docs/guide.md", "[q](decisions/0001-a.md?plain=1#context) [p](//example.com/gone.md)\n"
+                                    "[bad](gone.md?plain=1)\n")
+        self.assert_only("docs/guide.md:2: link target gone.md?plain=1 does not exist.")
+
+    def test_a_code_span_wrapping_across_lines_is_paired_correctly(self):
+        self.write("docs/guide.md", "A `code\nspan` then [gone](gone.md) and `x`.\n\n"
+                                    "`a\n\nb [late](late.md)\n\nRun `make\nnope`.\n")
+        self.assert_only("docs/guide.md:2: link target gone.md does not exist.",
+                         "docs/guide.md:6: link target late.md does not exist.",
+                         "docs/guide.md:8: `make nope` is not a Makefile target.")
+
+    def test_a_tilde_line_does_not_close_a_backtick_fence(self):
+        self.write("docs/guide.md", "```\n~~~\n[gone](gone.md)\n```\n[late](late.md)\n")
+        self.assert_only("docs/guide.md:5: link target late.md does not exist.")
 
     def test_a_leading_slash_is_the_repository_root(self):
         self.write("docs/guide.md", "[root](/src/app/main.ts) [dir](/docs/decisions/) [bad](/docs/gone.md)\n")
@@ -217,6 +235,11 @@ class CheckDocsTest(unittest.TestCase):
         self.write("docs/decisions/README.md", "- [0001](./0001-a.md#context)\n- `[0003](0003-c.md)`\n"
                                                "\n```markdown\n- [0002](0002-b.md)\n```\n")
         self.assert_only("docs/decisions/0002-b.md is not listed", "docs/decisions/0003-c.md is not listed")
+
+    def test_a_decision_record_named_only_in_plain_text_is_not_listed(self):
+        self.write("docs/decisions/0002-b.md", "# 0002\n")
+        self.replace("docs/decisions/README.md", "\n", "\n- 0002 — B, see 0002-b.md and docs/decisions/0002-b.md\n")
+        self.assert_only("docs/decisions/0002-b.md is not listed in docs/decisions/README.md.")
 
     def test_only_code_spans_starting_with_make_are_commands(self):
         self.write("docs/guide.md", "Then make nope, `cd x && make nope`, and `make  lint`.\n")

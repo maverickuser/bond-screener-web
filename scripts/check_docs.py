@@ -12,9 +12,11 @@ Each finding names the file and says how to fix it:
   that AGENTS.md does not name; only code spans that start with `make ` are read as commands;
 - a decision number used twice, or a decision record that docs/decisions/README.md does not link to.
 
-Fenced code blocks, code spans (for links), footnotes, external links, heading anchors and completed
-plans are not checked. Files git ignores are not counted; outside a git checkout (the self-test) the
-filesystem is used instead. Python 3.9 or later, standard library only; run with `python3 -I`.
+Fenced code blocks, code spans (for links), footnotes, external and protocol-relative links, queries,
+heading anchors and completed plans are not checked. A fence opener is accepted at any indentation, and
+fences inside blockquotes ("> ```") are not recognised, so their contents are checked as prose. Files
+git ignores are not counted; outside a git checkout (the self-test) the filesystem is used instead.
+Python 3.9 or later, standard library only; run with `python3 -I`.
 """
 
 import os
@@ -25,7 +27,8 @@ import sys
 from urllib.parse import unquote
 
 FENCE_OPENER = re.compile(r"^\s*(`{3,}(?!.*`)|~{3,})")
-CODE_SPAN = re.compile(r"(?<!`)(`+)(?!`)(.+?)(?<!`)\1(?!`)")
+# A code span may wrap across lines but not across a blank line (a paragraph break).
+CODE_SPAN = re.compile(r"(?<!`)(`+)(?!`)((?:(?!\n[ \t]*\n)[\s\S])+?)(?<!`)\1(?!`)")
 # A destination is <...> (spaces allowed) or bare, with one level of balanced parentheses.
 DESTINATION = r"(?:<([^<>\n]*)>|((?:[^\s()\\]|\\.|\((?:[^\s()\\]|\\.)*\))+))"
 INLINE_LINK = re.compile(r"\]\(\s*" + DESTINATION + r"(?:\s+(?:\"[^\"]*\"|'[^']*'|\([^)]*\)))?\s*\)")
@@ -36,7 +39,7 @@ MAKE_TARGET = re.compile(r"^([A-Za-z0-9_-][A-Za-z0-9_.-]*)\s*:(?!=)", re.MULTILI
 DECISION_FILE = re.compile(r"^(\d{4})-.+\.md$")
 MAP_SECTION = re.compile(r"^## Repository map\s*$(.*?)(?=^## |\Z)", re.MULTILINE | re.DOTALL)
 MAP_BLOCK = re.compile(r"```[a-z]*\n(.*?)```", re.DOTALL)
-EXTERNAL_PREFIXES = ("http://", "https://", "mailto:", "#")
+EXTERNAL_PREFIXES = ("http://", "https://", "mailto:", "#", "//")
 SKIPPED_DIRECTORIES = {".git", "node_modules", "dist", "coverage", ".terraform"}
 COMPLETED_PLANS = "docs/plans/completed/"
 MODULE_PARENTS = ("src/",)
@@ -72,12 +75,13 @@ def without_fences(text):
 def code_spans(text):
     """Yield (offset, content) for every inline code span in text, which must have no fences."""
     for match in CODE_SPAN.finditer(text):
-        yield match.start(2), match.group(2).strip()
+        yield match.start(2), match.group(2).replace("\n", " ").strip()
 
 
 def without_code_spans(text):
-    """Return text with code spans blanked to spaces, keeping offsets, so `[a](b)` in code is not a link."""
-    return CODE_SPAN.sub(lambda match: " " * len(match.group(0)), text)
+    """Return text with code spans blanked to spaces, keeping offsets and newlines, so `[a](b)` in code is not
+    a link."""
+    return CODE_SPAN.sub(lambda match: re.sub(r"[^\n]", " ", match.group(0)), text)
 
 
 def link_targets(text):
@@ -130,8 +134,9 @@ def subdirectories(parent, files):
 
 
 def resolve(document, target):
-    """Return the repository-relative path a link target in document names ("/" is the root)."""
-    target = unquote(target.split("#")[0])
+    """Return the repository-relative path a link target in document names ("/" is the root), without its
+    query or fragment and with backslash escapes and percent-encoding undone."""
+    target = unquote(re.sub(r"\\(.)", r"\1", re.split(r"[?#]", target)[0]))
     base = "" if target.startswith("/") else posixpath.dirname(document)
     return posixpath.normpath(posixpath.join(base, target.lstrip("/")))
 
