@@ -17,6 +17,7 @@ import {
   filterParams,
   gridValues,
   isRangeActive,
+  normaliseSearch,
   type BoundRange,
   type RangeKind,
 } from './filters';
@@ -143,5 +144,13 @@ describe('filterParams', () => {
       structure: [],
       hideDefaults: false,
     });
+  });
+});
+
+describe('normaliseSearch', () => {
+  it('trims and collapses inner whitespace, as filterParams sends it', () => {
+    expect(normaliseSearch('  hdfc \t\n bank  ')).toBe('hdfc bank');
+    expect(normaliseSearch('   ')).toBe('');
+    expect(filterParams({ ...emptyFilters(), q: ' a   b ' }).q).toBe(normaliseSearch(' a   b '));
   });
 });

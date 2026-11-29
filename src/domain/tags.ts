@@ -1,6 +1,12 @@
 // Active tags and Clear all (LLD 3.1, AC-9): one removable tag per selected value and per active
 // range; removing a tag removes only that filter.
-import { canonicalRange, emptyFilters, type RangeKind, type ScreenerFilters } from './filters';
+import {
+  canonicalRange,
+  emptyFilters,
+  normaliseSearch,
+  type RangeKind,
+  type ScreenerFilters,
+} from './filters';
 import {
   BACKING_LABELS,
   INTEREST_FREQUENCY_LABELS,
@@ -83,11 +89,6 @@ function lookup(labels: Readonly<Record<string, string>>, value: string): string
   return labels[value] ?? value;
 }
 
-/** searchText returns the search text as sent: trimmed, inner whitespace collapsed. */
-function searchText(q: string): string {
-  return q.trim().replace(/\s+/g, ' ');
-}
-
 /**
  * rangeLabel returns an active range's label: "Coupon ≥ 9%" when the top is "no upper bound",
  * otherwise "Maturity 0 to 1 yrs" or "Coupon 8% to 10%". Null when the range is inactive.
@@ -144,7 +145,7 @@ export function activeTags(filters: ScreenerFilters): readonly ActiveTag[] {
       field: 'hideDefaults',
     });
   }
-  const q = searchText(filters.q);
+  const q = normaliseSearch(filters.q);
   if (q !== '') {
     tags.push({ id: 'q', label: `Search: ${q}`, kind: 'q' });
   }

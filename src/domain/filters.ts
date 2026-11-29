@@ -116,6 +116,14 @@ export function isRangeActive(range: BoundRange, kind: RangeKind): boolean {
 }
 
 /**
+ * normaliseSearch returns the search text as sent: trimmed, with inner whitespace collapsed to one
+ * space (the API matches whitespace-separated words). The search tag shows the same text.
+ */
+export function normaliseSearch(q: string): string {
+  return q.trim().replace(/\s+/g, ' ');
+}
+
+/**
  * filterParams returns the filters as the API's query parameters, for canonicalQuery. The search
  * text is trimmed with inner whitespace collapsed (the API matches whitespace-separated words), and
  * an inactive range sends neither bound.
@@ -124,7 +132,7 @@ export function filterParams(filters: ScreenerFilters): QueryParams {
   const coupon = canonicalRange(filters.coupon, 'coupon');
   const maturity = canonicalRange(filters.maturityYears, 'maturityYears');
   return {
-    q: filters.q.trim().replace(/\s+/g, ' '),
+    q: normaliseSearch(filters.q),
     issuer: filters.issuers,
     ratingGrade: filters.ratingGrades,
     ratingAgency: filters.ratingAgencies,

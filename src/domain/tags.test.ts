@@ -134,8 +134,15 @@ describe('U-WEB-08 activeTags', () => {
     expect(activeTags({ ...emptyFilters(), q: '   ' })).toEqual([]);
   });
 
-  it('gives one tag for a value selected twice', () => {
-    expect(labels({ ...emptyFilters(), ratingGrades: ['AA', 'AA'] })).toEqual(['Rating AA']);
+  it('gives one tag for a value selected twice, and removing it removes both', () => {
+    const twice: ScreenerFilters = { ...emptyFilters(), ratingGrades: ['AA', 'AA'] };
+    const [tag] = activeTags(twice);
+    if (tag === undefined) {
+      throw new Error('expected a rating tag');
+    }
+
+    expect(labels(twice)).toEqual(['Rating AA']);
+    expect(removeTag(twice, tag).ratingGrades).toEqual([]);
   });
 
   it('labels an issuer by its name, also when it looks like an enum value', () => {
