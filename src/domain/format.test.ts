@@ -51,6 +51,7 @@ describe('formatDate', () => {
     ['2000-02-29', '29 Feb 2000'],
     ['2100-02-29', 'Not on record'],
     ['2027-04-31', 'Not on record'],
+    ['2027-11-31', 'Not on record'],
     ['2027-04-30', '30 Apr 2027'],
     [null, 'Not on record'],
     ['2027-13-01', 'Not on record'],
