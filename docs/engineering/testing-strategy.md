@@ -66,6 +66,8 @@ Rules: one behaviour per test, names are sentences, prefer the hand-written fake
 
 ## Infrastructure (mocked `terraform test`) and workflows
 
+I-INF-01 to I-INF-05 are runs in `infra/application/tests/`, named after their ID, under `make check-infra`. W14 covers I-INF-01, I-INF-04 and the site parts of I-INF-02 and I-INF-03; W15 adds the `/v1/screener/*` parts, error caching and I-INF-05.
+
 | ID | Case | LLD |
 |---|---|---|
 | I-INF-01 | The site bucket blocks all public access, enforces bucket-owner ownership and SSE-S3; its policy grants only `s3:GetObject` and `s3:ListBucket` to CloudFront for this distribution's ARN | 8 |

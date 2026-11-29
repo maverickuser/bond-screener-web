@@ -225,14 +225,14 @@ Other rules:
 
 ## 8. Infrastructure
 
-One Terraform root, `infra/application`, because every resource is disposable: the site bucket holds only build output, recreated from Git. Terraform state lives in the S3 bucket `bond-screener-web-terraform-state` (assumed name), key `application/terraform.tfstate`, region `var.aws_region`. The deploy workflow creates the bucket if absent, with versioning, SSE-S3 and public access blocked, as data-processing-service's workflow does.
+One Terraform root, `infra/application`, because every resource is disposable: the site bucket holds only build output, recreated from Git. Terraform state lives in the S3 bucket `bond-screener-web-terraform-state` (assumed name), key `application/terraform.tfstate`, region `var.aws_region`, with S3 lock files (`use_lockfile`). Bucket and key are in the backend block; a backend block cannot read variables, so the deploy workflow passes the region at init (`-backend-config=region=...`). The deploy workflow creates the bucket if absent, with versioning, SSE-S3 and public access blocked, as data-processing-service's workflow does.
 
 | Resource | Settings |
 |---|---|
 | Providers | `aws` in `var.aws_region` (assumed `ap-south-1`, as data-processing-service), and `aws.us_east_1` for ACM, the alarm and its topic (CloudFront requires its certificate and publishes its metrics there) |
 | `aws_s3_bucket.site` | Name `bond-screener-web-site-<account id>` (from `aws_caller_identity`); all public access blocked; `BucketOwnerEnforced`; SSE-S3; `force_destroy = true` |
 | `aws_cloudfront_origin_access_control.site` | S3, `sigv4`, signing `always` |
-| `aws_s3_bucket_policy.site` | `s3:GetObject` on `site/*` and `s3:ListBucket` on the bucket, for principal `cloudfront.amazonaws.com`, only when `AWS:SourceArn` equals this distribution's ARN. With `ListBucket`, a missing key is S3's own `404`, so no distribution-wide error page is needed |
+| `aws_s3_bucket_policy.site` | `s3:GetObject` on the bucket's objects (`<bucket ARN>/*`, no prefix) and `s3:ListBucket` on the bucket, for principal `cloudfront.amazonaws.com`, only when `AWS:SourceArn` equals this distribution's ARN. With `ListBucket`, a missing key is S3's own `404`, so no distribution-wide error page is needed |
 | `data.aws_ssm_parameter.screener_origin_secret` | `var.screener_origin_secret_parameter` (default `/data-processing-service/screener-origin-secret`), with decryption. Data-processing-service creates it (its LLD 20.10). The value lands in this root's state |
 | `aws_acm_certificate.site` (us-east-1) | `bonds.kagent.app`, DNS validation; validation records in `var.hosted_zone_id` with `allow_overwrite = true` (validation records only) |
 | `aws_cloudfront_cache_policy.site` | Min TTL 0 (so `no-cache` on `index.html` is honoured), default 86,400 s, max 31,536,000 s; no query string, header or cookie in the cache key; gzip and Brotli |
@@ -300,7 +300,7 @@ Permissions, least privilege, scoped to this repository's resources where the se
 
 | Command | Purpose | Needs |
 |---|---|---|
-| `make fmt` | Prettier write; `terraform fmt` | Node |
+| `make fmt` | Prettier write; `terraform fmt` | Node, Terraform 1.16.4 |
 | `make lint` | Prettier check, ESLint (module rules of section 2.1), `tsc --noEmit` | Node |
 | `make test-unit` | Vitest unit tests with a unit-only V8 coverage report; no network, real timers or browser | Node |
 | `make coverage-check` | Fails unless unit line coverage of authored code under `src/` (generated types excluded) is strictly greater than 95% | Node |
