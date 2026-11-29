@@ -173,6 +173,64 @@ class CheckDocsTest(unittest.TestCase):
         for finding in found:
             self.assertRegex(finding, r"\. (Point|Name|Add|Fix|Remove|Give|Restore) ")
 
+    def test_a_four_backtick_fence_holding_a_three_backtick_line_hides_its_contents(self):
+        self.write("docs/guide.md", "````markdown\n```\n[gone](gone.md) `make nope`\n```\n````\n[late](late.md)\n")
+        self.assert_only("docs/guide.md:6: link target late.md does not exist.")
+
+    def test_an_indented_fence_and_a_closer_with_an_info_string_do_not_end_early(self):
+        self.write("docs/guide.md", "- item\n\n      ~~~\n      [gone](gone.md)\n      ~~~ text\n      ~~~~\n[late](late.md)\n")
+        self.assert_only("docs/guide.md:7: link target late.md does not exist.")
+
+    def test_an_unclosed_fence_runs_to_the_end_of_the_document(self):
+        self.write("docs/guide.md", "```\n[gone](gone.md)\n")
+        self.assert_only()
+
+    def test_a_footnote_is_not_a_reference_definition(self):
+        self.write("docs/guide.md", "Text.[^1]\n\n[^1]: gone/not-a-link.md explains it.\n")
+        self.assert_only()
+
+    def test_a_link_inside_a_code_span_is_not_checked(self):
+        self.write("docs/guide.md", "Write `[a](gone.md)` or ``[b](gone.md)``.\n")
+        self.assert_only()
+
+    def test_angle_destinations_escapes_and_balanced_parentheses_resolve(self):
+        self.write("docs/a b.md", "")
+        self.write("docs/a(b).md", "")
+        self.write("docs/guide.md", "[x](<a b.md>) [y](a%20b.md 'title') [z](a(b).md) [w](<a c.md>)\n")
+        self.assert_only("docs/guide.md:1: link target a c.md does not exist.")
+
+    def test_a_leading_slash_is_the_repository_root(self):
+        self.write("docs/guide.md", "[root](/src/app/main.ts) [dir](/docs/decisions/) [bad](/docs/gone.md)\n")
+        self.assert_only("docs/guide.md:1: link target /docs/gone.md does not exist.")
+
+    def test_a_link_leaving_the_repository_is_reported(self):
+        self.write("docs/guide.md", "[out](../../outside.md)\n")
+        self.assert_only("docs/guide.md:1: link target ../../outside.md leaves the repository. Link to the external")
+
+    def test_links_resolve_case_sensitively_against_visible_files(self):
+        self.write("docs/guide.md", "[a](decisions/0001-A.md)\n")
+        self.assert_only("docs/guide.md:1: link target decisions/0001-A.md does not exist.")
+
+    def test_the_decision_index_counts_dot_relative_links_but_not_fenced_or_code_mentions(self):
+        self.write("docs/decisions/0002-b.md", "# 0002\n")
+        self.write("docs/decisions/0003-c.md", "# 0003\n")
+        self.write("docs/decisions/README.md", "- [0001](./0001-a.md#context)\n- `[0003](0003-c.md)`\n"
+                                               "\n```markdown\n- [0002](0002-b.md)\n```\n")
+        self.assert_only("docs/decisions/0002-b.md is not listed", "docs/decisions/0003-c.md is not listed")
+
+    def test_only_code_spans_starting_with_make_are_commands(self):
+        self.write("docs/guide.md", "Then make nope, `cd x && make nope`, and `make  lint`.\n")
+        self.assert_only()
+
+    @unittest.skipIf(shutil.which("git") is None, "git is not installed")
+    def test_a_tracked_file_deleted_from_the_working_tree_is_gone(self):
+        subprocess.run(["git", "init", "-q", self.root], check=True, timeout=30)
+        self.write("docs/old.md", "old\n")
+        subprocess.run(["git", "-C", self.root, "add", "-A"], check=True, timeout=30)
+        os.remove(os.path.join(self.root, "docs/old.md"))
+        self.write("docs/guide.md", "[old](old.md)\n")
+        self.assert_only("docs/guide.md:1: link target old.md does not exist.")
+
     @unittest.skipIf(shutil.which("git") is None, "git is not installed")
     def test_files_git_ignores_are_not_counted_in_a_checkout(self):
         subprocess.run(["git", "init", "-q", self.root], check=True, timeout=30)

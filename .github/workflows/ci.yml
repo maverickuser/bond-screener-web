@@ -87,8 +87,11 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      # check-docs needs only the runner's Python 3 standard library, so no npm ci. W12b adds
-      # setup-node, npm ci and make check-contracts to this stage.
+      # check-docs needs only the Python standard library, so no npm ci; 3.9 is the minimum it
+      # supports (AGENTS.md). W12b adds setup-node, npm ci and make check-contracts to this stage.
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.9'
       - name: Documentation check and its self-test (U-WEB-19)
         run: make check-docs
 

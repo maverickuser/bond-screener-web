@@ -1,5 +1,5 @@
 # Command contract (LLD 9.1). Every target does what AGENTS.md says; none succeeds without checking.
-# Local targets need Node (version in .nvmrc) and `npm ci`; check-docs needs Python 3 (standard library only).
+# Local targets need Node (version in .nvmrc) and `npm ci`; check-docs needs Python 3.9+ (stdlib only).
 # None needs cloud credentials.
 
 BIN := node_modules/.bin

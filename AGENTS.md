@@ -48,7 +48,7 @@ Later PRs add the domain, components, state and api modules under `src/`, then `
 
 ## Local command contract
 
-Needs Node.js 26.13.1 (`.nvmrc`) and `npm ci`; `make check-docs` also needs Python 3 (standard library only). No `make` target needs cloud credentials or the network.
+Needs Node.js 26.13.1 (`.nvmrc`) and `npm ci`; `make check-docs` also needs Python 3.9 or later (standard library only; CI pins 3.9). No `make` target needs cloud credentials or the network.
 
 | Command | Purpose |
 |---|---|

@@ -2,29 +2,36 @@
 """Check that the documentation still matches the checkout (LLD 9.1, harness guide 7.1).
 
 Each finding names the file and says how to fix it:
-- a relative Markdown link (inline or reference-style) that does not resolve;
-- a repository path in backticks in AGENTS.md that does not exist;
+- a relative Markdown link (inline or reference-style) that does not resolve to a visible file or
+  directory, case-sensitively, relative to its document (or to the repository root after a leading
+  "/"), or that leaves the repository;
+- a repository path in an AGENTS.md code span that does not exist;
 - an AGENTS.md repository-map entry that does not exist, a top-level directory or `src/*` module
   missing from the map, or a subdirectory missing under a mapped parent that lists its children;
 - a `make <target>` named in a document that the Makefile does not define, or a Makefile target
-  that AGENTS.md does not name;
-- a decision number used twice, or a decision record missing from docs/decisions/README.md.
+  that AGENTS.md does not name; only code spans that start with `make ` are read as commands;
+- a decision number used twice, or a decision record that docs/decisions/README.md does not link to.
 
-Fenced code blocks, external links, heading anchors and completed plans are not checked. Files git
-ignores are not counted; outside a git checkout (the self-test) the filesystem is used instead.
-Standard library only; run with `python3 -I`.
+Fenced code blocks, code spans (for links), footnotes, external links, heading anchors and completed
+plans are not checked. Files git ignores are not counted; outside a git checkout (the self-test) the
+filesystem is used instead. Python 3.9 or later, standard library only; run with `python3 -I`.
 """
 
 import os
+import posixpath
 import re
 import subprocess
 import sys
+from urllib.parse import unquote
 
-FENCE = re.compile(r"^ {0,3}(```|~~~).*?^ {0,3}\1[^\n]*$", re.MULTILINE | re.DOTALL)
-INLINE_LINK = re.compile(r"\]\(\s*<?([^)\s>]+)>?(?:\s+[^)]*)?\)")
-REFERENCE_DEFINITION = re.compile(r"^ {0,3}\[[^\]]+\]:\s*<?(\S+?)>?(?:\s.*)?$", re.MULTILINE)
-BACKTICK_PATH = re.compile(r"`([^`\s]*/[^`\s]*)`")
-MAKE_COMMAND = re.compile(r"`make ([A-Za-z0-9_.-]+)")
+FENCE_OPENER = re.compile(r"^\s*(`{3,}(?!.*`)|~{3,})")
+CODE_SPAN = re.compile(r"(?<!`)(`+)(?!`)(.+?)(?<!`)\1(?!`)")
+# A destination is <...> (spaces allowed) or bare, with one level of balanced parentheses.
+DESTINATION = r"(?:<([^<>\n]*)>|((?:[^\s()\\]|\\.|\((?:[^\s()\\]|\\.)*\))+))"
+INLINE_LINK = re.compile(r"\]\(\s*" + DESTINATION + r"(?:\s+(?:\"[^\"]*\"|'[^']*'|\([^)]*\)))?\s*\)")
+# A footnote definition ([^1]: ...) is not a link reference definition.
+REFERENCE_DEFINITION = re.compile(r"^ {0,3}\[(?!\^)[^\]]+\]:[ \t]*" + DESTINATION, re.MULTILINE)
+MAKE_COMMAND = re.compile(r"^make ([A-Za-z0-9_.-]+)")
 MAKE_TARGET = re.compile(r"^([A-Za-z0-9_-][A-Za-z0-9_.-]*)\s*:(?!=)", re.MULTILINE)
 DECISION_FILE = re.compile(r"^(\d{4})-.+\.md$")
 MAP_SECTION = re.compile(r"^## Repository map\s*$(.*?)(?=^## |\Z)", re.MULTILINE | re.DOTALL)
@@ -45,8 +52,39 @@ def read(root, path):
 
 
 def without_fences(text):
-    """Return text with fenced code blocks blanked, keeping line numbers, so examples are not checked."""
-    return FENCE.sub(lambda match: "\n" * match.group(0).count("\n"), text)
+    """Return text with fenced code blocks blanked, keeping line numbers, so examples are not checked. A fence
+    opens with 3+ backticks or tildes at any indent and closes at a line of 3+ of the same character, at least
+    as long, with no info string; an unclosed fence runs to the end."""
+    lines = text.split("\n")
+    fence = None
+    for number, line in enumerate(lines):
+        if fence is None:
+            opener = FENCE_OPENER.match(line)
+            fence = opener and opener.group(1)
+        elif re.fullmatch(r"\s*" + re.escape(fence[0]) + "{%d,}\\s*" % len(fence), line):
+            fence = ""
+        if fence is not None:
+            lines[number] = ""
+            fence = fence or None
+    return "\n".join(lines)
+
+
+def code_spans(text):
+    """Yield (offset, content) for every inline code span in text, which must have no fences."""
+    for match in CODE_SPAN.finditer(text):
+        yield match.start(2), match.group(2).strip()
+
+
+def without_code_spans(text):
+    """Return text with code spans blanked to spaces, keeping offsets, so `[a](b)` in code is not a link."""
+    return CODE_SPAN.sub(lambda match: " " * len(match.group(0)), text)
+
+
+def link_targets(text):
+    """Yield (offset, target) for every inline link and reference definition in prose text."""
+    for pattern in (INLINE_LINK, REFERENCE_DEFINITION):
+        for match in pattern.finditer(text):
+            yield match.start(match.lastindex), match.group(match.lastindex)  # the destination form that matched
 
 
 def line_of(text, offset):
@@ -91,19 +129,27 @@ def subdirectories(parent, files):
             if name.startswith(parent) and "/" in name[len(parent):]}
 
 
-def link_findings(root, path):
+def resolve(document, target):
+    """Return the repository-relative path a link target in document names ("/" is the root)."""
+    target = unquote(target.split("#")[0])
+    base = "" if target.startswith("/") else posixpath.dirname(document)
+    return posixpath.normpath(posixpath.join(base, target.lstrip("/")))
+
+
+def link_findings(root, path, files):
     """Return a finding for every relative link in the Markdown file at path that does not resolve."""
-    text = without_fences(read(root, path))
+    text = without_code_spans(without_fences(read(root, path)))
     findings = []
-    for pattern in (INLINE_LINK, REFERENCE_DEFINITION):
-        for match in pattern.finditer(text):
-            target = match.group(1)
-            if target.startswith(EXTERNAL_PREFIXES):
-                continue
-            resolved = os.path.join(root, os.path.dirname(path), target.split("#")[0])
-            if not os.path.exists(os.path.normpath(resolved)):
-                findings.append(f"{path}:{line_of(text, match.start(1))}: link target {target} does not exist. "
-                                "Point the link at an existing file, relative to this document, or remove it.")
+    for offset, target in link_targets(text):
+        if target.startswith(EXTERNAL_PREFIXES) or not target:
+            continue
+        resolved = resolve(path, target)
+        where = f"{path}:{line_of(text, offset)}: link target {target}"
+        if resolved == ".." or resolved.startswith("../"):
+            findings.append(f"{where} leaves the repository. Link to the external copy by URL instead.")
+        elif resolved != "." and not path_exists(resolved, files):
+            findings.append(f"{where} does not exist. "
+                            "Point the link at an existing file, relative to this document, or remove it.")
     return findings
 
 
@@ -136,7 +182,8 @@ def agents_findings(root, files):
     text = without_fences(read(root, "AGENTS.md"))
     top_level = {name.split("/")[0] for name in files if "/" in name}
     findings = []
-    for token in sorted(set(BACKTICK_PATH.findall(text))):
+    tokens = {content for _, content in code_spans(text) if "/" in content and not re.search(r"\s", content)}
+    for token in sorted(tokens):
         placeholder = any(character in token for character in "<>{}")
         if not placeholder and token.split("/")[0] in top_level and not path_exists(token, files):
             findings.append(f"AGENTS.md: `{token}` does not exist. Name an existing path, or restore the path.")
@@ -158,6 +205,14 @@ def agents_findings(root, files):
     return findings
 
 
+def make_commands(text):
+    """Yield (offset, target) for every code span in fence-free text that starts with `make <target>`."""
+    for offset, content in code_spans(text):
+        command = MAKE_COMMAND.match(content)
+        if command:
+            yield offset, command.group(1)
+
+
 def make_findings(root, files, markdown):
     """Return documents naming a `make` target the Makefile lacks, and Makefile targets AGENTS.md omits."""
     if "Makefile" not in files:
@@ -168,12 +223,13 @@ def make_findings(root, files, markdown):
         if path.startswith(COMPLETED_PLANS):
             continue
         text = without_fences(read(root, path))
-        for match in MAKE_COMMAND.finditer(text):
-            if match.group(1) not in targets:
-                findings.append(f"{path}:{line_of(text, match.start(1))}: `make {match.group(1)}` is not a Makefile "
+        for offset, target in make_commands(text):
+            if target not in targets:
+                findings.append(f"{path}:{line_of(text, offset)}: `make {target}` is not a Makefile "
                                 "target. Fix the command, or add the target and list it in AGENTS.md.")
-    named = set(MAKE_COMMAND.findall(read(root, "AGENTS.md"))) if "AGENTS.md" in markdown else set()
-    for target in sorted(target for target in targets - named if not target.startswith(".")):
+    agents = without_fences(read(root, "AGENTS.md")) if "AGENTS.md" in markdown else ""
+    named = {target for _, target in make_commands(agents)}
+    for target in sorted(targets - named):
         findings.append(f"Makefile: target `{target}` is not named in AGENTS.md. "
                         "Add `make " + target + "` to the AGENTS.md command contract.")
     return findings
@@ -183,12 +239,14 @@ def decision_findings(root, files):
     """Return duplicate decision numbers and decision records missing from the decisions index."""
     records = sorted(name.split("/")[-1] for name in files
                      if name.startswith("docs/decisions/") and DECISION_FILE.match(name.split("/")[-1]))
-    index = read(root, "docs/decisions/README.md") if "docs/decisions/README.md" in files else ""
+    index = "docs/decisions/README.md"
+    text = without_code_spans(without_fences(read(root, index))) if index in files else ""
+    linked = {resolve(index, target) for _, target in link_targets(text)}
     findings = []
     numbers = {}
     for name in records:
         numbers.setdefault(name[:4], []).append(name)
-        if f"({name})" not in index:
+        if "docs/decisions/" + name not in linked:
             findings.append(f"docs/decisions/{name} is not listed in docs/decisions/README.md. "
                             f"Add a line: - [{name[:4]} — Title]({name})")
     for number, names in sorted(numbers.items()):
@@ -202,7 +260,7 @@ def find_problems(root):
     """Return every documentation finding for the repository at root, each with its fix."""
     files = visible_files(root)
     markdown = sorted(name for name in files if name.endswith(".md"))
-    findings = [finding for path in markdown for finding in link_findings(root, path)]
+    findings = [finding for path in markdown for finding in link_findings(root, path, files)]
     return findings + agents_findings(root, files) + make_findings(root, files, markdown) + decision_findings(root, files)
 
 
