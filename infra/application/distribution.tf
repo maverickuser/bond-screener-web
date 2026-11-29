@@ -63,9 +63,9 @@ resource "aws_cloudfront_response_headers_policy" "site" {
   }
 }
 
-# The site distribution. The /v1/screener/* origin and ordered behaviour join it as further
-# `origin` and `ordered_cache_behavior` blocks (W15). No access logging (it would record IP
-# addresses) and no web ACL (AWS WAF deferred, tech debt).
+# The site distribution, with the /v1/screener/* behaviour to data-processing-service's API. No
+# access logging (it would record IP addresses) and no web ACL (AWS WAF deferred, tech debt).
+# The plan shows the screener origin's custom header as (sensitive value): it is the origin secret.
 resource "aws_cloudfront_distribution" "site" {
   enabled             = true
   comment             = "bond-screener-web"
@@ -81,6 +81,25 @@ resource "aws_cloudfront_distribution" "site" {
     origin_access_control_id = aws_cloudfront_origin_access_control.site.id
   }
 
+  origin {
+    origin_id   = local.screener_origin_id
+    domain_name = var.api_domain_name
+
+    custom_origin_config {
+      http_port              = 80
+      https_port             = 443
+      origin_protocol_policy = "https-only"
+      origin_ssl_protocols   = ["TLSv1.2"]
+      origin_read_timeout    = 30
+    }
+
+    # data-processing-service answers /v1/screener/* only when this header holds an accepted value.
+    custom_header {
+      name  = "X-Screener-Origin-Secret"
+      value = local.screener_origin_secret
+    }
+  }
+
   default_cache_behavior {
     target_origin_id           = local.site_origin_id
     allowed_methods            = ["GET", "HEAD"]
@@ -89,6 +108,29 @@ resource "aws_cloudfront_distribution" "site" {
     compress                   = true
     cache_policy_id            = aws_cloudfront_cache_policy.site.id
     response_headers_policy_id = aws_cloudfront_response_headers_policy.site.id
+  }
+
+  # No origin request policy: CloudFront sends the origin's domain as Host and no viewer header or
+  # cookie; the cache policy forwards the query string.
+  ordered_cache_behavior {
+    path_pattern               = "/v1/screener/*"
+    target_origin_id           = local.screener_origin_id
+    allowed_methods            = ["GET", "HEAD"]
+    cached_methods             = ["GET", "HEAD"]
+    viewer_protocol_policy     = "redirect-to-https"
+    compress                   = true
+    cache_policy_id            = aws_cloudfront_cache_policy.screener.id
+    response_headers_policy_id = aws_cloudfront_response_headers_policy.screener.id
+  }
+
+  # A refused or failed call is never served from the cache, and the origin's body passes through
+  # unchanged: no response_page_path or response_code.
+  dynamic "custom_error_response" {
+    for_each = toset(local.uncached_error_codes)
+    content {
+      error_code            = custom_error_response.value
+      error_caching_min_ttl = 0
+    }
   }
 
   viewer_certificate {
@@ -102,6 +144,11 @@ resource "aws_cloudfront_distribution" "site" {
       restriction_type = "none"
     }
   }
+}
+
+locals {
+  # 403 and every 5xx CloudFront can cache (LLD 8).
+  uncached_error_codes = [403, 500, 501, 502, 503, 504]
 }
 
 # The site's public name. No overwrite: an existing record of this name stops the apply.

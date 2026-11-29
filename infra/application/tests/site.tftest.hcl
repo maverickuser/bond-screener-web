@@ -1,9 +1,13 @@
-# Mocked: no AWS credentials and no network calls to AWS. Plans only (LLD 8, I-INF-01 to I-INF-04).
+# Mocked: no AWS credentials and no network calls to AWS. Plans only (LLD 8, I-INF-01 to I-INF-05).
+# The SSM value below is a test string, never a real secret.
 mock_provider "aws" {
   override_during = plan
 
   mock_data "aws_caller_identity" {
     defaults = { account_id = "123456789012" }
+  }
+  mock_data "aws_ssm_parameter" {
+    defaults = { value = "test-origin-secret-not-a-secret" }
   }
   mock_resource "aws_s3_bucket" {
     defaults = {
@@ -48,6 +52,16 @@ mock_provider "aws" {
   mock_resource "aws_acm_certificate_validation" {
     defaults = { id = "wrong-region" }
   }
+  # The topic and the alarm belong in us-east-1; these ARNs fail the tests if they are not.
+  mock_resource "aws_sns_topic" {
+    defaults = { arn = "arn:aws:sns:ap-south-1:123456789012:wrong-region" }
+  }
+  mock_resource "aws_sns_topic_subscription" {
+    defaults = { arn = "arn:aws:sns:ap-south-1:123456789012:wrong-region:subscription" }
+  }
+  mock_resource "aws_cloudwatch_metric_alarm" {
+    defaults = { arn = "arn:aws:cloudwatch:ap-south-1:123456789012:alarm:wrong-region" }
+  }
 }
 
 mock_provider "aws" {
@@ -68,6 +82,28 @@ mock_provider "aws" {
   mock_resource "aws_acm_certificate_validation" {
     defaults = { id = "us-east-1-validation" }
   }
+  mock_resource "aws_sns_topic" {
+    defaults = { arn = "arn:aws:sns:us-east-1:123456789012:bond-screener-web-alarms" }
+  }
+  mock_resource "aws_sns_topic_subscription" {
+    defaults = { arn = "arn:aws:sns:us-east-1:123456789012:bond-screener-web-alarms:subscription" }
+  }
+  mock_resource "aws_cloudwatch_metric_alarm" {
+    defaults = { arn = "arn:aws:cloudwatch:us-east-1:123456789012:alarm:bond-screener-web-cloudfront-5xx" }
+  }
+}
+
+# The screener policies get their own ids, so the tests can tell the behaviours' policies apart.
+override_resource {
+  target          = aws_cloudfront_cache_policy.screener
+  override_during = plan
+  values          = { id = "33333333-3333-3333-3333-333333333333" }
+}
+
+override_resource {
+  target          = aws_cloudfront_response_headers_policy.screener
+  override_during = plan
+  values          = { id = "44444444-4444-4444-4444-444444444444" }
 }
 
 variables {
@@ -186,12 +222,10 @@ run "i_inf_02_default_behaviour_reads_the_bucket_through_oac_with_the_site_cache
   command = plan
 
   assert {
-    condition = alltrue([for o in aws_cloudfront_distribution.site.origin : (
-      o.origin_id == "site" &&
-      o.domain_name == "bond-screener-web-site-123456789012.s3.ap-south-1.amazonaws.com" &&
-      o.origin_access_control_id == "E2OACSITE00001"
-    )]) && length(aws_cloudfront_distribution.site.origin) == 1
-    error_message = "The only origin is the site bucket, read through the origin access control."
+    condition = [for o in aws_cloudfront_distribution.site.origin : [o.domain_name, o.origin_access_control_id, length(o.custom_header)] if o.origin_id == "site"] == [
+      ["bond-screener-web-site-123456789012.s3.ap-south-1.amazonaws.com", "E2OACSITE00001", 0]
+    ]
+    error_message = "The site origin is the site bucket, read through the origin access control, with no custom header."
   }
 
   assert {
@@ -311,6 +345,16 @@ run "outputs_name_the_bucket_and_the_distribution" {
     )
     error_message = "The outputs are site_bucket_name, distribution_id and distribution_domain_name."
   }
+
+  # The origin secret must never reach an output: none of them may carry a sensitive value.
+  assert {
+    condition = (
+      !issensitive(output.site_bucket_name) &&
+      !issensitive(output.distribution_id) &&
+      !issensitive(output.distribution_domain_name)
+    )
+    error_message = "No output is derived from the origin secret."
+  }
 }
 
 run "a_hosted_zone_id_that_is_not_a_zone_id_is_refused" {
@@ -327,4 +371,255 @@ run "a_domain_name_that_is_not_a_dns_name_is_refused" {
     domain_name = "https://bonds.kagent.app/"
   }
   expect_failures = [var.domain_name]
+}
+
+run "i_inf_02_screener_behaviour_is_the_only_ordered_behaviour_and_uses_the_screener_policies" {
+  command = plan
+
+  assert {
+    condition = (
+      length(aws_cloudfront_distribution.site.ordered_cache_behavior) == 1 &&
+      aws_cloudfront_distribution.site.ordered_cache_behavior[0].path_pattern == "/v1/screener/*" &&
+      aws_cloudfront_distribution.site.ordered_cache_behavior[0].target_origin_id == "screener-api"
+    )
+    error_message = "The first and only ordered behaviour sends /v1/screener/* to the screener-api origin."
+  }
+
+  assert {
+    condition = (
+      aws_cloudfront_distribution.site.ordered_cache_behavior[0].allowed_methods == toset(["GET", "HEAD"]) &&
+      aws_cloudfront_distribution.site.ordered_cache_behavior[0].cached_methods == toset(["GET", "HEAD"]) &&
+      aws_cloudfront_distribution.site.ordered_cache_behavior[0].viewer_protocol_policy == "redirect-to-https" &&
+      aws_cloudfront_distribution.site.ordered_cache_behavior[0].compress
+    )
+    error_message = "The screener behaviour allows and caches GET and HEAD only, over HTTPS, compressed."
+  }
+
+  assert {
+    condition = (
+      aws_cloudfront_distribution.site.ordered_cache_behavior[0].cache_policy_id == "33333333-3333-3333-3333-333333333333" &&
+      aws_cloudfront_distribution.site.ordered_cache_behavior[0].response_headers_policy_id == "44444444-4444-4444-4444-444444444444" &&
+      coalesce(aws_cloudfront_distribution.site.ordered_cache_behavior[0].origin_request_policy_id, "none") == "none"
+    )
+    error_message = "The screener behaviour uses the screener cache and headers policies and no origin request policy."
+  }
+
+  assert {
+    condition = (
+      aws_cloudfront_cache_policy.screener.min_ttl == 0 &&
+      aws_cloudfront_cache_policy.screener.default_ttl == 60 &&
+      aws_cloudfront_cache_policy.screener.max_ttl == 60
+    )
+    error_message = "Screener responses are cached for at most 60 s, as the API's max-age=60."
+  }
+
+  assert {
+    condition = alltrue([for p in aws_cloudfront_cache_policy.screener.parameters_in_cache_key_and_forwarded_to_origin : (
+      p.enable_accept_encoding_gzip && p.enable_accept_encoding_brotli &&
+      one(p.query_strings_config).query_string_behavior == "all" &&
+      one(p.headers_config).header_behavior == "none" &&
+      one(p.cookies_config).cookie_behavior == "none"
+    )]) && length(aws_cloudfront_cache_policy.screener.parameters_in_cache_key_and_forwarded_to_origin) == 1
+    error_message = "Every query string is in the screener cache key; no header or cookie is; gzip and Brotli are."
+  }
+}
+
+run "i_inf_02_screener_origin_is_the_api_over_tls_1_2_with_the_origin_header_from_ssm" {
+  command = plan
+
+  assert {
+    condition = (
+      data.aws_ssm_parameter.screener_origin_secret.name == "/data-processing-service/screener-origin-secret" &&
+      data.aws_ssm_parameter.screener_origin_secret.with_decryption
+    )
+    error_message = "The origin secret is read, decrypted, from data-processing-service's parameter."
+  }
+
+  assert {
+    condition = [for o in aws_cloudfront_distribution.site.origin : [
+      o.domain_name,
+      one(o.custom_origin_config).origin_protocol_policy,
+      one(o.custom_origin_config).origin_ssl_protocols,
+      one(o.custom_origin_config).origin_read_timeout,
+      one(o.custom_origin_config).https_port,
+      coalesce(o.origin_access_control_id, "none"),
+    ] if o.origin_id == "screener-api"] == [["processing.kagent.app", "https-only", toset(["TLSv1.2"]), 30, 443, "none"]]
+    error_message = "The screener-api origin is processing.kagent.app over HTTPS only, TLSv1.2, read timeout 30 s."
+  }
+
+  assert {
+    condition = (
+      length(aws_cloudfront_distribution.site.origin) == 2 &&
+      [for o in aws_cloudfront_distribution.site.origin : [for h in o.custom_header : h.name] if o.origin_id == "screener-api"] == [["X-Screener-Origin-Secret"]]
+    )
+    error_message = "Two origins; the screener origin sends exactly one custom header, X-Screener-Origin-Secret."
+  }
+
+  assert {
+    condition = [for o in aws_cloudfront_distribution.site.origin : [for h in o.custom_header : nonsensitive(h.value)] if o.origin_id == "screener-api"] == [
+      ["test-origin-secret-not-a-secret"]
+    ]
+    error_message = "The header value is the SSM parameter's value."
+  }
+
+  # The secret is marked sensitive, so the plan and the test output redact the origins.
+  assert {
+    condition     = issensitive(aws_cloudfront_distribution.site.origin) && issensitive(local.screener_origin_secret)
+    error_message = "The origin secret and the origins holding it stay marked sensitive."
+  }
+}
+
+run "i_inf_02_origin_header_follows_the_parameter_name_and_value" {
+  command = plan
+  variables {
+    api_domain_name                  = "api.example.com"
+    screener_origin_secret_parameter = "/test/rotated-origin-secret"
+  }
+  override_data {
+    target = data.aws_ssm_parameter.screener_origin_secret
+    values = { value = "rotated-test-value-not-a-secret" }
+  }
+
+  assert {
+    condition = (
+      data.aws_ssm_parameter.screener_origin_secret.name == "/test/rotated-origin-secret" &&
+      [for o in aws_cloudfront_distribution.site.origin : [o.domain_name, [for h in o.custom_header : nonsensitive(h.value)]] if o.origin_id == "screener-api"] ==
+      [["api.example.com", ["rotated-test-value-not-a-secret"]]]
+    )
+    error_message = "The origin and the header value come from the variables and the parameter, not from a constant."
+  }
+}
+
+run "i_inf_02_error_responses_are_never_cached_and_never_replaced" {
+  command = plan
+
+  assert {
+    condition     = sort([for r in aws_cloudfront_distribution.site.custom_error_response : tostring(r.error_code)]) == tolist(["403", "500", "501", "502", "503", "504"])
+    error_message = "Error caching is set for 403 and every cacheable 5xx: 500, 501, 502, 503 and 504."
+  }
+
+  assert {
+    condition = alltrue([for r in aws_cloudfront_distribution.site.custom_error_response : (
+      r.error_caching_min_ttl == 0 &&
+      coalesce(r.response_page_path, "none") == "none" &&
+      coalesce(r.response_code, 0) == 0
+    )])
+    error_message = "Each error is cached for 0 s and passes the origin's body and status through unchanged."
+  }
+}
+
+run "i_inf_03_screener_headers_policy_sets_only_hsts_and_nosniff_without_override" {
+  command = plan
+
+  assert {
+    condition = (
+      one(one(aws_cloudfront_response_headers_policy.screener.security_headers_config).strict_transport_security).access_control_max_age_sec == 31536000 &&
+      one(one(aws_cloudfront_response_headers_policy.screener.security_headers_config).strict_transport_security).include_subdomains &&
+      !one(one(aws_cloudfront_response_headers_policy.screener.security_headers_config).strict_transport_security).preload &&
+      !one(one(aws_cloudfront_response_headers_policy.screener.security_headers_config).strict_transport_security).override &&
+      length(one(aws_cloudfront_response_headers_policy.screener.security_headers_config).content_type_options) == 1 &&
+      !one(one(aws_cloudfront_response_headers_policy.screener.security_headers_config).content_type_options).override
+    )
+    error_message = "HSTS max-age=31536000; includeSubDomains and nosniff, neither overriding the API's headers."
+  }
+
+  assert {
+    condition = (
+      length(one(aws_cloudfront_response_headers_policy.screener.security_headers_config).content_security_policy) == 0 &&
+      length(one(aws_cloudfront_response_headers_policy.screener.security_headers_config).referrer_policy) == 0 &&
+      length(one(aws_cloudfront_response_headers_policy.screener.security_headers_config).frame_options) == 0 &&
+      length(one(aws_cloudfront_response_headers_policy.screener.security_headers_config).xss_protection) == 0 &&
+      length(aws_cloudfront_response_headers_policy.screener.cors_config) == 0 &&
+      length(aws_cloudfront_response_headers_policy.screener.custom_headers_config) == 0
+    )
+    error_message = "No CSP (the API sends its own), no other security header, no CORS and no custom header."
+  }
+}
+
+run "i_inf_05_cloudfront_5xx_alarm_in_us_east_1_without_a_subscriber" {
+  command = plan
+
+  assert {
+    condition = (
+      startswith(aws_cloudwatch_metric_alarm.cloudfront_5xx.arn, "arn:aws:cloudwatch:us-east-1:") &&
+      aws_sns_topic.alarms.arn == "arn:aws:sns:us-east-1:123456789012:bond-screener-web-alarms" &&
+      aws_sns_topic.alarms.name == "bond-screener-web-alarms"
+    )
+    error_message = "The alarm and the bond-screener-web-alarms topic are created by the us-east-1 provider."
+  }
+
+  assert {
+    condition = (
+      aws_cloudwatch_metric_alarm.cloudfront_5xx.namespace == "AWS/CloudFront" &&
+      aws_cloudwatch_metric_alarm.cloudfront_5xx.metric_name == "5xxErrorRate" &&
+      aws_cloudwatch_metric_alarm.cloudfront_5xx.statistic == "Average" &&
+      aws_cloudwatch_metric_alarm.cloudfront_5xx.period == 60 &&
+      aws_cloudwatch_metric_alarm.cloudfront_5xx.evaluation_periods == 5 &&
+      aws_cloudwatch_metric_alarm.cloudfront_5xx.datapoints_to_alarm == 5 &&
+      aws_cloudwatch_metric_alarm.cloudfront_5xx.threshold == 1 &&
+      aws_cloudwatch_metric_alarm.cloudfront_5xx.comparison_operator == "GreaterThanThreshold" &&
+      aws_cloudwatch_metric_alarm.cloudfront_5xx.treat_missing_data == "notBreaching"
+    )
+    error_message = "5xxErrorRate, Average over 60 s, 5 of 5 datapoints above 1 percent, missing data not breaching."
+  }
+
+  assert {
+    condition = (
+      aws_cloudwatch_metric_alarm.cloudfront_5xx.dimensions == tomap({ DistributionId = "E1DISTRIBUTION", Region = "Global" }) &&
+      aws_cloudwatch_metric_alarm.cloudfront_5xx.alarm_actions == toset(["arn:aws:sns:us-east-1:123456789012:bond-screener-web-alarms"]) &&
+      aws_cloudwatch_metric_alarm.cloudfront_5xx.ok_actions == toset(["arn:aws:sns:us-east-1:123456789012:bond-screener-web-alarms"])
+    )
+    error_message = "The alarm watches this distribution's global metric and notifies the topic on alarm and on OK."
+  }
+
+  assert {
+    condition     = strcontains(aws_cloudwatch_metric_alarm.cloudfront_5xx.alarm_description, "LLD section 9.4")
+    error_message = "The alarm names its runbook."
+  }
+
+  assert {
+    condition     = length(aws_sns_topic_subscription.alarm_email) == 0
+    error_message = "Without alert_email the topic has no subscriber (the pilot)."
+  }
+}
+
+run "i_inf_05_alert_email_adds_one_email_subscription_in_us_east_1" {
+  command = plan
+  variables {
+    alert_email = "alerts@example.com"
+  }
+
+  assert {
+    condition = length(aws_sns_topic_subscription.alarm_email) == 1 && (
+      aws_sns_topic_subscription.alarm_email[0].protocol == "email" &&
+      aws_sns_topic_subscription.alarm_email[0].endpoint == "alerts@example.com" &&
+      aws_sns_topic_subscription.alarm_email[0].topic_arn == "arn:aws:sns:us-east-1:123456789012:bond-screener-web-alarms" &&
+      startswith(aws_sns_topic_subscription.alarm_email[0].arn, "arn:aws:sns:us-east-1:")
+    )
+    error_message = "alert_email subscribes exactly one email address to the us-east-1 topic."
+  }
+}
+
+run "an_alert_email_that_is_not_an_address_is_refused" {
+  command = plan
+  variables {
+    alert_email = "not-an-address"
+  }
+  expect_failures = [var.alert_email]
+}
+
+run "an_origin_secret_parameter_that_is_not_a_parameter_name_is_refused" {
+  command = plan
+  variables {
+    screener_origin_secret_parameter = "data-processing-service/screener-origin-secret"
+  }
+  expect_failures = [var.screener_origin_secret_parameter]
+}
+
+run "an_api_domain_name_that_is_not_a_dns_name_is_refused" {
+  command = plan
+  variables {
+    api_domain_name = "https://processing.kagent.app"
+  }
+  expect_failures = [var.api_domain_name]
 }

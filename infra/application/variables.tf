@@ -29,3 +29,36 @@ variable "domain_name" {
     error_message = "domain_name must be a lower-case DNS name."
   }
 }
+
+variable "api_domain_name" {
+  description = "Domain of data-processing-service's API, the origin of /v1/screener/*."
+  type        = string
+  default     = "processing.kagent.app"
+
+  validation {
+    condition     = can(regex("^([a-z0-9-]{1,63}\\.)+[a-z]{2,63}$", var.api_domain_name)) && length(var.api_domain_name) <= 253
+    error_message = "api_domain_name must be a lower-case DNS name."
+  }
+}
+
+variable "screener_origin_secret_parameter" {
+  description = "Name of the SSM SecureString parameter data-processing-service writes the screener origin secret to. A name only; the value is read at plan time."
+  type        = string
+  default     = "/data-processing-service/screener-origin-secret"
+
+  validation {
+    condition     = can(regex("^(/[A-Za-z0-9_.-]+)+$", var.screener_origin_secret_parameter)) && length(var.screener_origin_secret_parameter) <= 1011
+    error_message = "screener_origin_secret_parameter must be a hierarchical SSM parameter name such as /data-processing-service/screener-origin-secret."
+  }
+}
+
+variable "alert_email" {
+  description = "Recipient of the alarm topic. null (the pilot) creates no subscription."
+  type        = string
+  default     = null
+
+  validation {
+    condition     = var.alert_email == null || can(regex("^[^@[:space:]]{1,64}@([a-z0-9-]{1,63}\\.)+[a-z]{2,63}$", var.alert_email))
+    error_message = "alert_email must be null or an email address."
+  }
+}
