@@ -2,7 +2,7 @@
 
 This file follows the open [AGENTS.md](https://github.com/agentsmd/agents.md) convention. It is the entry point for any coding agent or new contributor and links to detailed documents rather than repeating them.
 
-Only the toolchain, the quality gates, CI and a placeholder app shell are built; no screener feature exists and nothing is deployed. `docs/plans/implementation-status.md` records what is built, verified and deployed. Only claim a module, command or feature exists after inspecting the checkout.
+Only the toolchain, the quality gates, CI, a placeholder app shell and the site part of the Terraform root (never applied) are built; no screener feature exists and nothing is deployed. `docs/plans/implementation-status.md` records what is built, verified and deployed. Only claim a module, command or feature exists after inspecting the checkout.
 
 ## Purpose
 
@@ -39,33 +39,35 @@ scripts/                  check_coverage.mjs (coverage gate) and tests, module_r
                           check_docs.py (documentation check) and test_check_docs.py (U-WEB-19)
 src/
   app/                    wiring and the main.tsx entry; today a placeholder page
+infra/
+  application/            Terraform root (LLD 8): site bucket, OAC, ACM in us-east-1, distribution, Route 53 aliases; tests/ holds the mocked terraform test
 .github/
   workflows/ci.yml        CI on every pull request and on push to main; no credentials
   pull_request_template.md
 ```
 
-Later PRs add the domain, components, state and api modules under `src/`, then `infra/application` and `tests/e2e`, each with its row here. `make check-docs` fails while a directory is missing from this map or the map names one that is gone, so this file names only paths that exist.
+Later PRs add the domain, components, state and api modules under `src/`, then `tests/e2e`, each with its row here. `make check-docs` fails while a directory is missing from this map or the map names one that is gone, so this file names only paths that exist.
 
 ## Local command contract
 
-Needs Node.js 26.13.1 (`.nvmrc`) and `npm ci`; `make check-docs` also needs Python 3.9 or later (standard library only; CI pins 3.9). No `make` target needs cloud credentials or the network.
+Needs Node.js 26.13.1 (`.nvmrc`) and `npm ci`; `make check-docs` also needs Python 3.9 or later (standard library only; CI pins 3.9); `make fmt` and `make check-infra` also need Terraform 1.16.4. No `make` target needs cloud credentials; the network is needed only by `npm ci` and by `terraform init`, which downloads the AWS provider pinned in `infra/application/.terraform.lock.hcl`.
 
 | Command | Purpose |
 |---|---|
-| `make fmt` | Prettier write on authored code |
+| `make fmt` | Prettier write on authored code; `terraform fmt` on `infra/` |
 | `make lint` | Prettier check, ESLint with the module rules of LLD 2.1 (zero warnings), `tsc --noEmit` for `src/` and for config files and scripts |
 | `make test-unit` | Vitest unit tests (jsdom for `src/`, Node for `scripts/`) with a unit-only V8 coverage report in `coverage/` |
 | `make coverage-check` | Runs `make test-unit`, then fails unless line coverage of authored code under `src/` (generated types excluded) is strictly greater than 95% |
 | `make build` | Vite production build into `dist/`. The 200 KB gzipped JS budget is added in W18 |
 | `make check-docs` | Runs the U-WEB-19 self-test (`scripts/test_check_docs.py`), then `scripts/check_docs.py`: relative links, backticked paths and the repository map in this file, `make` targets named in documents (and every Makefile target named here), and the decision-record index; each finding says how to fix it |
-| `make check` | Every real gate: `lint`, `test-unit`, `coverage-check`, `check-docs`, `build` |
+| `make check-infra` | `terraform fmt -check`, a guard that no hosted zone or module is declared in `infra/application` (I-INF-04), `init -backend=false`, `validate` and the mocked `terraform test` of `infra/application`; no AWS credentials |
+| `make check` | Every real gate: `lint`, `test-unit`, `coverage-check`, `check-docs`, `build`, `check-infra` |
 
-Stub targets. No target is a placeholder that succeeds. These three exist now so documents can name them, but each fails: its recipe prints "arrives in <PR>" and exits 1 (make exits non-zero), until that PR replaces it with the real command:
+Stub targets. No target is a placeholder that succeeds. These two exist now so documents can name them, but each fails: its recipe prints "arrives in <PR>" and exits 1 (make exits non-zero), until that PR replaces it with the real command:
 
 | Command | Arrives in |
 |---|---|
 | `make check-contracts` | W12b |
-| `make check-infra` | W14 |
 | `make test-integration` | W16 |
 
 Rule: a stub target stays out of `make check` and has no CI stage. The PR that makes it real moves it into `make check`, adds its CI stage, and updates this table.

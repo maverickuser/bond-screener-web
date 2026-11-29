@@ -225,14 +225,14 @@ Other rules:
 
 ## 8. Infrastructure
 
-One Terraform root, `infra/application`, because every resource is disposable: the site bucket holds only build output, recreated from Git. Terraform state lives in the S3 bucket `bond-screener-web-terraform-state` (assumed name), key `application/terraform.tfstate`, region `var.aws_region`. The deploy workflow creates the bucket if absent, with versioning, SSE-S3 and public access blocked, as data-processing-service's workflow does.
+One Terraform root, `infra/application`, because every resource is disposable: the site bucket holds only build output, recreated from Git. Terraform state lives in the S3 bucket `bond-screener-web-terraform-state` (assumed name), key `application/terraform.tfstate`, region `var.aws_region`, with S3 lock files (`use_lockfile`). Bucket and key are in the backend block; a backend block cannot read variables, so the deploy workflow passes the region at init (`-backend-config=region=...`). The deploy workflow creates the bucket if absent, with versioning, SSE-S3 and public access blocked, as data-processing-service's workflow does.
 
 | Resource | Settings |
 |---|---|
 | Providers | `aws` in `var.aws_region` (assumed `ap-south-1`, as data-processing-service), and `aws.us_east_1` for ACM, the alarm and its topic (CloudFront requires its certificate and publishes its metrics there) |
 | `aws_s3_bucket.site` | Name `bond-screener-web-site-<account id>` (from `aws_caller_identity`); all public access blocked; `BucketOwnerEnforced`; SSE-S3; `force_destroy = true` |
 | `aws_cloudfront_origin_access_control.site` | S3, `sigv4`, signing `always` |
-| `aws_s3_bucket_policy.site` | `s3:GetObject` on `site/*` and `s3:ListBucket` on the bucket, for principal `cloudfront.amazonaws.com`, only when `AWS:SourceArn` equals this distribution's ARN. With `ListBucket`, a missing key is S3's own `404`, so no distribution-wide error page is needed |
+| `aws_s3_bucket_policy.site` | `s3:GetObject` on the bucket's objects (`<bucket ARN>/*`, no prefix) and `s3:ListBucket` on the bucket, for principal `cloudfront.amazonaws.com`, only when `AWS:SourceArn` equals this distribution's ARN. With `ListBucket`, a missing key is S3's own `404`, so no distribution-wide error page is needed |
 | `data.aws_ssm_parameter.screener_origin_secret` | `var.screener_origin_secret_parameter` (default `/data-processing-service/screener-origin-secret`), with decryption. Data-processing-service creates it (its LLD 20.10). The value lands in this root's state |
 | `aws_acm_certificate.site` (us-east-1) | `bonds.kagent.app`, DNS validation; validation records in `var.hosted_zone_id` with `allow_overwrite = true` (validation records only) |
 | `aws_cloudfront_cache_policy.site` | Min TTL 0 (so `no-cache` on `index.html` is honoured), default 86,400 s, max 31,536,000 s; no query string, header or cookie in the cache key; gzip and Brotli |
@@ -275,7 +275,9 @@ Outputs: `site_bucket_name`, `distribution_id`, `distribution_domain_name`.
 
 **AWS WAF, deferred.** Adding it later is one change to this root: an `aws_wafv2_web_acl` in us-east-1 (scope `CLOUDFRONT`) with a rate-based rule per IP scoped to `/v1/screener/*`, associated through the distribution's `web_acl_id`, and the matching `wafv2:*` permissions for the deploy role. AWS list prices as known at design time give an estimate of about $6 a month plus about $0.60 per million requests.
 
-`make check-infra` runs `terraform fmt -check`, `validate` and `terraform test` with mocked providers, with no credentials (I-INF-01 to I-INF-05).
+Both providers set `default_tags` `Service = "bond-screener-web"` and `Root = "application"`, so every resource carries them. The mocked plans do not compute `tags_all` (it is `{}` under a mock provider), so no test asserts the tags; they are checked here and in review.
+
+`make check-infra` runs `terraform fmt -check`, the zone guard, `terraform init -backend=false` (the provider comes from the lock file; no state is read), `validate` and `terraform test` with mocked providers, with no credentials (I-INF-01 to I-INF-05). The zone guard is a `grep` in the Makefile: it fails on an `aws_route53_zone` resource block in any `*.tf` and on any `aws_route53_zone` key in a `*.tf.json` (data sources included, since a text match cannot tell them apart) under `infra`, and on any `module` block in `infra/application`, whose resources it could not see; a missing directory or a `grep` error (exit 2) also fails. It is the "no hosted-zone resource" part of I-INF-04, which a mocked plan cannot show.
 
 ### 8.1 Deploy role (created by the user)
 
@@ -300,7 +302,7 @@ Permissions, least privilege, scoped to this repository's resources where the se
 
 | Command | Purpose | Needs |
 |---|---|---|
-| `make fmt` | Prettier write; `terraform fmt` | Node |
+| `make fmt` | Prettier write; `terraform fmt` | Node, Terraform 1.16.4 |
 | `make lint` | Prettier check, ESLint (module rules of section 2.1), `tsc --noEmit` | Node |
 | `make test-unit` | Vitest unit tests with a unit-only V8 coverage report; no network, real timers or browser | Node |
 | `make coverage-check` | Fails unless unit line coverage of authored code under `src/` (generated types excluded) is strictly greater than 95% | Node |
@@ -308,16 +310,16 @@ Permissions, least privilege, scoped to this repository's resources where the se
 | `make build` | Vite production build into `dist/`; from W18 also the 200 KB gzipped JS budget | Node |
 | `make check-contracts` | OpenAPI copy `--check`, generated-type drift, fixture validation | Node |
 | `make check-docs` | `scripts/test_check_docs.py` (U-WEB-19) then `scripts/check_docs.py`, both with `python3 -I` and the standard library only: relative links (resolved case-sensitively against the visible files; a leading `/` is the repository root and a link leaving it fails), backticked paths in AGENTS.md, the AGENTS.md repository map (every listed path exists; every top-level directory and `src/*` module is listed), `make` targets named in documents (completed plans skipped) and every Makefile target named in AGENTS.md, and the decision-record index (the harness §7.1 checks); fenced code blocks, code spans (for links) and footnotes are skipped, only code spans starting with `make ` are commands, and each finding says how to fix it | Python 3.9 or later (CI pins 3.9) |
-| `make check-infra` | `terraform fmt -check`, `validate`, mocked `terraform test` | Terraform 1.16.4, no credentials |
+| `make check-infra` | `terraform fmt -check`, the zone guard (no `aws_route53_zone` resource in HCL, no `aws_route53_zone` key at all in `*.tf.json`, and no module; section 8), `init -backend=false`, `validate`, mocked `terraform test` | Terraform 1.16.4, no credentials |
 | `make check` | Every target above except `fmt` | All of the above |
 
-No target is a placeholder that succeeds. The bootstrap PR (W2) defines every target. Those with nothing to check until a later PR are stubs that fail: each exits 1 with "arrives in <PR>". They are `check-contracts` (until the OpenAPI copy, W12b), `test-integration` (until the app wiring, W16) and `check-infra` (until the first Terraform, W14); `check-docs` was the fourth until W3 made it real. A stub target is left out of `make check` and has no CI stage until its PR replaces it with the real command. That PR adds the CI stage and moves the target into `make check`. AGENTS.md states this rule and lists the targets; `make check-docs` fails when a document names a target the Makefile lacks.
+No target is a placeholder that succeeds. The bootstrap PR (W2) defines every target. Those with nothing to check until a later PR are stubs that fail: each exits 1 with "arrives in <PR>". There are now two: `check-contracts` (until the OpenAPI copy, W12b) and `test-integration` (until the app wiring, W16). The bootstrap had four; `check-docs` became real in W3 and `check-infra` in W14. A stub target is left out of `make check` and has no CI stage until its PR replaces it with the real command. That PR adds the CI stage and moves the target into `make check`. AGENTS.md states this rule and lists the targets; `make check-docs` fails when a document names a target the Makefile lacks.
 
 ### 9.2 `ci.yml`
 
 - Triggers: every pull request, whatever its base, and pushes to `main`.
 - No AWS credentials; `permissions: contents: read`.
-- Staged jobs, in order:
+- Staged jobs. Each stage starts when the stages it depends on have passed, so stages without a dependency between them run in parallel (infrastructure needs no earlier stage); `ci passed` waits for all of them:
   1. install (`npm ci`, cached by lockfile);
   2. lint;
   3. unit tests and coverage;

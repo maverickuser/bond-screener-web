@@ -1,14 +1,17 @@
 # Command contract (LLD 9.1). Every target does what AGENTS.md says; none succeeds without checking.
-# Local targets need Node (version in .nvmrc) and `npm ci`; check-docs needs Python 3.9+ (stdlib only).
-# None needs cloud credentials.
+# Local targets need Node (version in .nvmrc) and `npm ci`; check-docs needs Python 3.9+ (stdlib only);
+# fmt and check-infra also need Terraform 1.16.4. None needs cloud credentials.
 
 BIN := node_modules/.bin
+TERRAFORM ?= terraform
+INFRA_DIR := infra/application
 
 .PHONY: fmt lint test-unit coverage-check build check check-docs check-contracts test-integration check-infra
 
-## fmt: format authored code with Prettier.
+## fmt: format authored code with Prettier and Terraform.
 fmt:
 	$(BIN)/prettier --write --log-level warn .
+	$(TERRAFORM) fmt -recursive infra
 
 ## lint: Prettier check, ESLint (module rules of LLD 2.1) and the TypeScript compiler.
 lint:
@@ -34,8 +37,31 @@ check-docs:
 	python3 -I scripts/test_check_docs.py
 	python3 -I scripts/check_docs.py
 
+## check-infra: Terraform fmt check, the zone guard, init without a backend, validate and the mocked
+## `terraform test` (LLD 8); no AWS credentials.
+## Zone guard (I-INF-04): the kagent.app zone is never managed here, so an aws_route53_zone resource in
+## HCL (a block header) or any aws_route53_zone key in JSON (data sources included) under infra fails the check, and so does any module in infra/application, whose
+## resources the guard could not see. grep exits 0 on a match, 1 on none and 2 on an error; 2 fails too.
+check-infra:
+	$(TERRAFORM) fmt -check -recursive infra
+	@guard() { \
+	  [ -d "$$3" ] || { echo "check-infra: $$3 is missing; the zone guard could not finish." >&2; exit 1; }; \
+	  grep -rEn --exclude-dir=.terraform --include="$$2" "$$1" "$$3"; status=$$?; \
+	  if [ $$status -eq 0 ]; then echo "check-infra: $$4" >&2; exit 1; fi; \
+	  if [ $$status -ne 1 ]; then echo "check-infra: grep failed (exit $$status) on $$3; the zone guard could not finish." >&2; exit 1; fi; \
+	}; \
+	zone="infra must not manage a hosted zone; use var.hosted_zone_id (LLD 8)."; \
+	module="infra/application must not call modules: the zone guard cannot see their resources (LLD 8)."; \
+	guard '^[[:space:]]*resource[[:space:]]+"?aws_route53_zone"?[[:space:]{]' '*.tf' infra "$$zone"; \
+	guard '"aws_route53_zone"' '*.tf.json' infra "$$zone"; \
+	guard '^[[:space:]]*module[[:space:]]+("|[[:alpha:]_])' '*.tf' $(INFRA_DIR) "$$module"; \
+	guard '"module"[[:space:]]*:' '*.tf.json' $(INFRA_DIR) "$$module"
+	$(TERRAFORM) -chdir=$(INFRA_DIR) init -backend=false -input=false -lockfile=readonly
+	$(TERRAFORM) -chdir=$(INFRA_DIR) validate
+	$(TERRAFORM) -chdir=$(INFRA_DIR) test
+
 ## check: every real gate. The stub targets below join it in the PR that makes them real.
-check: lint test-unit coverage-check check-docs build
+check: lint test-unit coverage-check check-docs build check-infra
 
 # Stub targets: each fails until the PR named in its message replaces it with the real command,
 # moves it into `check` and adds its CI stage (AGENTS.md, "Local command contract").
@@ -45,8 +71,4 @@ check-contracts:
 
 test-integration:
 	@echo "make test-integration arrives in W16 (app wiring and Playwright); there are no integration tests yet." >&2
-	@exit 1
-
-check-infra:
-	@echo "make check-infra arrives in W14 (the first Terraform root); there is no infrastructure yet." >&2
 	@exit 1
