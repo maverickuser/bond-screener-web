@@ -105,6 +105,16 @@ describe('U-WEB-09 Toolbar', () => {
     expect(props.onSortChange.mock.calls).toEqual([[{ key: 'coupon' }]]);
   });
 
+  it('sends another key with its default order while a header has reversed the sort (review R2)', () => {
+    const props = renderToolbar({ sort: { key: 'coupon', order: 'asc' } });
+
+    fireEvent.change(screen.getByRole('combobox', { name: 'Sort by' }), {
+      target: { value: 'rating' },
+    });
+
+    expect(props.onSortChange.mock.calls).toEqual([[{ key: 'rating' }]]);
+  });
+
   it('shows the reversed default sort, and no extra option for an explicit default order', () => {
     renderToolbar({ sort: { key: 'rating', order: 'desc' } });
     const select = screen.getByRole('combobox', { name: 'Sort by' }) as HTMLSelectElement;

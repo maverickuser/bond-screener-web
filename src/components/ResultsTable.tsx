@@ -123,7 +123,12 @@ function BondRow({ bond, ctx }: { readonly bond: BondView; readonly ctx: RowCont
   if (ctx.cards) {
     return (
       <li className="bond-card">
-        <button type="button" aria-expanded={open} aria-controls={detailId} onClick={toggle}>
+        <button
+          type="button"
+          aria-expanded={open}
+          aria-controls={open ? detailId : undefined}
+          onClick={toggle}
+        >
           <BondName bond={bond} />
         </button>
         <dl>
@@ -306,9 +311,12 @@ export function ResultsTable(props: ResultsTableProps) {
   const sentinelRef = useRef<HTMLDivElement>(null);
   const idPrefix = useId();
   const loadMore = useEffectEvent(props.onLoadMore);
-  const hasMore = page.nextToken !== null;
-  const rowCount = page.groups?.length ?? page.items.length;
+  const nextToken = page.nextToken;
+  const hasMore = nextToken !== null;
 
+  // The observer is recreated whenever the rows or the token change (a page appended, or a new
+  // query whose first page may have as many rows): IntersectionObserver reports only changes, so a
+  // sentinel still in view must be observed afresh to ask again.
   useEffect(() => {
     const sentinel = sentinelRef.current;
     if (!hasMore || sentinel === null) {
@@ -326,7 +334,7 @@ export function ResultsTable(props: ResultsTableProps) {
     return () => {
       observer.disconnect();
     };
-  }, [hasMore, rowCount, createObserver]);
+  }, [hasMore, nextToken, page.items, page.groups, createObserver]);
 
   const ctx: RowContext = {
     columns: shownColumns(props.columns),

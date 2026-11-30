@@ -366,11 +366,13 @@ describe('U-WEB-14 ResultsTable cards (AC-19)', () => {
     const button = within(screen.getAllByRole('listitem')[0] as HTMLElement).getByRole('button');
 
     expect(button.getAttribute('aria-expanded')).toBe('false');
+    expect(button.hasAttribute('aria-controls')).toBe(false);
     fireEvent.click(button);
     expect(button.getAttribute('aria-expanded')).toBe('true');
     expect(document.getElementById(button.getAttribute('aria-controls') ?? '')).not.toBeNull();
     fireEvent.click(button);
     expect(button.getAttribute('aria-expanded')).toBe('false');
+    expect(button.hasAttribute('aria-controls')).toBe(false);
   });
 
   it('renders group cards that expand, with their bonds, status and only the group fields', () => {
@@ -428,6 +430,17 @@ describe('U-WEB-14 ResultsTable infinite scroll (AC-3)', () => {
     expect(FakeObserver.created[1]?.disconnected).toBe(true);
     expect(document.querySelector('.scroll-sentinel')).toBeNull();
     expect(FakeObserver.created).toHaveLength(2);
+  });
+
+  it('observes again when a new query replaces the rows with as many rows (review R1)', () => {
+    FakeObserver.created = [];
+    const props = renderTable({ page: page([bond('INE000000001')], null, 'next') });
+
+    props.rerender({ page: page([bond('INE000000099')], null, 'other') });
+    expect(FakeObserver.created).toHaveLength(2);
+    expect(FakeObserver.created[0]?.disconnected).toBe(true);
+    FakeObserver.created[1]?.onChange([{ isIntersecting: true }]);
+    expect(props.onLoadMore).toHaveBeenCalledTimes(1);
   });
 
   it("uses the browser's IntersectionObserver by default", () => {
