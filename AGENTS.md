@@ -2,7 +2,7 @@
 
 This file follows the open [AGENTS.md](https://github.com/agentsmd/agents.md) convention. It is the entry point for any coding agent or new contributor and links to detailed documents rather than repeating them.
 
-Only the toolchain, the quality gates, CI, a placeholder app shell, the domain (`src/domain`: filters, canonical query, sort, volume period, formatting, view types, presets, active tags, enum labels, columns, explanations), the info button with its popover (`src/components`), the state module's URL codec, preferences storage and random source (`src/state`) and the Terraform root (never applied) are built; no screener screen exists and nothing is deployed. `docs/plans/implementation-status.md` records what is built, verified and deployed. Only claim a module, command or feature exists after inspecting the checkout.
+Only the toolchain, the quality gates, CI, a placeholder app shell, the domain (`src/domain`: filters, canonical query, sort, volume period, formatting, view types, presets, active tags, enum labels, columns, explanations), the info button with its popover (`src/components`), the state module's URL codec, preferences storage and random source (`src/state`), the API client (`src/api`: `HttpScreenerClient` and `withRetries`) and the Terraform root (never applied) are built; no screener screen exists and nothing is deployed. `docs/plans/implementation-status.md` records what is built, verified and deployed. Only claim a module, command or feature exists after inspecting the checkout.
 
 ## Purpose
 
@@ -42,6 +42,9 @@ src/
   domain/                 pure TypeScript: API enums, filters, canonicalQuery, sort, volume period,
                           format, the view types of rows, groups and facets, presets, active tags,
                           enum labels, column definitions and the info buttons' explanations
+  api/                    client.ts (ScreenerClient and HttpScreenerClient, the only fetch caller), queries.ts
+                          (canonical bonds and facets paths), shape.ts (response shape checks), errors.ts
+                          (ApiError kinds), retries.ts (withRetries); generated/ arrives in W12b
   state/                  url.ts (URL codec and history writer), preferences.ts (bs-prefs storage),
                           random.ts (the random source); the query lifecycle arrives in W13
   components/             presentational React components; today the info button and its popover
@@ -54,7 +57,7 @@ infra/
   pull_request_template.md
 ```
 
-Later PRs add more components and the api module under `src/`, then `tests/e2e`, each with its row here. `make check-docs` fails while a directory is missing from this map or the map names one that is gone, so this file names only paths that exist.
+Later PRs add more components under `src/`, then `tests/e2e`, each with its row here. `make check-docs` fails while a directory is missing from this map or the map names one that is gone, so this file names only paths that exist.
 
 ## Local command contract
 
@@ -86,7 +89,7 @@ Breaking any of these is a blocking review finding.
 
 - **Thin client.** Never filter, sort, page or count rows in the browser, and never compute a price, income or other money or rate value; format what the API sends (LLD 1, 3.1).
 - **Dependencies point inward.** The module table of LLD 2.1 is enforced by ESLint; its messages say what to do instead. Change a rule only together with the LLD.
-- **Single owners of global APIs.** Only the API client calls `fetch`, only the preferences module touches browser storage (`localStorage`, `sessionStorage`, `document.cookie`), only the URL module reads `location` or changes `history`, and only the random-source module calls `Math.random`. LLD 2.1 names the owner files (`src/state/url.ts`, `src/state/preferences.ts` and `src/state/random.ts` exist; the API client file arrives in W12a) and ESLint enforces it.
+- **Single owners of global APIs.** Only the API client calls `fetch`, only the preferences module touches browser storage (`localStorage`, `sessionStorage`, `document.cookie`), only the URL module reads `location` or changes `history`, and only the random-source module calls `Math.random`. LLD 2.1 names the owner files (`src/api/client.ts`, `src/state/url.ts`, `src/state/preferences.ts` and `src/state/random.ts`) and ESLint enforces it.
 - **Same origin.** The API is called by relative paths with `credentials: 'omit'`; `connect-src 'self'`. No inline script or `<style>` element in the build (LLD 6).
 - **Exact pins.** Every npm package at an exact version with the committed lockfile; GitHub Actions by commit SHA. Runtime dependencies are React and React DOM only.
 - **No secrets.** The origin secret, role ARNs and account IDs are never written into the repository, the build, logs or PRs.

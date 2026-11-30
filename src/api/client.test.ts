@@ -1,0 +1,453 @@
+// U-WEB-02: the HTTP client (LLD 3.2, AC-3) with a fake fetch and fake timers: same-origin GETs with
+// credentials omitted, the error kinds, the 10 s timeout, a superseded abort and the body shape checks.
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { emptyFilters } from '../domain/filters';
+import { DEFAULT_SORT } from '../domain/sort';
+import type { BondPageView, BondView, FacetsView } from '../domain/viewTypes';
+import { HttpScreenerClient, TIMEOUT_MS, type FetchFn, type Timers } from './client';
+import { ApiError } from './errors';
+import type { BondsRequest, FacetsRequest } from './queries';
+import { isBondPage, isFacets } from './shape';
+
+/** bondRow is one bond row with every property present. */
+function bondRow(): BondView {
+  const rating = {
+    grade: 'AA',
+    notch: 'AA+',
+    text: 'IND AA+/Stable',
+    agency: 'INDIA_RATINGS',
+    agencyName: 'INDIA RATING AND RESEARCH PVT. LTD',
+    ratingDate: '2025-02-15',
+    outlook: 'Stable',
+  } as const;
+  return {
+    isin: 'INE831R08076',
+    issuerName: 'ADITYA BIRLA HOUSING FINANCE LIMITED',
+    bseScripCode: '976009',
+    rating,
+    ratings: [rating],
+    couponRate: { value: 8.94, unit: 'PERCENT' },
+    incomePerLakhFaceValuePerYear: 8940,
+    interestFrequency: 'YEARLY',
+    structure: 'REGULAR',
+    redemptionDate: '2029-06-08',
+    matured: false,
+    lastTrade: { tradeDate: '2026-11-27', closePrice: 114200, faceValue: 100000, tradedVolume: 14 },
+    tradedVolume: 120,
+    backing: 'UNSECURED',
+    repaymentPriority: 'SUBORDINATED',
+    issuerType: 'NON_PSU',
+    defaultOnRecord: false,
+  };
+}
+
+/** bondPage is a list page of one row. */
+function bondPage(): BondPageView {
+  return {
+    latestTradeDate: '2026-11-27',
+    asOfDate: '2026-11-28',
+    volumePeriod: '1M',
+    items: [bondRow()],
+    groups: null,
+    nextToken: 'djEK',
+  };
+}
+
+/** groupPage is a group-mode page: one single-bond group and one unnamed group. */
+function groupPage(): BondPageView {
+  return {
+    ...bondPage(),
+    items: [],
+    groups: [
+      {
+        groupKey: 'i.QUJD',
+        issuerName: 'ABC',
+        bondCount: 1,
+        bestRating: { grade: 'AA', notch: 'AA+' },
+        worstRating: { grade: 'AA', notch: 'AA+' },
+        couponRange: {
+          min: { value: 8.94, unit: 'PERCENT' },
+          max: { value: 8.94, unit: 'PERCENT' },
+        },
+        maturityRange: { earliest: '2029-06-08', latest: '2029-06-08' },
+        tradedVolume: 120,
+        issuerType: 'NON_PSU',
+        defaultOnRecordCount: 0,
+        bond: bondRow(),
+      },
+      {
+        groupKey: 'n',
+        issuerName: null,
+        bondCount: 2,
+        bestRating: null,
+        worstRating: null,
+        couponRange: null,
+        maturityRange: null,
+        tradedVolume: 0,
+        issuerType: 'NOT_KNOWN',
+        defaultOnRecordCount: 0,
+        bond: null,
+      },
+    ],
+    nextToken: null,
+  };
+}
+
+/** facetsBody is a facets response with every property present. */
+function facetsBody(): FacetsView {
+  return {
+    latestTradeDate: '2026-11-27',
+    asOfDate: '2026-11-28',
+    totals: { matching: 812, ratedAOrBetter: 640, issuers: 233 },
+    groups: {
+      ratingGrade: [{ value: 'AAA', count: 120 }],
+      ratingAgency: [{ value: 'CRISIL', count: 210 }],
+      issuerType: [],
+      security: [],
+      seniority: [],
+      interestFrequency: [],
+      structure: [],
+    },
+    issuers: [{ name: 'ADITYA BIRLA HOUSING FINANCE LIMITED', count: 12 }],
+    couponHistogram: { bins: [{ from: 15.5, to: null, count: 1 }], unknownCount: 40 },
+    maturityHistogram: {
+      bins: [{ fromMonths: 0, toMonths: 6, count: 50 }],
+      unknownCount: 10,
+      maturedCount: 0,
+    },
+  };
+}
+
+/** bondsRequest is a request for the first page of grouped rows sorted by coupon. */
+const bondsRequest: BondsRequest = {
+  filters: { ...emptyFilters(), ratingGrades: ['AAA'] },
+  sort: { key: 'coupon' },
+  volumePeriod: '1M',
+  mode: { kind: 'groups' },
+};
+
+/** facetsRequest is a facets request with an issuer search. */
+const facetsRequest: FacetsRequest = { filters: emptyFilters(), issuerSearch: 'tata' };
+
+/** Call is one recorded fetch call. */
+interface Call {
+  readonly url: string;
+  readonly init: RequestInit;
+}
+
+/** json returns a response holding `body` as JSON with `status`. */
+function json(body: unknown, status = 200): Response {
+  return new Response(JSON.stringify(body), {
+    status,
+    headers: { 'Content-Type': status < 300 ? 'application/json' : 'application/problem+json' },
+  });
+}
+
+/**
+ * fakeFetch returns a fetch that records its calls and answers with `answer`; when `answer` is
+ * omitted it never answers and rejects with the signal's reason once aborted, as fetch does.
+ */
+function fakeFetch(answer?: (call: Call) => Promise<Response>): { fetch: FetchFn; calls: Call[] } {
+  const calls: Call[] = [];
+  const fetch: FetchFn = (url, init) => {
+    const call = { url, init };
+    calls.push(call);
+    if (answer !== undefined) {
+      return answer(call);
+    }
+    return new Promise((_, reject) => {
+      const signal = init.signal as AbortSignal;
+      signal.addEventListener('abort', () => reject(signal.reason), { once: true });
+    });
+  };
+  return { fetch, calls };
+}
+
+/** fakeTimers returns timers whose pending callbacks run on fire(). */
+function fakeTimers(): Timers & { fire(): void; pending(): number; delays: number[] } {
+  const callbacks = new Map<number, () => void>();
+  const delays: number[] = [];
+  let next = 0;
+  return {
+    delays,
+    setTimeout(callback, ms) {
+      next += 1;
+      callbacks.set(next, callback);
+      delays.push(ms);
+      return next;
+    },
+    clearTimeout(handle) {
+      callbacks.delete(handle as number);
+    },
+    fire() {
+      const due = [...callbacks.values()];
+      callbacks.clear();
+      due.forEach((callback) => callback());
+    },
+    pending: () => callbacks.size,
+  };
+}
+
+/** clientAnswering returns a client whose fetch resolves with `response` and its fake timers. */
+function clientAnswering(response: () => Response) {
+  const timers = fakeTimers();
+  const fake = fakeFetch(() => Promise.resolve(response()));
+  return {
+    client: new HttpScreenerClient({ fetch: fake.fetch, timers }),
+    calls: fake.calls,
+    timers,
+  };
+}
+
+/** failure returns what a promise rejects with. */
+async function failure(promise: Promise<unknown>): Promise<unknown> {
+  try {
+    await promise;
+  } catch (error) {
+    return error;
+  }
+  throw new Error('expected the call to fail');
+}
+
+/** signal returns a fresh, unaborted signal. */
+function signal(): AbortSignal {
+  return new AbortController().signal;
+}
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+  vi.useRealTimers();
+});
+
+describe('HttpScreenerClient requests', () => {
+  it('lists bonds with a relative same-origin GET, credentials omitted and nothing else set', async () => {
+    const { client, calls, timers } = clientAnswering(() => json(groupPage()));
+    await expect(client.listBonds(bondsRequest, signal())).resolves.toEqual(groupPage());
+    expect(calls).toHaveLength(1);
+    expect(calls[0]?.url).toBe('/v1/screener/bonds?groupBy=issuer&ratingGrade=AAA&sort=coupon');
+    const init = calls[0]?.init;
+    expect(Object.keys(init ?? {}).sort()).toEqual(['credentials', 'method', 'signal']);
+    expect(init?.method).toBe('GET');
+    expect(init?.credentials).toBe('omit');
+    expect(timers.delays).toEqual([TIMEOUT_MS]);
+    expect(timers.pending()).toBe(0);
+  });
+
+  it('gets facets with the filters and issuerSearch only', async () => {
+    const { client, calls } = clientAnswering(() => json(facetsBody()));
+    await expect(client.getFacets(facetsRequest, signal())).resolves.toEqual(facetsBody());
+    expect(calls[0]?.url).toBe('/v1/screener/facets?issuerSearch=tata');
+    expect(calls[0]?.init.credentials).toBe('omit');
+  });
+
+  it('uses the browser fetch and timers by default', async () => {
+    vi.useFakeTimers();
+    const browserFetch = vi.fn(() => Promise.resolve(json(bondPage())));
+    vi.stubGlobal('fetch', browserFetch);
+    const page = await new HttpScreenerClient().listBonds(
+      { filters: emptyFilters(), sort: DEFAULT_SORT, volumePeriod: '1M', mode: { kind: 'bonds' } },
+      signal(),
+    );
+    expect(page).toEqual(bondPage());
+    expect(browserFetch).toHaveBeenCalledWith(
+      '/v1/screener/bonds',
+      expect.objectContaining({ credentials: 'omit' }),
+    );
+    expect(vi.getTimerCount()).toBe(0);
+  });
+});
+
+describe('HttpScreenerClient errors', () => {
+  it.each([
+    [429, 'throttled'],
+    [503, 'unavailable'],
+    [400, 'client'],
+    [403, 'client'],
+    [404, 'client'],
+    [500, 'server'],
+    [502, 'server'],
+    [504, 'server'],
+  ])('maps status %i to %s with its status', async (status, kind) => {
+    const { client, timers } = clientAnswering(() =>
+      json({ type: 'about:blank', title: 'Problem', status }, status),
+    );
+    const error = await failure(client.listBonds(bondsRequest, signal()));
+    expect(error).toBeInstanceOf(ApiError);
+    expect(error).toMatchObject({ kind, status, name: 'ApiError' });
+    expect(timers.pending()).toBe(0);
+  });
+
+  it('maps a TypeError from fetch to network, without a status', async () => {
+    const timers = fakeTimers();
+    const { fetch } = fakeFetch(() => Promise.reject(new TypeError('Failed to fetch')));
+    const error = await failure(
+      new HttpScreenerClient({ fetch, timers }).getFacets(facetsRequest, signal()),
+    );
+    expect(error).toBeInstanceOf(ApiError);
+    expect(error).toMatchObject({ kind: 'network', message: 'screener call failed: network' });
+    expect((error as ApiError).status).toBeUndefined();
+  });
+
+  it('rethrows any other error from fetch untouched', async () => {
+    const thrown = new RangeError('unexpected');
+    const { fetch } = fakeFetch(() => Promise.reject(thrown));
+    const client = new HttpScreenerClient({ fetch, timers: fakeTimers() });
+    expect(await failure(client.listBonds(bondsRequest, signal()))).toBe(thrown);
+  });
+
+  it('aborts a call unanswered in 10 seconds as a timeout', async () => {
+    const timers = fakeTimers();
+    const { fetch, calls } = fakeFetch();
+    const pending = new HttpScreenerClient({ fetch, timers }).listBonds(bondsRequest, signal());
+    expect(timers.delays).toEqual([10_000]);
+    timers.fire();
+    const error = await failure(pending);
+    expect(error).toBeInstanceOf(ApiError);
+    expect(error).toMatchObject({ kind: 'timeout' });
+    expect((calls[0]?.init.signal as AbortSignal).aborted).toBe(true);
+  });
+
+  it('times out while the body is still arriving', async () => {
+    const timers = fakeTimers();
+    let response: Response | undefined;
+    const { fetch } = fakeFetch((call) => {
+      const body = new ReadableStream({
+        start(controller) {
+          const callSignal = call.init.signal as AbortSignal;
+          callSignal.addEventListener('abort', () => controller.error(callSignal.reason));
+        },
+      });
+      response = new Response(body, { status: 200 });
+      vi.spyOn(response, 'json');
+      return Promise.resolve(response);
+    });
+    const pending = new HttpScreenerClient({ fetch, timers }).getFacets(facetsRequest, signal());
+    await vi.waitFor(() => expect(response?.json).toHaveBeenCalled());
+    timers.fire();
+    expect(await failure(pending)).toMatchObject({ kind: 'timeout' });
+  });
+
+  it('rethrows the AbortError of a superseded request untouched', async () => {
+    const timers = fakeTimers();
+    const { fetch } = fakeFetch();
+    const controller = new AbortController();
+    const pending = new HttpScreenerClient({ fetch, timers }).listBonds(
+      bondsRequest,
+      controller.signal,
+    );
+    controller.abort();
+    const error = await failure(pending);
+    expect(error).not.toBeInstanceOf(ApiError);
+    expect(error).toBe(controller.signal.reason);
+    expect((error as DOMException).name).toBe('AbortError');
+    expect(timers.pending()).toBe(0);
+  });
+
+  it('rethrows the abort reason when the signal was aborted before the call', async () => {
+    const { fetch, calls } = fakeFetch((call) =>
+      Promise.reject((call.init.signal as AbortSignal).reason as Error),
+    );
+    const controller = new AbortController();
+    controller.abort();
+    const error = await failure(
+      new HttpScreenerClient({ fetch, timers: fakeTimers() }).getFacets(
+        facetsRequest,
+        controller.signal,
+      ),
+    );
+    expect(error).toBe(controller.signal.reason);
+    expect((calls[0]?.init.signal as AbortSignal).aborted).toBe(true);
+  });
+
+  it('stops listening to the caller signal once the call is done', async () => {
+    const controller = new AbortController();
+    const remove = vi.spyOn(controller.signal, 'removeEventListener');
+    const { client } = clientAnswering(() => json(bondPage()));
+    await client.listBonds(bondsRequest, controller.signal);
+    expect(remove).toHaveBeenCalledWith('abort', expect.any(Function));
+  });
+
+  it('maps a body that is not JSON to server', async () => {
+    const { client } = clientAnswering(() => new Response('<html>', { status: 200 }));
+    const error = await failure(client.listBonds(bondsRequest, signal()));
+    expect(error).toBeInstanceOf(ApiError);
+    expect(error).toMatchObject({ kind: 'server' });
+  });
+
+  it('maps a TypeError while reading the body to network', async () => {
+    const response = json(bondPage());
+    vi.spyOn(response, 'json').mockRejectedValue(new TypeError('network error'));
+    const { client } = clientAnswering(() => response);
+    expect(await failure(client.listBonds(bondsRequest, signal()))).toMatchObject({
+      kind: 'network',
+    });
+  });
+
+  it('maps a bonds body of the wrong shape to server', async () => {
+    const { client } = clientAnswering(() => json(facetsBody()));
+    expect(await failure(client.listBonds(bondsRequest, signal()))).toMatchObject({
+      kind: 'server',
+    });
+  });
+
+  it('maps a facets body of the wrong shape to server', async () => {
+    const { client } = clientAnswering(() => json(bondPage()));
+    expect(await failure(client.getFacets(facetsRequest, signal()))).toMatchObject({
+      kind: 'server',
+    });
+  });
+});
+
+/** withoutKey returns a copy of `value` without its property `key`. */
+function withoutKey(value: object, key: string): Record<string, unknown> {
+  return Object.fromEntries(Object.entries(value).filter(([name]) => name !== key));
+}
+
+describe('response shape checks', () => {
+  it('accept list pages, group pages and facets with every required property', () => {
+    expect(isBondPage(bondPage())).toBe(true);
+    expect(isBondPage(groupPage())).toBe(true);
+    expect(isBondPage({ ...bondPage(), latestTradeDate: null, nextToken: null, items: [] })).toBe(
+      true,
+    );
+    expect(isFacets(facetsBody())).toBe(true);
+    expect(isFacets({ ...facetsBody(), latestTradeDate: null })).toBe(true);
+  });
+
+  it('accept properties the view types do not name', () => {
+    expect(isBondPage({ ...bondPage(), extra: 1 })).toBe(true);
+  });
+
+  it.each(Object.keys(bondPage()))('reject a page without %s', (key) => {
+    expect(isBondPage(withoutKey(bondPage(), key))).toBe(false);
+  });
+
+  it.each(Object.keys(bondRow()))('reject a row without %s', (key) => {
+    expect(isBondPage({ ...bondPage(), items: [withoutKey(bondRow(), key)] })).toBe(false);
+  });
+
+  it.each(Object.keys(facetsBody()))('reject facets without %s', (key) => {
+    expect(isFacets(withoutKey(facetsBody(), key))).toBe(false);
+  });
+
+  it('reject wrong JSON types, nulls where none is allowed, and non-objects', () => {
+    const row = bondRow();
+    expect(isBondPage(null)).toBe(false);
+    expect(isBondPage([bondPage()])).toBe(false);
+    expect(isBondPage({ ...bondPage(), items: [{ ...row, tradedVolume: '120' }] })).toBe(false);
+    expect(isBondPage({ ...bondPage(), items: [{ ...row, matured: null }] })).toBe(false);
+    expect(isBondPage({ ...bondPage(), items: [{ ...row, couponRate: { value: 8.94 } }] })).toBe(
+      false,
+    );
+    expect(isBondPage({ ...bondPage(), items: [{ ...row, ratings: [null] }] })).toBe(false);
+    expect(isBondPage({ ...bondPage(), items: [{ ...row, lastTrade: null }] })).toBe(false);
+    expect(isBondPage({ ...bondPage(), groups: [{ groupKey: 'n' }] })).toBe(false);
+    expect(isBondPage({ ...bondPage(), items: null })).toBe(false);
+    const facets = facetsBody();
+    expect(isFacets({ ...facets, totals: { ...facets.totals, matching: null } })).toBe(false);
+    expect(isFacets({ ...facets, groups: withoutKey(facets.groups, 'structure') })).toBe(false);
+    expect(
+      isFacets({ ...facets, couponHistogram: { bins: [{ from: 0, count: 1 }], unknownCount: 0 } }),
+    ).toBe(false);
+  });
+});

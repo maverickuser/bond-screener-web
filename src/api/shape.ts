@@ -1,0 +1,128 @@
+// Shape checks of the two response bodies (LLD 3.2): every required property of the domain view
+// types is present with its JSON type, so components can render what the client returns. Enum
+// members are checked as strings; W12b checks the view types against the generated types.
+import type { BondPageView, FacetsView } from '../domain/viewTypes';
+
+/** Check reports whether a parsed JSON value has a shape. */
+type Check = (value: unknown) => boolean;
+
+/** isRecord reports whether value is a JSON object (not null, not an array). */
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+const text: Check = (value) => typeof value === 'string';
+const num: Check = (value) => typeof value === 'number' && Number.isFinite(value);
+const flag: Check = (value) => typeof value === 'boolean';
+
+/** nullable accepts null or what `check` accepts. */
+function nullable(check: Check): Check {
+  return (value) => value === null || check(value);
+}
+
+/** listOf accepts an array whose every element `check` accepts. */
+function listOf(check: Check): Check {
+  return (value) => Array.isArray(value) && value.every(check);
+}
+
+/** shape accepts an object holding every field of `fields`, each accepted by its check. */
+function shape(fields: Readonly<Record<string, Check>>): Check {
+  return (value) =>
+    isRecord(value) &&
+    Object.entries(fields).every(
+      ([name, check]) => Object.hasOwn(value, name) && check(value[name]),
+    );
+}
+
+const percent = shape({ value: num, unit: text });
+const rating = shape({
+  grade: text,
+  notch: nullable(text),
+  text: nullable(text),
+  agency: text,
+  agencyName: nullable(text),
+  ratingDate: nullable(text),
+  outlook: nullable(text),
+});
+const bond = shape({
+  isin: text,
+  issuerName: nullable(text),
+  bseScripCode: nullable(text),
+  rating: nullable(rating),
+  ratings: listOf(rating),
+  couponRate: nullable(percent),
+  incomePerLakhFaceValuePerYear: nullable(num),
+  interestFrequency: text,
+  structure: text,
+  redemptionDate: nullable(text),
+  matured: flag,
+  lastTrade: shape({
+    tradeDate: text,
+    closePrice: nullable(num),
+    faceValue: nullable(num),
+    tradedVolume: nullable(num),
+  }),
+  tradedVolume: num,
+  backing: text,
+  repaymentPriority: text,
+  issuerType: text,
+  defaultOnRecord: flag,
+});
+const gradeNotch = shape({ grade: text, notch: text });
+const group = shape({
+  groupKey: text,
+  issuerName: nullable(text),
+  bondCount: num,
+  bestRating: nullable(gradeNotch),
+  worstRating: nullable(gradeNotch),
+  couponRange: nullable(shape({ min: percent, max: percent })),
+  maturityRange: nullable(shape({ earliest: text, latest: text })),
+  tradedVolume: num,
+  issuerType: text,
+  defaultOnRecordCount: num,
+  bond: nullable(bond),
+});
+const bondPage = shape({
+  latestTradeDate: nullable(text),
+  asOfDate: text,
+  volumePeriod: text,
+  items: listOf(bond),
+  groups: nullable(listOf(group)),
+  nextToken: nullable(text),
+});
+
+const counts = listOf(shape({ value: text, count: num }));
+const facets = shape({
+  latestTradeDate: nullable(text),
+  asOfDate: text,
+  totals: shape({ matching: num, ratedAOrBetter: num, issuers: num }),
+  groups: shape({
+    ratingGrade: counts,
+    ratingAgency: counts,
+    issuerType: counts,
+    security: counts,
+    seniority: counts,
+    interestFrequency: counts,
+    structure: counts,
+  }),
+  issuers: listOf(shape({ name: text, count: num })),
+  couponHistogram: shape({
+    bins: listOf(shape({ from: num, to: nullable(num), count: num })),
+    unknownCount: num,
+  }),
+  maturityHistogram: shape({
+    bins: listOf(shape({ fromMonths: num, toMonths: nullable(num), count: num })),
+    unknownCount: num,
+    maturedCount: num,
+  }),
+});
+
+/** isBondPage reports whether a parsed body has the shape of a bonds page. */
+export function isBondPage(value: unknown): value is BondPageView {
+  return bondPage(value);
+}
+
+/** isFacets reports whether a parsed body has the shape of a facets response. */
+export function isFacets(value: unknown): value is FacetsView {
+  return facets(value);
+}

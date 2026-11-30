@@ -110,17 +110,18 @@ A self-test lints planted bad files and asserts each message (U-WEB-16).
 
 ### 3.2 `api`
 
-- **`ScreenerClient`.** Interface with `listBonds(params, signal)` and `getFacets(params, signal)`. Each returns the W4 domain view type of its body (rows, groups and facets), or throws `ApiError` `{ kind: 'throttled' | 'unavailable' | 'network' | 'client' | 'server' | 'timeout', status? }`.
+- **`ScreenerClient`.** Interface with `listBonds(request, signal)` and `getFacets(request, signal)` (W12a). A bonds request is `{ filters, sort, volumePeriod, mode, pageToken? }`, where `mode` is one row per bond (`bonds`), one row per issuer (`groups`, sent as `groupBy=issuer`) or one expanded group (`group` with its `groupKey`, sent as `group`); a facets request is `{ filters, issuerSearch? }`, so a facets call cannot carry a list parameter. Each returns the W4 domain view type of its body (rows, groups and facets), or throws `ApiError` `{ kind: 'throttled' | 'unavailable' | 'network' | 'client' | 'server' | 'timeout', status? }`; `status` is set when the server answered with an error status.
 - **`HttpScreenerClient`.**
   - Calls `GET /v1/screener/bonds?…` and `GET /v1/screener/facets?…`, relative paths, same-origin, with `credentials: 'omit'`. No origin, CORS mode or extra header is configured.
-  - Query strings come from `canonicalQuery`, through `toBondsQuery(filters, sort, volumePeriod, mode, pageToken)` and `toFacetsQuery(filters, issuerSearch)`. Facets never receives list parameters.
-  - Errors: `429` is `throttled`, `503` is `unavailable`, a `TypeError` from `fetch` is `network`, other `4xx` are `client`, other `5xx` are `server`. A call not answered in 10 seconds is aborted as `timeout`. An `AbortError` from a superseded request is rethrown untouched.
-  - Response bodies are JSON-parsed and shape-checked against the required properties of the domain view types; a body that fails is `server`.
+  - Query strings come from `canonicalQuery`, through `toBondsQuery(filters, sort, volumePeriod, mode, pageToken)` and `toFacetsQuery(filters, issuerSearch)` in `api/queries.ts`. Facets never receives list parameters. `issuerSearch` is sent as typed; an empty one is omitted. With every value at its default the path has no `?`.
+  - Errors: `429` is `throttled`, `503` is `unavailable`, a `TypeError` from `fetch` is `network`, other `4xx` are `client`, other `5xx` are `server`. A call not answered in 10 seconds, body included, is aborted as `timeout`. An `AbortError` from a superseded request (the caller's signal aborted) is rethrown untouched, and so is any other unexpected error from `fetch`. `fetch` and the timers are injected (the browser's by default), so tests use fakes. The problem+json body of an error status is not read: the kind comes from the status.
+  - Response bodies are JSON-parsed and shape-checked against the required properties of the domain view types (`api/shape.ts`): every property present, with its JSON type and `null` only where the view type allows it; enum members are checked as strings, and properties the view types do not name are allowed. A body that is not JSON or fails the check is `server`; a `TypeError` while reading it is `network`.
   - The client (W12a) uses no generated type and needs nothing from data-processing-service. W12b checks the view types against the generated types (section 5).
 - **`withRetries(call, random, sleep)`** (G2 review).
-  - `throttled` and `unavailable` are retried up to 3 times. Before retry `n` (1, 2, 3) it waits a full-jitter delay: uniformly random between 0 and 1 s, 2 s, then 4 s.
-  - `network` is retried once, after a full-jitter delay of up to 1 s.
-  - Nothing else is retried.
+  - `throttled` and `unavailable` are retried up to 3 times, from one shared budget. Before retry `n` (1, 2, 3) it waits a full-jitter delay: uniformly random between 0 and 1 s, 2 s, then 4 s (`floor(random() × cap)` milliseconds).
+  - `network` is retried once, after a full-jitter delay of up to 1 s, from its own budget, so a network error between busy answers does not use a busy retry.
+  - When a budget is used up, the last error is thrown.
+  - Nothing else is retried: `client`, `server`, `timeout`, an `AbortError` and any other error are thrown at once.
   - `random` and `sleep` are injected, so tests use a fixed sequence and fake timers.
 
 ### 3.3 `state`

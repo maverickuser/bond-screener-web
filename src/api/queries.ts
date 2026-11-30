@@ -1,0 +1,75 @@
+// Request paths of the two screener endpoints (LLD 3.2, AC-3): relative, same-origin, with canonical
+// query strings, so equal screens share one CloudFront cache entry. Facets never carries list
+// parameters (sort, order, volumePeriod, groupBy, group, pageToken), which the API refuses with 400.
+import { canonicalQuery } from '../domain/canonicalQuery';
+import { filterParams, type ScreenerFilters } from '../domain/filters';
+import type { ScreenerSort } from '../domain/sort';
+import type { VolumePeriod } from '../domain/volumePeriod';
+
+/** BONDS_PATH and FACETS_PATH are the endpoints, relative to the site's origin. */
+export const BONDS_PATH = '/v1/screener/bonds';
+export const FACETS_PATH = '/v1/screener/facets';
+
+/**
+ * BondsMode is the shape of a bonds list: one row per bond, one row per issuer (`groupBy=issuer`),
+ * or the bonds of one expanded issuer group (`group=<groupKey>`).
+ */
+export type BondsMode =
+  | { readonly kind: 'bonds' }
+  | { readonly kind: 'groups' }
+  | { readonly kind: 'group'; readonly groupKey: string };
+
+/** BondsRequest is one bonds call; pageToken is the previous page's nextToken, absent for page 1. */
+export interface BondsRequest {
+  readonly filters: ScreenerFilters;
+  readonly sort: ScreenerSort;
+  readonly volumePeriod: VolumePeriod;
+  readonly mode: BondsMode;
+  readonly pageToken?: string;
+}
+
+/** FacetsRequest is one facets call; issuerSearch narrows the issuers list. */
+export interface FacetsRequest {
+  readonly filters: ScreenerFilters;
+  readonly issuerSearch?: string;
+}
+
+/** toBondsQuery returns the canonical bonds query string (without "?"); defaults are omitted. */
+export function toBondsQuery(
+  filters: ScreenerFilters,
+  sort: ScreenerSort,
+  volumePeriod: VolumePeriod,
+  mode: BondsMode,
+  pageToken?: string,
+): string {
+  return canonicalQuery({
+    ...filterParams(filters),
+    sort: sort.key,
+    order: sort.order,
+    volumePeriod,
+    groupBy: mode.kind === 'groups' ? 'issuer' : undefined,
+    group: mode.kind === 'group' ? mode.groupKey : undefined,
+    pageToken,
+  });
+}
+
+/** toFacetsQuery returns the canonical facets query string: the filters and issuerSearch only. */
+export function toFacetsQuery(filters: ScreenerFilters, issuerSearch?: string): string {
+  return canonicalQuery({ ...filterParams(filters), issuerSearch });
+}
+
+/** withQuery joins a path and a query string, leaving out "?" when the query is empty. */
+function withQuery(path: string, query: string): string {
+  return query === '' ? path : `${path}?${query}`;
+}
+
+/** bondsUrl returns the relative URL of a bonds request. */
+export function bondsUrl(request: BondsRequest): string {
+  const { filters, sort, volumePeriod, mode, pageToken } = request;
+  return withQuery(BONDS_PATH, toBondsQuery(filters, sort, volumePeriod, mode, pageToken));
+}
+
+/** facetsUrl returns the relative URL of a facets request. */
+export function facetsUrl(request: FacetsRequest): string {
+  return withQuery(FACETS_PATH, toFacetsQuery(request.filters, request.issuerSearch));
+}
