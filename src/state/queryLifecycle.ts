@@ -93,7 +93,7 @@ export interface QueryLifecycle {
   /** expand loads one issuer group's bonds with one bonds call; again after an error, it retries. */
   expand(groupKey: string): void;
   collapse(groupKey: string): void;
-  /** dispose cancels the debounce, aborts every call and drops the listeners. */
+  /** dispose cancels the debounce, aborts every call and drops the listeners; later commands do nothing. */
   dispose(): void;
 }
 
@@ -161,6 +161,7 @@ export function createQueryLifecycle(deps: LifecycleDeps, initial: QueryInputs):
   const queries = new Map<string, Query>();
   const dirty = { bonds: false, facets: false };
   let timer: unknown = undefined;
+  let disposed = false;
 
   const update = (next: Partial<LifecycleState>): void => {
     state = { ...state, ...next };
@@ -235,21 +236,28 @@ export function createQueryLifecycle(deps: LifecycleDeps, initial: QueryInputs):
       : { filters, sort, volumePeriod, mode, pageToken };
   };
 
-  /** failQuery fails both calls of a joint query, aborting the other one; rows and counts are cleared. */
+  /**
+   * failQuery fails both calls of a joint query, aborting the other one; rows and counts are cleared.
+   * The other call is left alone when a newer change has superseded it (sent or still debouncing).
+   */
   const failQuery = (query: Query, slot: 'bonds' | 'facets', failure: Failure): void => {
     const error = { status: 'error', retrying: null, data: null, error: failure } as const;
     if (!query.joint) {
-      update(slot === 'bonds' ? { list: error, groups: {} } : { facets: error });
+      update(slot === 'bonds' ? { list: error } : { facets: error });
       return;
     }
     const other = slot === 'bonds' ? 'facets' : 'bonds';
-    const linked = queries.get(other) === query;
+    const linked = queries.get(other) === query && !dirty[other];
     if (linked) {
       abort(other);
     }
+    if (slot === 'facets' && !linked) {
+      update({ facets: error });
+      return;
+    }
     abortList();
     update({
-      list: slot === 'bonds' || linked ? error : state.list,
+      list: error,
       facets: slot === 'facets' || linked ? error : state.facets,
       paging: IDLE_PAGING,
       groups: {},
@@ -384,27 +392,36 @@ export function createQueryLifecycle(deps: LifecycleDeps, initial: QueryInputs):
     );
   };
 
+  /** live wraps a command so it does nothing after dispose(). */
+  const live =
+    <A extends unknown[]>(command: (...args: A) => void) =>
+    (...args: A): void => {
+      if (!disposed) {
+        command(...args);
+      }
+    };
+
   return {
     getState: () => state,
     subscribe: (listener) => {
       listeners.add(listener);
       return () => listeners.delete(listener);
     },
-    start: () => {
+    start: live(() => {
       dirty.bonds = true;
       dirty.facets = true;
       if (timer !== undefined) {
         timers.clearTimeout(timer);
       }
       flush();
-    },
-    setFilters: (filters) => change({ filters }, true, true),
-    setSort: (sort) => change({ sort }, true, false),
-    setVolumePeriod: (volumePeriod) => change({ volumePeriod }, true, false),
-    setGrouped: (grouped) => change({ grouped }, true, false),
-    setIssuerSearch: (issuerSearch) => change({ issuerSearch }, false, true),
-    loadMore,
-    retry: () => {
+    }),
+    setFilters: live((filters: ScreenerFilters) => change({ filters }, true, true)),
+    setSort: live((sort: ScreenerSort) => change({ sort }, true, false)),
+    setVolumePeriod: live((volumePeriod: VolumePeriod) => change({ volumePeriod }, true, false)),
+    setGrouped: live((grouped: boolean) => change({ grouped }, true, false)),
+    setIssuerSearch: live((issuerSearch: string) => change({ issuerSearch }, false, true)),
+    loadMore: live(loadMore),
+    retry: live(() => {
       const bonds = state.list.status === 'error';
       const facets = state.facets.status === 'error';
       const query: Query = { joint: bonds && facets };
@@ -414,17 +431,18 @@ export function createQueryLifecycle(deps: LifecycleDeps, initial: QueryInputs):
       if (facets) {
         sendFacets(query);
       }
-    },
-    expand,
-    collapse: (groupKey) => {
+    }),
+    expand: live(expand),
+    collapse: live((groupKey: string) => {
       abort(`group:${groupKey}`);
       update({
         groups: Object.fromEntries(
           Object.entries(state.groups).filter(([key]) => key !== groupKey),
         ),
       });
-    },
+    }),
     dispose: () => {
+      disposed = true;
       if (timer !== undefined) {
         timers.clearTimeout(timer);
         timer = undefined;

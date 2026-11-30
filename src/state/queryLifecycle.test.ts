@@ -275,6 +275,56 @@ describe('U-WEB-03: debounce, calls per change, abort and discard', () => {
     await settle(QUERY_DEBOUNCE_MS);
     expect(client.kinds()).toEqual(['bonds', 'facets']);
   });
+
+  it('discards a superseded call that fails: the list stays loading, then loads the new rows', async () => {
+    await loaded();
+    lifecycle.setFilters(filters('x'));
+    await settle(QUERY_DEBOUNCE_MS);
+    const oldBonds = client.last('bonds');
+    lifecycle.setFilters(filters('y'));
+    oldBonds.reject(new ApiError('server', 500));
+    await settle();
+    expect(lifecycle.getState().list).toMatchObject({ status: 'loading', error: null });
+    expect(lifecycle.getState().facets.status).toBe('loading');
+    await settle(QUERY_DEBOUNCE_MS);
+    client.last('bonds').resolve(page(['NEW']));
+    client.last('facets').resolve(facets(3));
+    await settle();
+    expect(lifecycle.getState().list.status).toBe('loaded');
+    expect(lifecycle.getState().list.data?.items.map((r) => r.isin)).toEqual(['NEW']);
+  });
+
+  it('a sort change keeps the facets call in flight, and its answer applies', async () => {
+    setup();
+    lifecycle.start();
+    const facetsCall = client.last('facets');
+    lifecycle.setSort({ key: 'coupon' });
+    expect(facetsCall.signal.aborted).toBe(false);
+    facetsCall.resolve(facets(5));
+    await settle();
+    expect(lifecycle.getState().facets).toMatchObject({ status: 'loaded' });
+    expect(lifecycle.getState().facets.data?.totals.matching).toBe(5);
+  });
+
+  it('after dispose every command does nothing: no call and no listener', async () => {
+    await loaded(groupPage(['g1'], 't1'), { ...INITIAL, grouped: true });
+    lifecycle.dispose();
+    const listener = vi.fn();
+    lifecycle.subscribe(listener);
+    lifecycle.start();
+    lifecycle.setFilters(filters('x'));
+    lifecycle.setSort({ key: 'coupon' });
+    lifecycle.setVolumePeriod('3M');
+    lifecycle.setGrouped(false);
+    lifecycle.setIssuerSearch('a');
+    lifecycle.loadMore();
+    lifecycle.retry();
+    lifecycle.expand('g1');
+    lifecycle.collapse('g1');
+    await settle(QUERY_DEBOUNCE_MS * 2);
+    expect(client.calls).toHaveLength(2);
+    expect(listener).not.toHaveBeenCalled();
+  });
 });
 
 describe('U-WEB-04: retry states', () => {
@@ -452,6 +502,108 @@ describe('U-WEB-04: retry states', () => {
     await expect(sleep(1)).rejects.toThrow('superseded');
     expect(vi.getTimerCount()).toBe(0);
   });
+
+  it('a superseded call that answers 429 after a sort change shows no retrying', async () => {
+    await loaded();
+    lifecycle.setSort({ key: 'coupon' });
+    await settle(QUERY_DEBOUNCE_MS);
+    const oldBonds = client.last('bonds');
+    lifecycle.setSort({ key: 'issuer' });
+    oldBonds.reject(new ApiError('throttled', 429));
+    await settle();
+    expect(lifecycle.getState().list.retrying).toBeNull();
+  });
+
+  it('a failed facets call of a filter change leaves a newer sort call alone', async () => {
+    await loaded();
+    lifecycle.setFilters(filters('x'));
+    await settle(QUERY_DEBOUNCE_MS);
+    const q1Facets = client.last('facets');
+    lifecycle.setSort({ key: 'coupon' });
+    await settle(QUERY_DEBOUNCE_MS);
+    const q2Bonds = client.last('bonds');
+    q1Facets.reject(new ApiError('server', 500));
+    await settle();
+    expect(q2Bonds.signal.aborted).toBe(false);
+    expect(lifecycle.getState().facets.status).toBe('error');
+    expect(lifecycle.getState().list.status).toBe('loading');
+    q2Bonds.resolve(page(['S'], 't2'));
+    await settle();
+    expect(lifecycle.getState().list.status).toBe('loaded');
+    expect(lifecycle.getState().list.data?.items.map((r) => r.isin)).toEqual(['S']);
+    expect(lifecycle.getState().facets.status).toBe('error');
+  });
+
+  it('a failed facets call of a filter change leaves a debouncing sort loading', async () => {
+    await loaded();
+    lifecycle.setFilters(filters('x'));
+    await settle(QUERY_DEBOUNCE_MS);
+    const q1Facets = client.last('facets');
+    lifecycle.setSort({ key: 'coupon' });
+    q1Facets.reject(new ApiError('server', 500));
+    await settle();
+    expect(lifecycle.getState().list).toMatchObject({ status: 'loading', error: null });
+    await settle(QUERY_DEBOUNCE_MS);
+    expect(client.last('bonds').request).toMatchObject({ sort: { key: 'coupon' } });
+  });
+
+  it('a failed bonds call of a filter change leaves a debouncing issuer search loading', async () => {
+    await loaded();
+    lifecycle.setFilters(filters('x'));
+    await settle(QUERY_DEBOUNCE_MS);
+    const q1Bonds = client.last('bonds');
+    lifecycle.setIssuerSearch('a');
+    q1Bonds.reject(new ApiError('server', 500));
+    await settle();
+    expect(lifecycle.getState().list.status).toBe('error');
+    expect(lifecycle.getState().facets).toMatchObject({ status: 'loading', error: null });
+    await settle(QUERY_DEBOUNCE_MS);
+    expect(client.last('facets').request).toEqual({ filters: filters('x'), issuerSearch: 'a' });
+  });
+
+  it('a failed facets call of a filter change aborts a page call of its rows', async () => {
+    await loaded();
+    lifecycle.setFilters(filters('x'));
+    await settle(QUERY_DEBOUNCE_MS);
+    client.last('bonds').resolve(page(['B'], 't2'));
+    await settle();
+    lifecycle.loadMore();
+    const pageCall = client.last('bonds');
+    client.last('facets').reject(new ApiError('server', 500));
+    await settle();
+    expect(pageCall.signal.aborted).toBe(true);
+    expect(lifecycle.getState().paging).toEqual({ status: 'idle', retrying: null, error: null });
+    expect(lifecycle.getState().list).toMatchObject({ status: 'error', data: null });
+  });
+
+  it('after a Retry of both, a failed facets call clears the rows', async () => {
+    await loaded();
+    lifecycle.setFilters(filters('x'));
+    await settle(QUERY_DEBOUNCE_MS);
+    client.last('bonds').reject(new ApiError('server', 500));
+    await settle();
+    lifecycle.retry();
+    client.last('bonds').resolve(page(['B']));
+    await settle();
+    expect(lifecycle.getState().list.status).toBe('loaded');
+    client.last('facets').reject(new ApiError('server', 500));
+    await settle();
+    expect(lifecycle.getState().list).toMatchObject({ status: 'error', data: null });
+  });
+
+  it('a failed sort with expanded groups leaves no group', async () => {
+    await loaded(groupPage(['g1']), { ...INITIAL, grouped: true });
+    lifecycle.expand('g1');
+    client.last('bonds').resolve(page(['G']));
+    await settle();
+    expect(Object.keys(lifecycle.getState().groups)).toEqual(['g1']);
+    lifecycle.setSort({ key: 'coupon' });
+    await settle(QUERY_DEBOUNCE_MS);
+    client.last('bonds').reject(new ApiError('server', 500));
+    await settle();
+    expect(lifecycle.getState().list.status).toBe('error');
+    expect(lifecycle.getState().groups).toEqual({});
+  });
 });
 
 describe('U-WEB-05: paging and group expansion', () => {
@@ -545,7 +697,10 @@ describe('U-WEB-05: paging and group expansion', () => {
     expect(client.last('bonds').request).toMatchObject({ mode: { kind: 'group', groupKey: 'g1' } });
     client.last('bonds').reject(new ApiError('unavailable', 503));
     await settle();
-    expect(lifecycle.getState().groups['g1']?.retrying).toBe('busy');
+    expect(lifecycle.getState().groups['g1']).toMatchObject({
+      status: 'loading',
+      retrying: 'busy',
+    });
     await settle(1_000);
     client.last('bonds').resolve(page(['G']));
     await settle();
@@ -575,6 +730,29 @@ describe('U-WEB-05: paging and group expansion', () => {
     lifecycle.setSort({ key: 'coupon' });
     expect(g2.signal.aborted).toBe(true);
     expect(lifecycle.getState().groups).toEqual({});
+  });
+
+  it('loadMore during a pending sort sends nothing, though the old page had a nextToken', async () => {
+    await loaded(page(['A'], 't1'));
+    lifecycle.setSort({ key: 'coupon' });
+    lifecycle.loadMore();
+    expect(client.calls).toHaveLength(2);
+  });
+
+  it('expand on a grouped list that is still loading sends nothing', async () => {
+    setup({ ...INITIAL, grouped: true });
+    lifecycle.start();
+    lifecycle.expand('g1');
+    expect(client.kinds()).toEqual(['bonds', 'facets']);
+  });
+
+  it('expand on an already loaded group sends nothing again', async () => {
+    await loaded(groupPage(['g1']), { ...INITIAL, grouped: true });
+    lifecycle.expand('g1');
+    client.last('bonds').resolve(page(['G']));
+    await settle();
+    lifecycle.expand('g1');
+    expect(client.calls).toHaveLength(3);
   });
 
   it('expanding needs a loaded grouped list', async () => {
