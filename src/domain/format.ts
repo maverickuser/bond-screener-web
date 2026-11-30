@@ -59,7 +59,7 @@ function daysInMonth(year: number, month: number): number {
 }
 
 /** parseIsoDate returns [year, month 1-12, day] of a YYYY-MM-DD text, or null when it is not a real date. */
-function parseIsoDate(date: IsoDate): readonly [number, number, number] | null {
+export function parseIsoDate(date: IsoDate): readonly [number, number, number] | null {
   const match = ISO_DATE.exec(date);
   if (!match) {
     return null;

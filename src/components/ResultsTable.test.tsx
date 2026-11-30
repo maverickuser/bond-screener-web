@@ -127,6 +127,7 @@ function renderTable(props: Partial<ResultsTableProps> = {}) {
     sort: { key: 'rating' },
     volumePeriod: '1M',
     groups: {},
+    paging: { status: 'idle', retrying: null },
     createObserver: fakeFactory,
     ...spies,
     ...props,
@@ -443,6 +444,27 @@ describe('U-WEB-14 ResultsTable infinite scroll (AC-3)', () => {
     expect(props.onLoadMore).toHaveBeenCalledTimes(1);
   });
 
+  it('observes again when new rows arrive with the same token (W9 review S1)', () => {
+    FakeObserver.created = [];
+    const props = renderTable({ page: page([bond('INE000000001')], null, 'next') });
+
+    props.rerender({ page: page([bond('INE000000099')], null, 'next') });
+    expect(FakeObserver.created).toHaveLength(2);
+    expect(FakeObserver.created[0]?.disconnected).toBe(true);
+    FakeObserver.created[1]?.onChange([{ isIntersecting: true }]);
+    expect(props.onLoadMore).toHaveBeenCalledTimes(1);
+  });
+
+  it('observes again when new groups arrive with the same token and items (W9 review S1)', () => {
+    FakeObserver.created = [];
+    const items: readonly BondView[] = [];
+    const props = renderTable({ page: page(items, [group('G1')], 'next') });
+
+    props.rerender({ page: page(items, [group('G2')], 'next') });
+    expect(FakeObserver.created).toHaveLength(2);
+    expect(FakeObserver.created[0]?.disconnected).toBe(true);
+  });
+
   it("uses the browser's IntersectionObserver by default", () => {
     FakeObserver.created = [];
     vi.stubGlobal('IntersectionObserver', FakeObserver);
@@ -460,9 +482,51 @@ describe('U-WEB-14 ResultsTable infinite scroll (AC-3)', () => {
         onExpandGroup={vi.fn()}
         onCollapseGroup={vi.fn()}
         onLoadMore={vi.fn()}
+        paging={{ status: 'idle', retrying: null }}
       />,
     );
 
     expect(FakeObserver.created).toHaveLength(1);
+  });
+});
+
+describe('U-WEB-05 ResultsTable paging states (AC-16)', () => {
+  it('shows "Could not load more" with a Retry that asks for the page again, below the rows', () => {
+    const props = renderTable({
+      page: page([bond('INE000000001')], null, 'next'),
+      paging: { status: 'error', retrying: null },
+    });
+    const line = screen.getByRole('alert');
+
+    expect(line.textContent).toBe('Could not load more. Retry');
+    expect(screen.getByRole('table').compareDocumentPosition(line)).toBe(
+      Node.DOCUMENT_POSITION_FOLLOWING,
+    );
+    expect(screen.getByText('Issuer INE000000001')).toBeTruthy();
+    fireEvent.click(within(line).getByRole('button', { name: 'Retry' }));
+    expect(props.onLoadMore).toHaveBeenCalledTimes(1);
+  });
+
+  it('shows "Busy, retrying" only while a page call is retried after a busy answer', () => {
+    const props = renderTable({
+      page: page([bond('INE000000001')], null, 'next'),
+      paging: { status: 'loading', retrying: 'busy' },
+    });
+
+    expect(screen.getByRole('status').textContent).toBe('Busy, retrying');
+    expect(screen.queryByRole('alert')).toBeNull();
+    props.rerender({ paging: { status: 'loading', retrying: 'network' } });
+    expect(screen.queryByRole('status')).toBeNull();
+    props.rerender({ paging: { status: 'loading', retrying: null } });
+    expect(screen.queryByRole('status')).toBeNull();
+    props.rerender({ paging: { status: 'idle', retrying: null } });
+    expect(screen.queryByRole('status')).toBeNull();
+    expect(screen.queryByRole('alert')).toBeNull();
+  });
+
+  it('shows the paging error under cards too', () => {
+    renderTable({ layout: 'cards', paging: { status: 'error', retrying: null } });
+
+    expect(screen.getByRole('alert').textContent).toBe('Could not load more. Retry');
   });
 });
