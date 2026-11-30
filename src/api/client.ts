@@ -1,6 +1,7 @@
 // The screener API client (LLD 3.2, AC-3): the only file that calls fetch. Calls are relative,
 // same-origin GETs with credentials omitted, answered within 10 seconds, and every failure is an
-// ApiError, except an AbortError from a superseded request, which is rethrown untouched.
+// ApiError, except an AbortError from a superseded request and any other unexpected error from
+// fetch, which are rethrown untouched.
 import type { BondPageView, FacetsView } from '../domain/viewTypes';
 import { ApiError, errorForStatus, type ApiErrorKind } from './errors';
 import { bondsUrl, facetsUrl, type BondsRequest, type FacetsRequest } from './queries';

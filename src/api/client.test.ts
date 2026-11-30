@@ -327,6 +327,40 @@ describe('HttpScreenerClient errors', () => {
     expect(await failure(pending)).toMatchObject({ kind: 'timeout' });
   });
 
+  it('rethrows the AbortError of a request superseded while its body arrives untouched', async () => {
+    const controller = new AbortController();
+    let response: Response | undefined;
+    const { fetch } = fakeFetch((call) => {
+      const body = new ReadableStream({
+        start(stream) {
+          const callSignal = call.init.signal as AbortSignal;
+          callSignal.addEventListener('abort', () => stream.error(callSignal.reason));
+        },
+      });
+      response = new Response(body, { status: 200 });
+      vi.spyOn(response, 'json');
+      return Promise.resolve(response);
+    });
+    const pending = new HttpScreenerClient({ fetch, timers: fakeTimers() }).listBonds(
+      bondsRequest,
+      controller.signal,
+    );
+    await vi.waitFor(() => expect(response?.json).toHaveBeenCalled());
+    controller.abort();
+    const error = await failure(pending);
+    expect(error).not.toBeInstanceOf(ApiError);
+    expect(error).toBe(controller.signal.reason);
+  });
+
+  it('maps a body whose number is not finite after JSON.parse to server', async () => {
+    const text = JSON.stringify(bondPage()).replace('"tradedVolume":120', '"tradedVolume":1e999');
+    expect(text).toContain('1e999');
+    const { client } = clientAnswering(() => new Response(text, { status: 200 }));
+    const error = await failure(client.listBonds(bondsRequest, signal()));
+    expect(error).toBeInstanceOf(ApiError);
+    expect(error).toMatchObject({ kind: 'server' });
+  });
+
   it('rethrows the AbortError of a superseded request untouched', async () => {
     const timers = fakeTimers();
     const { fetch } = fakeFetch();
@@ -442,6 +476,13 @@ describe('response shape checks', () => {
     expect(isBondPage({ ...bondPage(), items: [{ ...row, ratings: [null] }] })).toBe(false);
     expect(isBondPage({ ...bondPage(), items: [{ ...row, lastTrade: null }] })).toBe(false);
     expect(isBondPage({ ...bondPage(), groups: [{ groupKey: 'n' }] })).toBe(false);
+    const [group] = groupPage().groups ?? [];
+    expect(
+      isBondPage({
+        ...groupPage(),
+        groups: [{ ...group, bestRating: { grade: 'AA', notch: null } }],
+      }),
+    ).toBe(false);
     expect(isBondPage({ ...bondPage(), items: null })).toBe(false);
     const facets = facetsBody();
     expect(isFacets({ ...facets, totals: { ...facets.totals, matching: null } })).toBe(false);
