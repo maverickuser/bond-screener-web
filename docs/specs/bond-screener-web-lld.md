@@ -97,6 +97,9 @@ A self-test lints planted bad files and asserts each message (U-WEB-16).
   - the issuer-type text describes Government/PSU and Non-PSU;
   - the traded-volume text says the period ends at the latest trade date in the data;
   - nothing mentions yield or XIRR (AC-17).
+  - "principal", wherever it names the amount the issuer owes, also becomes "face value" (in the coupon, time to maturity, interest frequency and structure texts too); the payment-default text keeps "principal payment";
+  - the design's yield and XIRR topics are dropped, and so is its industry topic, because industry is only a disabled "needs data" rail entry (section 1);
+  - `TOPIC_IDS` lists the topics in this order, and `EXPLANATIONS` holds each as `{ id, title, text, example }`; examples quote fixed numbers and are never computed (W6).
 - **`columns`.** Column definitions and sets (AC-12). Bond is always shown.
   - Essentials: Bond, Rating, Coupon · pays, Matures, Price · face value, Traded volume.
   - Income: Essentials plus "Income per ₹1 lakh face value / yr".
@@ -194,7 +197,7 @@ paging --failure after retries--> loaded with an inline "Could not load more" an
 - **Keyboard and semantics (AC-17, AC-20).**
   - Chips are toggle buttons with `aria-pressed`.
   - Sliders are native range inputs with paired number inputs.
-  - Info buttons open a non-modal popover with the topic's title, text and example. Esc, an outside click or the button closes it and returns focus to the button.
+  - Info buttons open a non-modal popover with the topic's title, text and example. Esc, an outside click or the button closes it and returns focus to the button. Opening moves focus into the popover. An outside click that itself focused another control leaves focus there (W6). The button carries `aria-expanded` and is named "About <title>"; the popover is a `dialog` with `aria-modal="false"`, labelled by its title. Topics are the `TopicId`s of `domain/explanations.ts`, and `InfoButton` in `components` renders one (W6).
   - The columns menu and drawer trap focus while open.
   - Rows and group rows are focusable with `aria-expanded`.
 
