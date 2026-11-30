@@ -45,8 +45,9 @@ The task DAG for both repositories is in the lead plan and its `tasks.json` in d
 | W6 | bond-screener-web | SW2 | code | Info buttons, popovers and the explanations content | 230 | W5 | U-WEB-15 | - | `feat/bond-screener-webapp-info-popovers` | [#9](https://github.com/maverickuser/bond-screener-web/pull/9) | merged (8e9469e) |
 | W7a | bond-screener-web | SW2 | code | Filter rail building blocks: chip groups with facet counts, coupon and maturity ranges with histograms and the unknown-count hint, histogram bars, toggleValue, chip labels, API limits in domain | 345 | W6 | U-WEB-18 | - | `feat/bond-screener-webapp-filter-rail` | [#11](https://github.com/maverickuser/bond-screener-web/pull/11) | merged (9feba18) |
 | W7b | bond-screener-web | SW2 | code | Filter rail assembly: the rail's sections, issuer search and multi-select (at most 20), the search box, flags and needs-data entries | 380 | W7a | U-WEB-18 | - | `feat/bond-screener-webapp-filter-rail-assembly` | [#12](https://github.com/maverickuser/bond-screener-web/pull/12) | merged (625decb) |
-| W8 | bond-screener-web | SW2 | code | Results header, presets bar, active tags, toolbar (sort, group, compact, hide filters) and the columns menu | 330 | W7b | U-WEB-09 | - | `feat/bond-screener-webapp-header-toolbar` | [#14](https://github.com/maverickuser/bond-screener-web/pull/14) | pr_open |
-| W9 | bond-screener-web | SW2 | code | Table, sortable headers, group rows, mobile cards and row detail | 380 | W8 | U-WEB-14 | - | `feat/bond-screener-webapp-table-detail` | - | planned |
+| W8 | bond-screener-web | SW2 | code | Results header, presets bar, active tags, toolbar (sort, group, compact, hide filters) and the columns menu | 330 | W7b | U-WEB-09 | - | `feat/bond-screener-webapp-header-toolbar` | [#14](https://github.com/maverickuser/bond-screener-web/pull/14) | merged (c268f37) |
+| W9a | bond-screener-web | SW2 | code | Cell text and row detail (split from W9) | 230 | W8 | U-WEB-14 | - | `feat/bond-screener-webapp-cells-detail` | [#15](https://github.com/maverickuser/bond-screener-web/pull/15) | pr_open |
+| W9 | bond-screener-web | SW2 | code | Table, sortable headers, group rows and mobile cards (row detail in W9a) | 380 | W9a | U-WEB-14 | - | `feat/bond-screener-webapp-table-detail` | - | planned |
 | W10a | bond-screener-web | SW2 | code | States: stale banner, empty state with suggestions, error and retry states | 230 | W9 | U-WEB-10, U-WEB-11 | - | `feat/bond-screener-webapp-states` | - | planned |
 | W10b | bond-screener-web | SW2 | code | Layout and themes: filter drawer, responsive layout, footer, light/dark palettes, reduced motion, self-hosted Inter | 250 | W10a | U-WEB-20 | - | `feat/bond-screener-webapp-layout-themes` | - | planned |
 | W11 | bond-screener-web | SW3 | code | State: URL codec (replaceState/pushState), preferences storage, injected random source | 170 | W4 | U-WEB-01, U-WEB-06 | reliability | `feat/bond-screener-webapp-url-preferences` | [#8](https://github.com/maverickuser/bond-screener-web/pull/8) | merged (b341b4b) |
@@ -65,7 +66,7 @@ Stacks:
 | Stack | Order (bottom to top) | Starts from `main` after |
 |---|---|---|
 | SW1 | W1, W2, W3, W4, W5 | – |
-| SW2 | W6, W7a, W7b, W8, W9, W10a, W10b | W5 merged |
+| SW2 | W6, W7a, W7b, W8, W9a, W9, W10a, W10b | W5 merged |
 | SW3 | W11, W12a, W13 | W4 merged |
 | SW4 | W14, W15 | W2 merged; W15 also waits for data-processing-service D4 |
 | SW5 | W16, W17, W18 | W10b and W13 merged |
@@ -155,3 +156,10 @@ Stacks:
   - `ColumnsMenu`: the three column sets and per-column checkboxes in a modal popup that traps focus.
   - Tests: U-WEB-09. Folded in from the W7a round-2 review: U-WEB-18 catalogue text on typed range ends (R6), `onChange` asserted after Enter before blur (R7), a typed value equal to the other end applies at once (R8).
 - 2026-11-30: W8 opened as PR #14. Review round 1: the focus-trap Tab and the handled Esc are asserted default-prevented (R1, R5); an outside click leaves focus where it was, recorded in LLD 4.2 and U-WEB-09, and the document listener is removed (R2, R5); the match summary's `aria-live` region is always rendered, empty before facets load (R6). The sort select showing the default direction (R3) is carried to W9.
+- 2026-11-30: W9 split into W9a (cell text and row detail) and W9 (table, group rows, cards, sentinel), to stay near the ~400-line budget; W9 is stacked on W9a.
+- 2026-11-30: W9a committed on `feat/bond-screener-webapp-cells-detail`, on `main` c268f37 (W8 merged). It adds:
+  - `BondDetail`: every AC-13 field, every agency's rating, "Default on record" naming each agency rated D, and "Not on record" for NSE symbol, BSE security name and outstanding principal;
+  - `domain/cells.ts`: cell, group and default-note text.
+  - Tests: U-WEB-14 (detail and cell text). Folded in from the W8 round-2 review: the `ColumnsMenu` doc comment says an outside click does not move focus (R7); the outside-click test's document spies are always restored (R8).
+- 2026-11-30: W8 review round 2 found nothing blocking; its notes R7 and R8 were folded into W9a. W8 merged as c268f37 (#14).
+- 2026-11-30: W9a opened as PR #15. Review round 1: W8 recorded as merged (R1); default notes keyed by position, so two unnamed agencies rated D give two notes without a duplicate key (R2); a group with no issuer name reads "Not on record", as a bond row does, recorded in LLD 3.1 (R3); the cell-text header comments cite LLD 3.1 (R4).

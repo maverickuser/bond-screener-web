@@ -112,6 +112,7 @@ A self-test lints planted bad files and asserts each message (U-WEB-16).
   - Income: Essentials plus "Income per ₹1 lakh face value / yr".
   - Risk: Essentials plus Security, Rated on · outlook, Issuer type.
   - Each column has a table header and a card label (AC-12, AC-19). `shownColumns(selected)` keeps known columns once, in table order, always with Bond; `toggleColumn(selected, id)` never hides Bond; `isColumnId` checks stored ids (W5).
+- **`cells`** (W9a). The text of table cells, card fields and row detail, from the API's values through `format` and `labels`; nothing is computed. `bondCellText(column, bond, asOfDate)`: Bond is the issuer name ("Not on record" when null, for a group row too); Rating "AA+ · CRISIL" (the lead rating's notch, else its grade; the agency's name as sent, else its group) or "Unrated"; Coupon · pays "8.94% · Pays monthly"; Matures "8 Jun 2029 · 2.5 yrs left"; Price · face value "₹1,14,200.5 · ₹1,00,000"; a pair with both parts missing reads "Not on record" once. `groupCellText(column, group)`: best to worst rating ("AAA to A-"), coupon range ("8% to 9.5%"), maturity range ("15 Jan 2027 to 31 Mar 2030"), summed volume and issuer type, one value when both ends are equal; other columns are empty. `groupCounts(group)` gives "12 bonds" and, above 0, "2 with a default on record". `defaultNotes(bond)` gives "ICRA rates this bond D" for each entry of `ratings` with notch `D` when `defaultOnRecord` is true.
 
 ### 3.2 `api`
 
@@ -238,6 +239,8 @@ paging --failure after retries--> loaded with an inline "Could not load more" an
     - income per ₹1 lakh face value ("Not on record" for part-repayment bonds);
     - when `defaultOnRecord` is true, "Default on record" with each agency whose current rating in `ratings` has notch `D`, for example "ICRA rates this bond D", even when the lead rating shown is not D;
     - "Not on record" for NSE symbol, BSE security name and outstanding principal.
+
+  The detail is built in W9a as `BondDetail` (`components/BondDetail.tsx`), presentational, with props `bond` and `id` (the element the row's `aria-controls` names): a description list of the AC-13 fields (ISIN, BSE scrip code, the lead rating, its agency, rating date and outlook, security, repayment priority, issuer type, last-day volume, last price date, price of one bond, face value, income per ₹1 lakh face value / yr, and "Not on record" for NSE symbol, BSE security name and outstanding principal), "Default on record" with `defaultNotes`, then a table captioned "Every agency's current rating" (agency, rating, rated on, outlook), or "No agency rating on record" when `ratings` is empty. The table, group rows and cards that show it are W9.
 - **Infinite scroll.** An `IntersectionObserver` sentinel 400 px below the last row requests the next page (AC-3).
 - **Stale banner.** When stale: "The latest trade in this data is dated D MMM YYYY (N days ago). Prices are shown as recorded." (AC-14).
 - **Empty state.** "No bonds match all of these", suggestions from `emptyStateSuggestions` as "Remove ‘X’ → N bonds", and "Clear all filters" (AC-15).
