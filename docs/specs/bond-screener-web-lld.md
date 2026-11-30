@@ -174,6 +174,12 @@ paging --failure after retries--> loaded with an inline "Could not load more" an
 ### 4.2 Screens
 
 - **Header.** Match count (`totals.matching`), "% rated A or better", issuer count, active tags with remove buttons, and "Clear all" (AC-9). Presets "Pays monthly" and "Matures within 1 year" (AC-6).
+
+  Built in W8 as `ResultsHeader` (`components/ResultsHeader.tsx`), presentational, with props `filters`, `facets` (null before the first facets response) and `onChange(filters)`, which receives the whole new filter set:
+  - the search box (`SearchBox`) with the facets' issuers;
+  - the presets as `aria-pressed` buttons in a group labelled "Presets", pressed while `activePresetOf(filters)` is theirs; a click sends `applyPreset`, so a click on the active preset clears it;
+  - once facets have loaded, a summary: "12,345 bonds match", "70% rated A or better" (left out when nothing matches, from `formatRatedAOrBetter`) and "412 issuers", singular for one; before that, no summary. The summary sits in an `aria-live="polite"` paragraph that is always rendered, empty before facets load, so the first summary is announced (W8 review);
+  - while any filter is set, a list labelled "Active filters" with one item per `activeTags` tag and a button named "Remove <label>" (`removeTag`), then "Clear all" (`clearAll`).
 - **Filter rail.** Sections as in the design (AC-4, AC-5):
   - Credit rating: grade chips (the lead rating's grade) and agency chips ("rated by": a bond matches when any selected agency rates it). A note under the agency chips says "A bond rated by several agencies is counted under each", because those counts can add up to more than the match count.
   - Coupon: dual slider 0–16 in 0.25 steps, with the 32-bin histogram and the unknown-count hint.
@@ -215,6 +221,11 @@ paging --failure after retries--> loaded with an inline "Could not load more" an
   - Sort select: Rating best first, Coupon high to low, Maturity soonest, Price in ₹ low to high, Issuer A to Z, Traded volume high to low.
   - Group by issuer, Compact rows, Hide filters.
   - Columns menu with the three presets and per-column checkboxes.
+
+  Built in W8 as `Toolbar` (`components/Toolbar.tsx`) and `ColumnsMenu` (`components/ColumnsMenu.tsx`), presentational. `Toolbar` takes `sort`, `grouped`, `compact`, `filtersHidden` and `columns`, each with its change callback (`onSortChange`, `onGroupedChange`, `onCompactChange`, `onFiltersHiddenChange`, `onColumnsChange`):
+  - the sort select, labelled "Sort by", shows the current sort's key; its option labels are `SORT_LABELS` in `domain/sort.ts`, each naming its key's default order, and choosing one sends `{ key }` with that default order. A reversed order, set from a column header, is shown by the table header (W9), not by the select;
+  - "Group by issuer", "Compact rows" and "Hide filters" are `aria-pressed` buttons with fixed labels; a click reports the opposite state;
+  - the columns menu is a "Columns" button (`aria-haspopup="dialog"`, `aria-expanded`) that opens a modal popup (`role="dialog"`, `aria-modal="true"`, labelled "Columns"): the three sets as `aria-pressed` buttons, pressed while `shownColumns(columns)` is exactly the set's, a checkbox per column with Bond checked and disabled (`toggleColumn`), and "Done". Opening focuses its first control; Tab and Shift+Tab wrap inside the popup. Esc (ignored when `defaultPrevented`, as for info buttons; a handled Esc is marked with `preventDefault()`), "Done" or the button closes it and returns focus to the button; a click outside closes it without moving focus, so a control it focused keeps focus, and the document click listener is removed once it closes (W8 review).
 - **Table.**
   - Sortable headers toggle direction. The Traded volume header holds the period select.
   - The Rating cell shows the lead rating (chosen by agency preference) and its agency. The Bond cell shows a "Default on record" tag when `defaultOnRecord` is true, whatever the lead rating; group rows show "N with a default on record" from `defaultOnRecordCount` when it is above 0.

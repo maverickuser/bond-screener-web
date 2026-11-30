@@ -53,3 +53,16 @@ export function toggleOrder(sort: ScreenerSort, key: SortKey): ScreenerSort {
   }
   return { key, order: effectiveOrder(sort) === 'asc' ? 'desc' : 'asc' };
 }
+
+/**
+ * SORT_LABELS name the toolbar's sort options (LLD 4.2, AC-10); each describes its key's default
+ * order, which the toolbar applies.
+ */
+export const SORT_LABELS: Readonly<Record<SortKey, string>> = {
+  rating: 'Rating best first',
+  coupon: 'Coupon high to low',
+  maturity: 'Maturity soonest',
+  price: 'Price in ₹ low to high',
+  issuer: 'Issuer A to Z',
+  volume: 'Traded volume high to low',
+};
