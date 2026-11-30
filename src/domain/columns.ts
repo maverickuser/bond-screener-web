@@ -1,4 +1,5 @@
 // Column definitions and column sets (LLD 3.1, AC-12). Bond is always shown.
+import type { SortKey } from './sort';
 
 /** COLUMN_IDS are every column, in the order the table shows them. */
 export const COLUMN_IDS = [
@@ -87,4 +88,23 @@ export function toggleColumn(selected: readonly string[], id: ColumnId): readonl
   return shown.includes(id)
     ? shown.filter((column) => column !== id)
     : shownColumns([...shown, id]);
+}
+
+/**
+ * COLUMN_SORT_KEYS map each sortable column to the API sort key its header toggles (LLD 4.2, AC-10).
+ * The Bond cell leads with the issuer name, so Bond sorts by issuer; the optional columns have no
+ * API sort key and their headers do not sort.
+ */
+const COLUMN_SORT_KEYS: Readonly<Partial<Record<ColumnId, SortKey>>> = {
+  bond: 'issuer',
+  rating: 'rating',
+  coupon: 'coupon',
+  maturity: 'maturity',
+  price: 'price',
+  volume: 'volume',
+};
+
+/** columnSortKey returns the sort key a column's header toggles, or null when it does not sort. */
+export function columnSortKey(id: ColumnId): SortKey | null {
+  return COLUMN_SORT_KEYS[id] ?? null;
 }

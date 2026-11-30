@@ -5,7 +5,9 @@ import {
   SORT_KEYS,
   defaultOrder,
   effectiveOrder,
+  isReversed,
   isSortKey,
+  REVERSED_SORT_LABELS,
   toggleOrder,
   type ScreenerSort,
   type SortKey,
@@ -87,5 +89,22 @@ describe('volume period', () => {
     ['12M', '12 months'],
   ])('labels %s as %s', (period, label) => {
     expect(volumePeriodLabel(period)).toBe(label);
+  });
+});
+
+describe('reversed sort labels (LLD 4.2, W8 review R3)', () => {
+  it('names the reversed order of every key and reports when a sort is reversed', () => {
+    expect(SORT_KEYS.map((key) => REVERSED_SORT_LABELS[key])).toEqual([
+      'Rating worst first',
+      'Coupon low to high',
+      'Maturity latest',
+      'Price in ₹ high to low',
+      'Issuer Z to A',
+      'Traded volume low to high',
+    ]);
+    expect(isReversed({ key: 'coupon', order: 'asc' })).toBe(true);
+    expect(isReversed({ key: 'coupon', order: 'desc' })).toBe(false);
+    expect(isReversed({ key: 'rating' })).toBe(false);
+    expect(isReversed({ key: 'rating', order: 'desc' })).toBe(true);
   });
 });

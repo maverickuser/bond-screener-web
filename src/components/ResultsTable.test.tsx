@@ -1,0 +1,455 @@
+// U-WEB-14 (list): sortable headers with aria-sort and the period select, bond rows that open their
+// detail by click, Enter or Space, issuer group rows that expand, cards with labelled fields, and the
+// infinite-scroll sentinel (LLD 4.2, AC-3, AC-10 to AC-13, AC-19).
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { COLUMN_SET_COLUMNS } from '../domain/columns';
+import type { ScreenerSort } from '../domain/sort';
+import type { BondPageView, BondView, IssuerGroupView, RatingView } from '../domain/viewTypes';
+import type { VolumePeriod } from '../domain/volumePeriod';
+import {
+  ResultsTable,
+  SENTINEL_MARGIN,
+  type ObserverFactory,
+  type ResultsTableProps,
+} from './ResultsTable';
+
+afterEach(() => {
+  cleanup();
+  vi.unstubAllGlobals();
+  vi.restoreAllMocks();
+});
+
+const CRISIL_AAA: RatingView = {
+  grade: 'AAA',
+  notch: 'AAA',
+  text: null,
+  agency: 'CRISIL',
+  agencyName: 'CRISIL',
+  ratingDate: '2026-06-08',
+  outlook: 'Stable',
+};
+
+/** bond returns a bond row with the given ISIN and overrides. */
+function bond(isin: string, overrides: Partial<BondView> = {}): BondView {
+  return {
+    isin,
+    issuerName: `Issuer ${isin}`,
+    bseScripCode: null,
+    rating: CRISIL_AAA,
+    ratings: [CRISIL_AAA],
+    couponRate: { value: 9, unit: 'PERCENT' },
+    incomePerLakhFaceValuePerYear: 9000,
+    interestFrequency: 'YEARLY',
+    structure: 'REGULAR',
+    redemptionDate: '2027-11-30',
+    matured: false,
+    lastTrade: { tradeDate: '2026-11-27', closePrice: 1000, faceValue: 1000, tradedVolume: 3 },
+    tradedVolume: 40,
+    backing: 'SECURED',
+    repaymentPriority: 'SENIOR',
+    issuerType: 'NON_PSU',
+    defaultOnRecord: false,
+    ...overrides,
+  };
+}
+
+/** group returns an issuer group row with the given key and overrides. */
+function group(groupKey: string, overrides: Partial<IssuerGroupView> = {}): IssuerGroupView {
+  return {
+    groupKey,
+    issuerName: `Group ${groupKey}`,
+    bondCount: 3,
+    bestRating: { grade: 'AAA', notch: 'AAA' },
+    worstRating: { grade: 'A', notch: 'A-' },
+    couponRange: { min: { value: 8, unit: 'PERCENT' }, max: { value: 9.5, unit: 'PERCENT' } },
+    maturityRange: { earliest: '2027-01-15', latest: '2030-03-31' },
+    tradedVolume: 500,
+    issuerType: 'NON_PSU',
+    defaultOnRecordCount: 0,
+    bond: null,
+    ...overrides,
+  };
+}
+
+/** page returns a list page of bonds, or of groups when `groups` is given. */
+function page(
+  items: readonly BondView[],
+  groups: readonly IssuerGroupView[] | null = null,
+  nextToken: string | null = null,
+): BondPageView {
+  return {
+    latestTradeDate: '2026-11-27',
+    asOfDate: '2026-11-30',
+    volumePeriod: '1M',
+    items,
+    groups,
+    nextToken,
+  };
+}
+
+/** FakeObserver records what the sentinel asked for and lets a test report intersections. */
+class FakeObserver {
+  static created: FakeObserver[] = [];
+  readonly targets: Element[] = [];
+  disconnected = false;
+  constructor(
+    readonly onChange: Parameters<ObserverFactory>[0],
+    readonly options: Parameters<ObserverFactory>[1],
+  ) {
+    FakeObserver.created.push(this);
+  }
+  observe(target: Element): void {
+    this.targets.push(target);
+  }
+  disconnect(): void {
+    this.disconnected = true;
+  }
+}
+
+/** fakeFactory creates FakeObservers. */
+const fakeFactory: ObserverFactory = (onChange, options) => new FakeObserver(onChange, options);
+
+/** renderTable renders the table with spies for every callback and returns the spies and rerender. */
+function renderTable(props: Partial<ResultsTableProps> = {}) {
+  const spies = {
+    onSortChange: vi.fn<(sort: ScreenerSort) => void>(),
+    onVolumePeriodChange: vi.fn<(period: VolumePeriod) => void>(),
+    onExpandGroup: vi.fn<(key: string) => void>(),
+    onCollapseGroup: vi.fn<(key: string) => void>(),
+    onLoadMore: vi.fn<() => void>(),
+  };
+  const all: ResultsTableProps = {
+    page: page([bond('INE000000001'), bond('INE000000002')]),
+    columns: COLUMN_SET_COLUMNS.essentials,
+    layout: 'table',
+    compact: false,
+    sort: { key: 'rating' },
+    volumePeriod: '1M',
+    groups: {},
+    createObserver: fakeFactory,
+    ...spies,
+    ...props,
+  };
+  const view = render(<ResultsTable {...all} />);
+  return {
+    ...spies,
+    rerender: (next: Partial<ResultsTableProps>) => {
+      view.rerender(<ResultsTable {...all} {...next} />);
+    },
+  };
+}
+
+/** header returns the column header whose text starts with `name`. */
+function header(name: string): HTMLElement {
+  const found = screen
+    .getAllByRole('columnheader')
+    .find((cell) => cell.textContent?.startsWith(name) === true);
+  if (found === undefined) {
+    throw new Error(`no header ${name}`);
+  }
+  return found;
+}
+
+/** rowOf returns the focusable row whose text contains `text`. */
+function rowOf(text: string): HTMLElement {
+  const found = screen
+    .getAllByRole('row')
+    .find((row) => row.tabIndex === 0 && row.textContent?.includes(text) === true);
+  if (found === undefined) {
+    throw new Error(`no row ${text}`);
+  }
+  return found;
+}
+
+describe('U-WEB-14 ResultsTable headers', () => {
+  it('toggles the direction of the sorted column and sends a new column with its default (AC-10)', () => {
+    const props = renderTable({ sort: { key: 'coupon' } });
+
+    fireEvent.click(within(header('Coupon')).getByRole('button', { name: 'Coupon · pays' }));
+    fireEvent.click(within(header('Bond')).getByRole('button', { name: 'Bond' }));
+    fireEvent.click(within(header('Matures')).getByRole('button'));
+
+    expect(props.onSortChange.mock.calls).toEqual([
+      [{ key: 'coupon', order: 'asc' }],
+      [{ key: 'issuer' }],
+      [{ key: 'maturity' }],
+    ]);
+  });
+
+  it('marks only the sorted header with aria-sort, in its true direction', () => {
+    const props = renderTable({ sort: { key: 'coupon' } });
+
+    expect(header('Coupon').getAttribute('aria-sort')).toBe('descending');
+    expect(header('Rating').hasAttribute('aria-sort')).toBe(false);
+    props.rerender({ sort: { key: 'coupon', order: 'asc' } });
+    expect(header('Coupon').getAttribute('aria-sort')).toBe('ascending');
+    props.rerender({ sort: { key: 'issuer' } });
+    expect(header('Bond').getAttribute('aria-sort')).toBe('ascending');
+    expect(header('Coupon').hasAttribute('aria-sort')).toBe(false);
+  });
+
+  it('gives the optional columns plain headers that do not sort', () => {
+    renderTable({ columns: COLUMN_SET_COLUMNS.risk });
+
+    for (const name of ['Security', 'Rated on · outlook', 'Issuer type']) {
+      expect(within(header(name)).queryByRole('button')).toBeNull();
+    }
+  });
+
+  it('holds the period select in the Traded volume header (AC-12)', () => {
+    const props = renderTable({ volumePeriod: '3M' });
+    const select = within(header('Traded volume')).getByRole('combobox', {
+      name: 'Traded volume period',
+    }) as HTMLSelectElement;
+
+    expect(select.value).toBe('3M');
+    expect(
+      Array.from(select.options)
+        .map((option) => option.text)
+        .slice(0, 4),
+    ).toEqual(['1 day', '1 week', '1 month', '2 months']);
+    fireEvent.change(select, { target: { value: '12M' } });
+    fireEvent.change(select, { target: { value: '13M' } });
+
+    expect(props.onVolumePeriodChange.mock.calls).toEqual([['12M']]);
+  });
+});
+
+describe('U-WEB-14 ResultsTable bond rows', () => {
+  it('shows each column of a row and the "Default on record" tag in the Bond cell', () => {
+    renderTable({ page: page([bond('INE000000009', { defaultOnRecord: true })]) });
+    const row = rowOf('INE000000009');
+
+    expect(
+      within(row)
+        .getAllByRole('cell')
+        .map((cell) => cell.textContent),
+    ).toEqual([
+      'Issuer INE000000009 INE000000009Default on record',
+      'AAA · CRISIL',
+      '9% · Pays yearly',
+      '30 Nov 2027 · 1.0 yrs left',
+      '₹1,000 · ₹1,000',
+      '40',
+    ]);
+    expect(within(rowOf('INE000000009')).getByText('Default on record')).toBeTruthy();
+  });
+
+  it('opens and closes the detail by click, Enter and Space, with aria-expanded (AC-13, AC-19)', () => {
+    renderTable();
+    const row = rowOf('INE000000001');
+
+    expect(row.tabIndex).toBe(0);
+    expect(row.getAttribute('aria-expanded')).toBe('false');
+    fireEvent.click(row);
+    expect(row.getAttribute('aria-expanded')).toBe('true');
+    const detailId = row.getAttribute('aria-controls') ?? '';
+    expect(document.getElementById(detailId)?.textContent).toContain('ISIN');
+    expect(fireEvent.keyDown(row, { key: 'Enter' })).toBe(false);
+    expect(row.getAttribute('aria-expanded')).toBe('false');
+    expect(document.getElementById(detailId)).toBeNull();
+    expect(fireEvent.keyDown(row, { key: ' ' })).toBe(false);
+    expect(row.getAttribute('aria-expanded')).toBe('true');
+    expect(rowOf('INE000000002').getAttribute('aria-expanded')).toBe('false');
+  });
+
+  it('ignores other keys, and keys aimed at an element inside the row', () => {
+    renderTable();
+    const row = rowOf('INE000000001');
+
+    expect(fireEvent.keyDown(row, { key: 'a' })).toBe(true);
+    fireEvent.keyDown(within(row).getAllByRole('cell')[1] as HTMLElement, { key: 'Enter' });
+
+    expect(row.getAttribute('aria-expanded')).toBe('false');
+  });
+
+  it('marks compact rows with a class', () => {
+    const { rerender } = renderTable({ compact: true });
+
+    expect(document.querySelector('.results')?.className).toBe('results compact');
+    rerender({ compact: false });
+    expect(document.querySelector('.results')?.className).toBe('results');
+  });
+});
+
+describe('U-WEB-14 ResultsTable group rows (AC-11)', () => {
+  it('shows count, best to worst rating, ranges, volume and the default count', () => {
+    renderTable({
+      page: page([], [group('a', { defaultOnRecordCount: 2 }), group('b')]),
+    });
+
+    expect(
+      within(rowOf('Group a'))
+        .getAllByRole('cell')
+        .map((cell) => cell.textContent),
+    ).toEqual([
+      'Group a 3 bonds 2 with a default on record',
+      'AAA to A-',
+      '8% to 9.5%',
+      '15 Jan 2027 to 31 Mar 2030',
+      '',
+      '500',
+    ]);
+    expect(rowOf('Group b').textContent).not.toContain('default on record');
+  });
+
+  it('expands on click or Enter and collapses an expanded group', () => {
+    const props = renderTable({ page: page([], [group('a'), group('b')]) });
+
+    expect(rowOf('Group a').getAttribute('aria-expanded')).toBe('false');
+    expect(rowOf('Group a').tabIndex).toBe(0);
+    fireEvent.click(rowOf('Group a'));
+    expect(fireEvent.keyDown(rowOf('Group b'), { key: 'Enter' })).toBe(false);
+    expect(props.onExpandGroup.mock.calls).toEqual([['a'], ['b']]);
+
+    props.rerender({ groups: { a: { status: 'loading', data: null } } });
+    expect(rowOf('Group a').getAttribute('aria-expanded')).toBe('true');
+    expect(screen.getByText('Loading bonds…')).toBeTruthy();
+    fireEvent.keyDown(rowOf('Group a'), { key: 'Enter' });
+    expect(props.onCollapseGroup.mock.calls).toEqual([['a']]);
+  });
+
+  it("shows an expanded group's bonds, and Retry after its call failed", () => {
+    const props = renderTable({
+      page: page([], [group('a'), group('b')]),
+      groups: {
+        a: { status: 'loaded', data: page([bond('INE00000000A')]) },
+        b: { status: 'error', data: null },
+      },
+    });
+
+    expect(rowOf('INE00000000A').getAttribute('aria-expanded')).toBe('false');
+    expect(screen.getByText(/Could not load this issuer/)).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
+    expect(props.onExpandGroup.mock.calls).toEqual([['b']]);
+  });
+
+  it('shows a single-bond group as a plain bond row', () => {
+    renderTable({ page: page([], [group('solo', { bondCount: 1, bond: bond('INE00000SOLO') })]) });
+
+    expect(screen.queryByText('Group solo')).toBeNull();
+    fireEvent.click(rowOf('INE00000SOLO'));
+    expect(rowOf('INE00000SOLO').getAttribute('aria-expanded')).toBe('true');
+  });
+});
+
+describe('U-WEB-14 ResultsTable cards (AC-19)', () => {
+  it('renders cards with a labelled field per shown column and the period select', () => {
+    const props = renderTable({ layout: 'cards', columns: COLUMN_SET_COLUMNS.income });
+    const cards = screen.getAllByRole('listitem');
+
+    expect(screen.queryByRole('table')).toBeNull();
+    expect(cards).toHaveLength(2);
+    const card = cards[0] as HTMLElement;
+    expect(
+      within(card)
+        .getAllByRole('term')
+        .map((term) => term.textContent),
+    ).toEqual([
+      'Rating',
+      'Coupon · pays',
+      'Matures',
+      'Price · face value',
+      'Traded volume',
+      'Income per ₹1 lakh face value / yr',
+    ]);
+    expect(within(card).getAllByRole('definition')[5]?.textContent).toBe('₹9,000');
+    fireEvent.change(screen.getByRole('combobox', { name: 'Traded volume period' }), {
+      target: { value: '1D' },
+    });
+    expect(props.onVolumePeriodChange.mock.calls).toEqual([['1D']]);
+  });
+
+  it('opens a card detail from its focusable button with aria-expanded', () => {
+    renderTable({ layout: 'cards' });
+    const button = within(screen.getAllByRole('listitem')[0] as HTMLElement).getByRole('button');
+
+    expect(button.getAttribute('aria-expanded')).toBe('false');
+    fireEvent.click(button);
+    expect(button.getAttribute('aria-expanded')).toBe('true');
+    expect(document.getElementById(button.getAttribute('aria-controls') ?? '')).not.toBeNull();
+    fireEvent.click(button);
+    expect(button.getAttribute('aria-expanded')).toBe('false');
+  });
+
+  it('renders group cards that expand, with their bonds, status and only the group fields', () => {
+    const props = renderTable({
+      layout: 'cards',
+      page: page([], [group('a', { defaultOnRecordCount: 1 }), group('b'), group('c')]),
+      groups: {
+        a: { status: 'loaded', data: page([bond('INE00000000A')]) },
+        b: { status: 'loading', data: null },
+      },
+    });
+    const [first, second, third] = screen
+      .getAllByRole('button')
+      .filter((button) => button.textContent?.startsWith('Group') === true);
+
+    expect(first?.textContent).toBe('Group a 3 bonds 1 with a default on record');
+    expect(first?.getAttribute('aria-expanded')).toBe('true');
+    expect(third?.getAttribute('aria-expanded')).toBe('false');
+    expect(screen.getByText('Loading bonds…').tagName).toBe('LI');
+    expect(screen.getByRole('button', { name: /INE00000000A/ })).toBeTruthy();
+    const groupCard = first?.closest('li') as HTMLElement;
+    expect(
+      Array.from(groupCard.querySelectorAll(':scope > dl dt')).map((term) => term.textContent),
+    ).toEqual(['Rating', 'Coupon · pays', 'Matures', 'Traded volume']);
+    fireEvent.click(second as HTMLElement);
+    fireEvent.click(third as HTMLElement);
+    expect(props.onCollapseGroup.mock.calls).toEqual([['b']]);
+    expect(props.onExpandGroup.mock.calls).toEqual([['c']]);
+  });
+});
+
+describe('U-WEB-14 ResultsTable infinite scroll (AC-3)', () => {
+  it('asks for the next page when the sentinel comes within 400 px', () => {
+    FakeObserver.created = [];
+    const props = renderTable({ page: page([bond('INE000000001')], null, 'next') });
+    const observer = FakeObserver.created[0] as FakeObserver;
+
+    expect(SENTINEL_MARGIN).toBe('0px 0px 400px 0px');
+    expect(observer.options).toEqual({ rootMargin: SENTINEL_MARGIN });
+    expect(observer.targets).toEqual([document.querySelector('.scroll-sentinel')]);
+    observer.onChange([{ isIntersecting: false }]);
+    expect(props.onLoadMore).not.toHaveBeenCalled();
+    observer.onChange([{ isIntersecting: true }]);
+    expect(props.onLoadMore).toHaveBeenCalledTimes(1);
+  });
+
+  it('observes again after a page is appended and stops when no page is left', () => {
+    FakeObserver.created = [];
+    const props = renderTable({ page: page([bond('INE000000001')], null, 'next') });
+
+    props.rerender({ page: page([bond('INE000000001'), bond('INE000000002')], null, 'later') });
+    expect(FakeObserver.created).toHaveLength(2);
+    expect(FakeObserver.created[0]?.disconnected).toBe(true);
+    props.rerender({ page: page([bond('INE000000001'), bond('INE000000002')]) });
+    expect(FakeObserver.created[1]?.disconnected).toBe(true);
+    expect(document.querySelector('.scroll-sentinel')).toBeNull();
+    expect(FakeObserver.created).toHaveLength(2);
+  });
+
+  it("uses the browser's IntersectionObserver by default", () => {
+    FakeObserver.created = [];
+    vi.stubGlobal('IntersectionObserver', FakeObserver);
+    render(
+      <ResultsTable
+        page={page([bond('INE000000001')], null, 'next')}
+        columns={COLUMN_SET_COLUMNS.essentials}
+        layout="table"
+        compact={false}
+        sort={{ key: 'rating' }}
+        onSortChange={vi.fn()}
+        volumePeriod="1M"
+        onVolumePeriodChange={vi.fn()}
+        groups={{}}
+        onExpandGroup={vi.fn()}
+        onCollapseGroup={vi.fn()}
+        onLoadMore={vi.fn()}
+      />,
+    );
+
+    expect(FakeObserver.created).toHaveLength(1);
+  });
+});
