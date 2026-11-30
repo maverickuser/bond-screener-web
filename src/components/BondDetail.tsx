@@ -62,8 +62,8 @@ export function BondDetail({ bond, id }: BondDetailProps) {
         <div className="detail-default">
           <p>Default on record</p>
           <ul>
-            {notes.map((note) => (
-              <li key={note}>{note}</li>
+            {notes.map((note, index) => (
+              <li key={`${index}-${note}`}>{note}</li>
             ))}
           </ul>
         </div>

@@ -2,11 +2,14 @@
 // record" naming each agency rated D, and "Not on record" for nulls and the fields with no source
 // (LLD 4.2, AC-7, AC-13).
 import { cleanup, render, screen, within } from '@testing-library/react';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { BondView, RatingView } from '../domain/viewTypes';
 import { BondDetail } from './BondDetail';
 
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  vi.restoreAllMocks();
+});
 
 const CRISIL_AAA: RatingView = {
   grade: 'AAA',
@@ -112,6 +115,17 @@ describe('U-WEB-14 BondDetail', () => {
     expect(
       Array.from(document.querySelectorAll('.detail-default li')).map((item) => item.textContent),
     ).toEqual(['ICRA rates this bond D', 'CARE Ratings rates this bond D']);
+  });
+
+  it('shows one note per unnamed agency rated D, without duplicate keys (review R2)', () => {
+    const errors = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    const other: RatingView = { ...ICRA_D, agency: 'OTHER', agencyName: null };
+    render(<BondDetail bond={{ ...BOND, ratings: [CRISIL_AAA, other, other] }} id="d" />);
+
+    expect(
+      Array.from(document.querySelectorAll('.detail-default li')).map((item) => item.textContent),
+    ).toEqual(['Others rates this bond D', 'Others rates this bond D']);
+    expect(errors).not.toHaveBeenCalled();
   });
 
   it('shows no default note without a default on record', () => {

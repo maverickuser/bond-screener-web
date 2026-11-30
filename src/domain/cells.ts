@@ -1,4 +1,4 @@
-// The text of table cells, card fields and row detail (LLD 4.2, AC-11, AC-12, AC-13). Every value is
+// The text of table cells, card fields and row detail (LLD 3.1, AC-11, AC-12, AC-13). Every value is
 // the API's, formatted; nothing is computed, sorted or counted here.
 import type { ColumnId } from './columns';
 import {
@@ -87,7 +87,7 @@ function spanned(low: string, high: string): string {
 export function groupCellText(id: ColumnId, group: IssuerGroupView): string {
   switch (id) {
     case 'bond':
-      return group.issuerName ?? 'Issuer not on record';
+      return group.issuerName ?? NOT_ON_RECORD;
     case 'rating':
       return group.bestRating === null
         ? ratingText(null)

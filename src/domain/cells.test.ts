@@ -1,5 +1,5 @@
 // U-WEB-14 (cell text): the text of bond and group cells, card fields and the recorded-default notes
-// (LLD 4.2, AC-11, AC-12, AC-13).
+// (LLD 3.1, AC-11, AC-12, AC-13).
 import { describe, expect, it } from 'vitest';
 import {
   agencyText,
@@ -146,7 +146,7 @@ describe('U-WEB-14 cell text', () => {
     ).toEqual(['AAA', '9%', '8 Jun 2027']);
     expect(
       (['bond', 'rating', 'coupon', 'maturity'] as const).map((id) => groupCellText(id, empty)),
-    ).toEqual(['Issuer not on record', 'Unrated', 'Not on record', 'Not on record']);
+    ).toEqual(['Not on record', 'Unrated', 'Not on record', 'Not on record']);
     expect(groupCounts(empty)).toEqual(['1 bond']);
   });
 
