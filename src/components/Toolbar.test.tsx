@@ -9,7 +9,10 @@ import type { ScreenerSort } from '../domain/sort';
 import { ColumnsMenu } from './ColumnsMenu';
 import { Toolbar, type ToolbarProps } from './Toolbar';
 
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  vi.restoreAllMocks();
+});
 
 /** renderToolbar renders the toolbar with spies for every callback and returns the spies. */
 function renderToolbar(state: Partial<ToolbarProps> = {}) {
@@ -243,7 +246,5 @@ describe('U-WEB-09 ColumnsMenu', () => {
     for (const listener of listeners) {
       expect(removed).toHaveBeenCalledWith('click', listener);
     }
-    added.mockRestore();
-    removed.mockRestore();
   });
 });

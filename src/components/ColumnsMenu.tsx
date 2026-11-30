@@ -25,8 +25,8 @@ const FOCUSABLE = 'button:not([disabled]), input:not([disabled])';
  * ColumnsMenu renders a "Columns" button that opens a modal popup with the column sets (pressed
  * while the shown columns are exactly the set's) and a checkbox per column; Bond is checked and
  * disabled. Opening focuses the first control, and Tab and Shift+Tab wrap inside the popup. Esc
- * (unless a control inside already handled it), "Done", the button or a click outside closes it,
- * and focus returns to the button.
+ * (unless a control inside already handled it), "Done" or the button closes it and returns focus to
+ * the button; a click outside closes it without moving focus.
  */
 export function ColumnsMenu({ columns, onChange }: ColumnsMenuProps) {
   const [open, setOpen] = useState(false);
