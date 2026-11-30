@@ -1,0 +1,226 @@
+// The URL codec (LLD 3.3, AC-18): the only file that reads location or changes history. The query
+// string uses the API's parameter names in canonical order, so a shared link is the query the page
+// sends; unknown or invalid parameters are dropped on read and never written.
+import { canonicalQuery } from '../domain/canonicalQuery';
+import {
+  BACKINGS,
+  INTEREST_FREQUENCIES,
+  ISSUER_TYPES,
+  RATING_AGENCIES,
+  RATING_GRADES,
+  REPAYMENT_PRIORITIES,
+  STRUCTURES,
+} from '../domain/enums';
+import {
+  canonicalRange,
+  emptyFilters,
+  filterParams,
+  type BoundRange,
+  type RangeKind,
+  type ScreenerFilters,
+} from '../domain/filters';
+import { DEFAULT_SORT, effectiveOrder, isSortKey, type ScreenerSort } from '../domain/sort';
+
+/** MAX_SEARCH_LENGTH is the API's limit on the search text, in UTF-16 code units after trimming. */
+export const MAX_SEARCH_LENGTH = 64;
+/** MAX_ISSUERS is the API's limit on distinct issuer values. */
+export const MAX_ISSUERS = 20;
+/** MAX_ISSUER_LENGTH is the API's limit on one issuer value, in UTF-16 code units (maxLength 256). */
+export const MAX_ISSUER_LENGTH = 256;
+/** URL_SETTLE_MS is the debounce window of URL writes, the query lifecycle's 250 ms (LLD 4.1). */
+export const URL_SETTLE_MS = 250;
+
+/** UrlState is what the URL holds: the filters and the sort. */
+export interface UrlState {
+  readonly filters: ScreenerFilters;
+  readonly sort: ScreenerSort;
+}
+
+/** HistoryPort is the browser history as the URL writer needs it; tests pass a fake. */
+export interface HistoryPort {
+  /** query returns the current query string without its leading "?". */
+  query(): string;
+  /** replace replaces the current entry's query string. */
+  replace(query: string): void;
+  /** push adds a history entry with the query string. */
+  push(query: string): void;
+}
+
+/** Timers schedule and cancel the settle timer; tests pass fake timers. */
+export interface Timers {
+  setTimeout(callback: () => void, ms: number): unknown;
+  clearTimeout(handle: unknown): void;
+}
+
+/** UrlWriter writes the URL for each change and ends the debounce window on demand. */
+export interface UrlWriter {
+  write(filters: ScreenerFilters, sort: ScreenerSort): void;
+  /** settle ends the debounce window now, for example after Back (popstate) or on unmount. */
+  settle(): void;
+}
+
+/** single returns a single-valued parameter's value, or undefined when absent or repeated. */
+function single(params: URLSearchParams, name: string): string | undefined {
+  const values = params.getAll(name);
+  return values.length === 1 ? values[0] : undefined;
+}
+
+/** members returns the enum members the parameter names, each once, in the API's order. */
+function members<T extends string>(params: URLSearchParams, name: string, all: readonly T[]): T[] {
+  const given = params.getAll(name);
+  return all.filter((member) => given.includes(member));
+}
+
+/** flag returns a "true" or "false" parameter as a boolean, and false for anything else. */
+function flag(params: URLSearchParams, name: string): boolean {
+  return single(params, name) === 'true';
+}
+
+/** range returns a range read from its two bounds: canonical when active, else the whole range. */
+function range(params: URLSearchParams, names: [string, string], kind: RangeKind): BoundRange {
+  const whole = emptyFilters()[kind];
+  const read: BoundRange = [
+    single(params, names[0]) ?? whole[0],
+    single(params, names[1]) ?? whole[1],
+  ];
+  return canonicalRange(read, kind) ?? whole;
+}
+
+/**
+ * issuers returns the distinct issuer values of 1 to MAX_ISSUER_LENGTH code units in URL order, at
+ * most MAX_ISSUERS; a value outside that length is dropped before the cap is applied.
+ */
+function issuers(params: URLSearchParams): string[] {
+  const valid = params
+    .getAll('issuer')
+    .filter((name) => name.length >= 1 && name.length <= MAX_ISSUER_LENGTH);
+  const distinct = [...new Set(valid)];
+  return distinct.slice(0, MAX_ISSUERS);
+}
+
+/** searchText returns the search text, trimmed with inner whitespace collapsed; too long is dropped. */
+function searchText(params: URLSearchParams): string {
+  const text = (single(params, 'q') ?? '').trim().replace(/\s+/g, ' ');
+  return text.length <= MAX_SEARCH_LENGTH ? text : '';
+}
+
+/**
+ * sortOf returns the sort the URL names; an order equal to the key's default is left absent. A sort
+ * that is present but invalid or repeated drops the order too, since it was meant for that sort.
+ */
+function sortOf(params: URLSearchParams): ScreenerSort {
+  const keyText = single(params, 'sort');
+  const key = keyText !== undefined && isSortKey(keyText) ? keyText : DEFAULT_SORT.key;
+  if (params.has('sort') && key !== keyText) {
+    return { key };
+  }
+  const order = single(params, 'order');
+  if ((order === 'asc' || order === 'desc') && order !== effectiveOrder({ key })) {
+    return { key, order };
+  }
+  return { key };
+}
+
+/**
+ * readFilters returns the filters and sort of a query string (location.search, with or without
+ * "?"). Unknown parameters, unknown enum values, off-grid or crossed ranges, repeated single-valued
+ * parameters, search text over MAX_SEARCH_LENGTH and issuers past MAX_ISSUERS are dropped.
+ */
+export function readFilters(search: string): UrlState {
+  const params = new URLSearchParams(search);
+  const filters: ScreenerFilters = {
+    q: searchText(params),
+    issuers: issuers(params),
+    ratingGrades: members(params, 'ratingGrade', RATING_GRADES),
+    ratingAgencies: members(params, 'ratingAgency', RATING_AGENCIES),
+    coupon: range(params, ['couponMin', 'couponMax'], 'coupon'),
+    maturityYears: range(params, ['maturityMinYears', 'maturityMaxYears'], 'maturityYears'),
+    includeMatured: flag(params, 'includeMatured'),
+    issuerTypes: members(params, 'issuerType', ISSUER_TYPES),
+    security: members(params, 'security', BACKINGS),
+    seniority: members(params, 'seniority', REPAYMENT_PRIORITIES),
+    interestFrequencies: members(params, 'interestFrequency', INTEREST_FREQUENCIES),
+    structures: members(params, 'structure', STRUCTURES),
+    hideDefaults: flag(params, 'hideDefaults'),
+  };
+  return { filters, sort: sortOf(params) };
+}
+
+/** rawQuery returns the canonical query of filters and sort, before the reader's checks. */
+function rawQuery(filters: ScreenerFilters, sort: ScreenerSort): string {
+  return canonicalQuery({ ...filterParams(filters), sort: sort.key, order: effectiveOrder(sort) });
+}
+
+/**
+ * writeFilters returns the canonical query string (without "?") of filters and sort. It passes
+ * through readFilters, so a value the reader would drop is never written or sent.
+ */
+export function writeFilters(filters: ScreenerFilters, sort: ScreenerSort): string {
+  const checked = readFilters(rawQuery(filters, sort));
+  return rawQuery(checked.filters, checked.sort);
+}
+
+/** canonicalSearch returns the canonical form of any query string, as writeFilters would write it. */
+export function canonicalSearch(search: string): string {
+  const read = readFilters(search);
+  return writeFilters(read.filters, read.sort);
+}
+
+/**
+ * createUrlWriter returns a writer that keeps the URL in step with the filters. On the first write a
+ * non-canonical landing query is replaced by its canonical form, which adds no history entry. Then a
+ * change while the URL is settled pushes an entry, so Back returns to the previous filter set;
+ * changes within settleMs of the last write replace that entry; a query equal to the current one in
+ * canonical form (however the browser encoded it) writes nothing.
+ */
+export function createUrlWriter(
+  port: HistoryPort,
+  timers: Timers,
+  settleMs: number = URL_SETTLE_MS,
+): UrlWriter {
+  let pending: unknown = undefined;
+  let landed = false;
+  const settle = (): void => {
+    if (pending !== undefined) {
+      timers.clearTimeout(pending);
+      pending = undefined;
+    }
+  };
+  const write = (filters: ScreenerFilters, sort: ScreenerSort): void => {
+    const query = writeFilters(filters, sort);
+    const current = canonicalSearch(port.query());
+    if (!landed) {
+      landed = true;
+      if (current !== port.query()) {
+        port.replace(current);
+      }
+    }
+    if (query === current) {
+      return;
+    }
+    if (pending === undefined) {
+      port.push(query);
+    } else {
+      timers.clearTimeout(pending);
+      port.replace(query);
+    }
+    pending = timers.setTimeout(() => {
+      pending = undefined;
+    }, settleMs);
+  };
+  return { write, settle };
+}
+
+/** urlOf returns the same-document URL of a query: the current path, "?query" when non-empty, and the hash. */
+function urlOf(query: string): string {
+  return `${location.pathname}${query === '' ? '' : `?${query}`}${location.hash}`;
+}
+
+/** browserHistory returns the page's history and location as a HistoryPort, for app wiring. */
+export function browserHistory(): HistoryPort {
+  return {
+    query: () => location.search.replace(/^\?/, ''),
+    replace: (query) => history.replaceState(history.state, '', urlOf(query)),
+    push: (query) => history.pushState(null, '', urlOf(query)),
+  };
+}
