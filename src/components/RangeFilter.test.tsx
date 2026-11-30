@@ -175,7 +175,7 @@ describe('U-WEB-18 RangeFilter', () => {
     expect(max.value).toBe('5');
   });
 
-  it('commits a crossing value on Enter, and ignores other keys', () => {
+  it('commits a crossing value on Enter, before blur, and ignores other keys (review R7)', () => {
     const onChange = renderRange('coupon', ['8', '10']);
     const min = input('spinbutton', 'Coupon rate minimum');
 
@@ -183,9 +183,22 @@ describe('U-WEB-18 RangeFilter', () => {
     fireEvent.keyDown(min, { key: 'Tab' });
     expect(onChange).not.toHaveBeenCalled();
     fireEvent.keyDown(min, { key: 'Enter' });
+    expect(onChange.mock.calls).toEqual([[['12', '12']]]);
     fireEvent.blur(min);
 
     expect(onChange.mock.calls).toEqual([[['12', '12']]]);
+  });
+
+  it('applies a typed value equal to the other end at once, without blur (review R8)', () => {
+    const onChange = vi.fn<(next: BoundRange) => void>();
+    render(<StatefulCoupon initial={['9', '16']} onChange={onChange} />);
+    const max = input('spinbutton', 'Coupon rate maximum');
+
+    fireEvent.change(max, { target: { value: '9' } });
+
+    expect(onChange.mock.calls).toEqual([[['9', '9']]]);
+    expect(input('spinbutton', 'Coupon rate minimum').value).toBe('9');
+    expect(max.value).toBe('9');
   });
 
   it('holds number input that is off the grid or out of range without applying it', () => {
