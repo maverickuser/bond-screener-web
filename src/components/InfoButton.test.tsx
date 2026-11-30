@@ -1,11 +1,15 @@
 // U-WEB-15: the info button opens a non-modal popover with the topic's title, text and example;
-// Esc, an outside click or the button closes it and returns focus (LLD 4.2, AC-17).
+// Esc on the button or in the popover, an outside click or the button closes it and returns focus
+// (LLD 4.2, AC-17).
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { EXPLANATIONS, TOPIC_IDS } from '../domain/explanations';
 import { InfoButton } from './InfoButton';
 
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  vi.restoreAllMocks();
+});
 
 /** openCoupon renders the coupon info button, clicks it and returns the button and the popover. */
 function openCoupon(): { button: HTMLElement; popover: HTMLElement } {
@@ -37,6 +41,13 @@ describe('U-WEB-15 InfoButton', () => {
     expect(button.getAttribute('aria-expanded')).toBe('true');
     expect(button.getAttribute('aria-controls')).toBe(popover.id);
     expect(popover.getAttribute('aria-modal')).toBe('false');
+    const described = (popover.getAttribute('aria-describedby') ?? '')
+      .split(' ')
+      .map((id) => document.getElementById(id)?.textContent);
+    expect(described).toEqual([
+      EXPLANATIONS.coupon.text,
+      `Example: ${EXPLANATIONS.coupon.example}`,
+    ]);
     expect(popover.textContent).toContain(EXPLANATIONS.coupon.title);
     expect(popover.textContent).toContain(EXPLANATIONS.coupon.text);
     expect(popover.textContent).toContain(`Example: ${EXPLANATIONS.coupon.example}`);
@@ -119,16 +130,72 @@ describe('U-WEB-15 InfoButton', () => {
     expect(document.activeElement).toBe(button);
   });
 
-  it('stops listening once closed', () => {
+  it('closes on Esc on the button too', () => {
     const { button } = openCoupon();
-    fireEvent.keyDown(document, { key: 'Escape' });
+    button.focus();
+
+    fireEvent.keyDown(button, { key: 'Escape' });
+
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(document.activeElement).toBe(button);
+  });
+
+  it('ignores Esc pressed in another control and leaves focus there', () => {
+    const { popover } = openCoupon();
     const other = screen.getByRole('textbox', { name: 'Other control' });
     other.focus();
 
-    fireEvent.keyDown(document, { key: 'Escape' });
+    fireEvent.keyDown(other, { key: 'Escape' });
+
+    expect(screen.getByRole('dialog')).toBe(popover);
+    expect(document.activeElement).toBe(other);
+  });
+
+  it('stops a handled Esc at the wrapper, so an enclosing drawer stays open', () => {
+    const outer = vi.fn();
+    const onDocument = vi.fn();
+    document.addEventListener('keydown', onDocument);
+    render(
+      <div onKeyDown={outer}>
+        <InfoButton topic="coupon" />
+      </div>,
+    );
+    const button = screen.getByRole('button', { name: 'About Coupon' });
+    fireEvent.click(button);
+
+    fireEvent.keyDown(screen.getByRole('dialog'), { key: 'Escape' });
+    expect(outer).not.toHaveBeenCalled();
+    expect(onDocument).not.toHaveBeenCalled();
+
+    fireEvent.keyDown(button, { key: 'Escape' });
+    expect(outer).toHaveBeenCalledTimes(1);
+    expect(onDocument).toHaveBeenCalledTimes(1);
+    document.removeEventListener('keydown', onDocument);
+  });
+
+  it('stops listening for outside clicks once closed', () => {
+    const { button, popover } = openCoupon();
+    fireEvent.keyDown(popover, { key: 'Escape' });
+    button.blur();
+
     fireEvent.click(screen.getByText('Outside text'));
 
     expect(button.getAttribute('aria-expanded')).toBe('false');
-    expect(document.activeElement).toBe(other);
+    expect(document.activeElement).toBe(document.body);
+  });
+
+  it('is phrasing content, valid inside a label within a paragraph', () => {
+    const errors = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    const { container } = render(
+      <p>
+        <label>
+          Coupon <InfoButton topic="coupon" />
+        </label>
+      </p>,
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'About Coupon' }));
+
+    expect(container.querySelectorAll('p p, p div, label div, label p')).toHaveLength(0);
+    expect(errors).not.toHaveBeenCalled();
   });
 });

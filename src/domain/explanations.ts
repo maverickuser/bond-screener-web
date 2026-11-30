@@ -103,7 +103,7 @@ export const EXPLANATIONS: Readonly<Record<TopicId, Explanation>> = {
   issuerType: {
     id: 'issuerType',
     title: 'Issuer type',
-    text: 'Who issued the bond. Government/PSU issuers are owned by the Centre or a state, such as public sector undertakings. Non-PSU issuers are everyone else, such as private companies and NBFCs.',
+    text: "Who issued the bond. Government/PSU issuers are owned by the Centre or a state, such as public sector undertakings. Non-PSU issuers are other companies, such as private companies and private NBFCs. Some issuers' type is not known.",
     example:
       'A government-owned company such as a power finance corporation is Government/PSU; a large private NBFC is Non-PSU.',
   },
@@ -119,6 +119,6 @@ export const EXPLANATIONS: Readonly<Record<TopicId, Explanation>> = {
     title: 'Payment default',
     text: "A default means the issuer missed a due interest or principal payment. A default is recorded when a rating agency's current rating of the bond is D. Bonds with a recorded default carry a higher risk of further missed payments.",
     example:
-      'A bond that any rating agency currently rates D shows "Default on record", even if the rating shown comes from another agency.',
+      'CRISIL rates a bond AAA and ICRA rates it D: the rating shown is CRISIL AAA, and the bond shows "Default on record".',
   },
 };

@@ -86,7 +86,10 @@ describe('U-WEB-15 explanations', () => {
     expect(EXPLANATIONS.issuerType.text).toContain(
       'Government/PSU issuers are owned by the Centre',
     );
-    expect(EXPLANATIONS.issuerType.text).toContain('Non-PSU issuers are everyone else');
+    expect(EXPLANATIONS.issuerType.text).toContain(
+      'Non-PSU issuers are other companies, such as private companies and private NBFCs.',
+    );
+    expect(EXPLANATIONS.issuerType.text).toContain("Some issuers' type is not known.");
     expect(copyOf(EXPLANATIONS.issuerType)).not.toMatch(/listed/i);
   });
 
@@ -102,7 +105,7 @@ describe('U-WEB-15 explanations', () => {
       "A default is recorded when a rating agency's current rating of the bond is D.",
     );
     expect(example).toBe(
-      'A bond that any rating agency currently rates D shows "Default on record", even if the rating shown comes from another agency.',
+      'CRISIL rates a bond AAA and ICRA rates it D: the rating shown is CRISIL AAA, and the bond shows "Default on record".',
     );
     expect(EXPLANATIONS.rating.text).toContain('D means the issuer has defaulted.');
   });

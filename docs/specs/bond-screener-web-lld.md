@@ -92,9 +92,11 @@ A self-test lints planted bad files and asserts each message (U-WEB-16).
 - **`format`.** `en-IN` grouping via `Intl.NumberFormat`, `₹` prefix, dates as `8 Jun 2029`, "N months left" under a year, otherwise "Y.Y yrs left" from whole calendar months, "Matured", and "Not on record" for `null`. Numbers are shown with every fraction digit the API sent and are never used in arithmetic: the client computes no price, income or percentage of money. A number is formatted from its shortest decimal text as an exact decimal (`Intl.NumberFormat` with a string argument), so nothing is rounded or padded; trailing zeros the API serialised (`8940.00`) are already gone after `JSON.parse` and show as `8,940` (tech debt). Time left counts from the response's `asOfDate`, never the clock; a redemption date before it shows "Matured". Under a year the singular is "1 month left". With no matching bonds the ratio is `null`, so the header leaves the percentage out (U-WEB-09) (W4). The one ratio shown, "% rated A or better", is `ratedAOrBetter / matching` of the facets totals, rounded to a whole percent for display (AC-9).
 - **`explanations`.** The plain-language text and worked example of each info button, taken from the reference design for coupon, face value, price and face value, income, rating, time to maturity, secured, senior, interest frequency, structure, issuer type, traded volume, and payment default. Edits to the design's copy:
   - "outstanding principal" becomes "face value";
-  - income is "per ₹1 lakh face value a year" and notes it is not shown for part-repayment bonds;
+  - income is "per ₹1 lakh face value a year" and notes it is not shown for part-repayment bonds, "whose face value falls during their life" (W6);
   - the rating text says the rating shown comes from the most-preferred agency that rates the bond (CRISIL, then ICRA, CARE, India Ratings, others), and that the detail lists every agency;
-  - the issuer-type text describes Government/PSU and Non-PSU;
+  - the rating text's agency list reads "(CRISIL, ICRA, CARE, India Ratings and others)" (W6);
+  - the payment-default text says a default is recorded when any agency's current rating is D, whatever the lead rating, and its example is a bond CRISIL rates AAA and ICRA rates D (W6);
+  - the issuer-type text describes Government/PSU and Non-PSU (other companies, such as private companies and private NBFCs) and says some issuers' type is not known (W6);
   - the traded-volume text says the period ends at the latest trade date in the data;
   - nothing mentions yield or XIRR (AC-17).
   - "principal", wherever it names the amount the issuer owes, also becomes "face value" (in the coupon, time to maturity, interest frequency and structure texts too); the payment-default text keeps "principal payment";
@@ -197,7 +199,7 @@ paging --failure after retries--> loaded with an inline "Could not load more" an
 - **Keyboard and semantics (AC-17, AC-20).**
   - Chips are toggle buttons with `aria-pressed`.
   - Sliders are native range inputs with paired number inputs.
-  - Info buttons open a non-modal popover with the topic's title, text and example. Esc, an outside click or the button closes it and returns focus to the button. Opening moves focus into the popover. An outside click that itself focused another control leaves focus there (W6). The button carries `aria-expanded` and is named "About <title>"; the popover is a `dialog` with `aria-modal="false"`, labelled by its title. Topics are the `TopicId`s of `domain/explanations.ts`, and `InfoButton` in `components` renders one (W6).
+  - Info buttons open a non-modal popover with the topic's title, text and example. Esc, an outside click or the button closes it and returns focus to the button. Opening moves focus into the popover. Esc closes it only when focus is on the button or in the popover, and the handled Esc stops there, so it never closes an enclosing drawer or dialog; Esc pressed in another control does nothing to the popover (W6 review). An outside click that itself focused another control leaves focus there (W6). The button carries `aria-expanded` and is named "About <title>"; the popover is a `dialog` with `aria-modal="false"`, labelled by its title and described by its text and example. It is built from spans (phrasing content), so it may sit inside a label or a paragraph. Topics are the `TopicId`s of `domain/explanations.ts`, and `InfoButton` in `components` renders one (W6).
   - The columns menu and drawer trap focus while open.
   - Rows and group rows are focusable with `aria-expanded`.
 
