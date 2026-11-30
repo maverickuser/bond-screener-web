@@ -284,6 +284,13 @@ describe('U-WEB-18 FilterRail issuers', () => {
 
     expect(screen.getByText('No issuer matches.')).toBeTruthy();
   });
+
+  it('does not say no issuer matches before facets have loaded (review R2)', () => {
+    renderRail(emptyFilters(), null);
+
+    expect(within(group('Issuers')).queryAllByRole('button', { pressed: false })).toEqual([]);
+    expect(screen.queryByText('No issuer matches.')).toBeNull();
+  });
 });
 
 describe('U-WEB-18 FilterRail needs-data entries and info buttons', () => {
