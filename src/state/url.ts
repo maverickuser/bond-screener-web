@@ -25,6 +25,8 @@ import { DEFAULT_SORT, effectiveOrder, isSortKey, type ScreenerSort } from '../d
 export const MAX_SEARCH_LENGTH = 64;
 /** MAX_ISSUERS is the API's limit on distinct issuer values. */
 export const MAX_ISSUERS = 20;
+/** MAX_ISSUER_LENGTH is the API's limit on one issuer value, in UTF-16 code units (maxLength 256). */
+export const MAX_ISSUER_LENGTH = 256;
 /** URL_SETTLE_MS is the debounce window of URL writes, the query lifecycle's 250 ms (LLD 4.1). */
 export const URL_SETTLE_MS = 250;
 
@@ -84,9 +86,15 @@ function range(params: URLSearchParams, names: [string, string], kind: RangeKind
   return canonicalRange(read, kind) ?? whole;
 }
 
-/** issuers returns the distinct non-empty issuer values in URL order, at most MAX_ISSUERS. */
+/**
+ * issuers returns the distinct issuer values of 1 to MAX_ISSUER_LENGTH code units in URL order, at
+ * most MAX_ISSUERS; a value outside that length is dropped before the cap is applied.
+ */
 function issuers(params: URLSearchParams): string[] {
-  const distinct = [...new Set(params.getAll('issuer').filter((name) => name !== ''))];
+  const valid = params
+    .getAll('issuer')
+    .filter((name) => name.length >= 1 && name.length <= MAX_ISSUER_LENGTH);
+  const distinct = [...new Set(valid)];
   return distinct.slice(0, MAX_ISSUERS);
 }
 
@@ -96,10 +104,16 @@ function searchText(params: URLSearchParams): string {
   return text.length <= MAX_SEARCH_LENGTH ? text : '';
 }
 
-/** sortOf returns the sort the URL names; an order equal to the key's default is left absent. */
+/**
+ * sortOf returns the sort the URL names; an order equal to the key's default is left absent. A sort
+ * that is present but invalid or repeated drops the order too, since it was meant for that sort.
+ */
 function sortOf(params: URLSearchParams): ScreenerSort {
   const keyText = single(params, 'sort');
   const key = keyText !== undefined && isSortKey(keyText) ? keyText : DEFAULT_SORT.key;
+  if (params.has('sort') && key !== keyText) {
+    return { key };
+  }
   const order = single(params, 'order');
   if ((order === 'asc' || order === 'desc') && order !== effectiveOrder({ key })) {
     return { key, order };
@@ -146,10 +160,18 @@ export function writeFilters(filters: ScreenerFilters, sort: ScreenerSort): stri
   return rawQuery(checked.filters, checked.sort);
 }
 
+/** canonicalSearch returns the canonical form of any query string, as writeFilters would write it. */
+export function canonicalSearch(search: string): string {
+  const read = readFilters(search);
+  return writeFilters(read.filters, read.sort);
+}
+
 /**
- * createUrlWriter returns a writer that keeps the URL in step with the filters. A change while the
- * URL is settled pushes a history entry, so Back returns to the previous filter set; changes within
- * settleMs of the last write replace that entry; an unchanged query writes nothing.
+ * createUrlWriter returns a writer that keeps the URL in step with the filters. On the first write a
+ * non-canonical landing query is replaced by its canonical form, which adds no history entry. Then a
+ * change while the URL is settled pushes an entry, so Back returns to the previous filter set;
+ * changes within settleMs of the last write replace that entry; a query equal to the current one in
+ * canonical form (however the browser encoded it) writes nothing.
  */
 export function createUrlWriter(
   port: HistoryPort,
@@ -157,6 +179,7 @@ export function createUrlWriter(
   settleMs: number = URL_SETTLE_MS,
 ): UrlWriter {
   let pending: unknown = undefined;
+  let landed = false;
   const settle = (): void => {
     if (pending !== undefined) {
       timers.clearTimeout(pending);
@@ -165,7 +188,14 @@ export function createUrlWriter(
   };
   const write = (filters: ScreenerFilters, sort: ScreenerSort): void => {
     const query = writeFilters(filters, sort);
-    if (query === port.query()) {
+    const current = canonicalSearch(port.query());
+    if (!landed) {
+      landed = true;
+      if (current !== port.query()) {
+        port.replace(current);
+      }
+    }
+    if (query === current) {
       return;
     }
     if (pending === undefined) {
@@ -181,9 +211,9 @@ export function createUrlWriter(
   return { write, settle };
 }
 
-/** urlOf returns the same-document URL of a query: the current path, with "?query" when non-empty. */
+/** urlOf returns the same-document URL of a query: the current path, "?query" when non-empty, and the hash. */
 function urlOf(query: string): string {
-  return query === '' ? location.pathname : `${location.pathname}?${query}`;
+  return `${location.pathname}${query === '' ? '' : `?${query}`}${location.hash}`;
 }
 
 /** browserHistory returns the page's history and location as a HistoryPort, for app wiring. */

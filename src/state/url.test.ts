@@ -13,9 +13,11 @@ import { emptyFilters, type ScreenerFilters } from '../domain/filters';
 import { SORT_KEYS, type ScreenerSort } from '../domain/sort';
 import {
   MAX_ISSUERS,
+  MAX_ISSUER_LENGTH,
   MAX_SEARCH_LENGTH,
   URL_SETTLE_MS,
   browserHistory,
+  canonicalSearch,
   createUrlWriter,
   readFilters,
   writeFilters,
@@ -222,6 +224,39 @@ describe('readFilters and writeFilters', () => {
         .issuers,
     ).toHaveLength(MAX_ISSUERS);
   });
+
+  it(`keeps issuer values of 1 to ${MAX_ISSUER_LENGTH} characters and drops longer ones before the cap`, () => {
+    const atLimit = 'b'.repeat(MAX_ISSUER_LENGTH);
+    const over = 'b'.repeat(MAX_ISSUER_LENGTH + 1);
+    const names = Array.from({ length: MAX_ISSUERS }, (_, i) => `I${String(i).padStart(2, '0')}`);
+    const search = [over, ...names].map((name) => `issuer=${name}`).join('&');
+
+    expect(MAX_ISSUER_LENGTH).toBe(256);
+    expect(readFilters(`issuer=${atLimit}`).filters.issuers).toEqual([atLimit]);
+    expect(readFilters(`issuer=${over}`).filters.issuers).toEqual([]);
+    expect(readFilters(search).filters.issuers).toEqual(names);
+    expect(writeFilters({ ...emptyFilters(), issuers: [over] }, { key: 'rating' })).toBe('');
+  });
+
+  it('drops the order with a present but invalid or repeated sort, and keeps a lone order', () => {
+    expect(readFilters('sort=duration&order=desc').sort).toEqual({ key: 'rating' });
+    expect(readFilters('sort=price&sort=coupon&order=desc').sort).toEqual({ key: 'rating' });
+    expect(readFilters('sort=&order=desc').sort).toEqual({ key: 'rating' });
+    expect(readFilters('order=desc').sort).toEqual({ key: 'rating', order: 'desc' });
+    expect(readFilters('sort=price&order=desc').sort).toEqual({ key: 'price', order: 'desc' });
+  });
+
+  it('reads malformed percent-encoding without throwing and writes well-formed output', () => {
+    const read = readFilters('q=%&issuer=%E0%A4&couponMin=%ZZ');
+    const query = writeFilters(read.filters, read.sort);
+
+    expect(read.filters.q).toBe('%');
+    expect(read.filters.issuers).toEqual(['\uFFFD']);
+    expect(read.filters.coupon).toEqual(['0', '16']);
+    expect(query).toBe('issuer=%EF%BF%BD&q=%25');
+    expect(() => decodeURIComponent(query)).not.toThrow();
+    expect(canonicalSearch(query)).toBe(query);
+  });
 });
 
 describe('createUrlWriter', () => {
@@ -267,6 +302,39 @@ describe('createUrlWriter', () => {
     expect(timers.pending).toBe(0);
   });
 
+  it('replaces a non-canonical landing query on the first write, adding no entry', () => {
+    const history = new FakeHistory();
+    history.current = 'utm_source=x&ratingGrade=AAA&ratingGrade=AA&sort=rating';
+    const writer = createUrlWriter(history, new FakeTimers());
+
+    writer.write({ ...emptyFilters(), ratingGrades: ['AAA', 'AA'] }, sort);
+
+    expect(history.calls).toEqual(['replace ratingGrade=AA&ratingGrade=AAA']);
+  });
+
+  it('replaces a non-canonical landing query, then pushes a different first change', () => {
+    const history = new FakeHistory();
+    history.current = 'q=tata&order=asc';
+    const writer = createUrlWriter(history, new FakeTimers());
+
+    writer.write(withQ('bajaj'), sort);
+
+    expect(history.calls).toEqual(['replace q=tata', 'push q=bajaj']);
+  });
+
+  it('writes nothing when the current query is non-canonical but equivalent, as after Back', () => {
+    const history = new FakeHistory();
+    const writer = createUrlWriter(history, new FakeTimers());
+    writer.write(withQ("d'souza"), sort);
+    writer.settle();
+    history.current = 'sort=rating&q=d%27souza&utm_medium=x&q2=';
+    history.calls.length = 0;
+
+    writer.write(withQ("d'souza"), sort);
+
+    expect(history.calls).toEqual([]);
+  });
+
   it('settle ends the window, so the next change pushes', () => {
     const history = new FakeHistory();
     const timers = new FakeTimers();
@@ -300,5 +368,34 @@ describe('browserHistory', () => {
     expect(window.location.pathname + window.location.search).toBe('/screen');
     expect(window.history.length).toBe(before + 1);
     expect(port.query()).toBe('');
+  });
+
+  it('keeps the hash when it writes', () => {
+    window.history.replaceState(null, '', '/screen?q=old#rows');
+    const port = browserHistory();
+
+    port.push('q=new');
+    expect(window.location.search + window.location.hash).toBe('?q=new#rows');
+    port.replace('');
+    expect(window.location.pathname + window.location.search + window.location.hash).toBe(
+      '/screen#rows',
+    );
+  });
+
+  it('writes nothing again after the browser encodes an apostrophe', () => {
+    window.history.replaceState(null, '', '/');
+    const port = browserHistory();
+    const writer = createUrlWriter(port, new FakeTimers());
+    const filters: ScreenerFilters = { ...emptyFilters(), q: "d'souza" };
+    const before = window.history.length;
+
+    writer.write(filters, { key: 'rating' });
+    writer.settle();
+    const after = window.history.length;
+    writer.write(filters, { key: 'rating' });
+
+    expect(after).toBe(before + 1);
+    expect(window.history.length).toBe(after);
+    expect(readFilters(window.location.search).filters.q).toBe("d'souza");
   });
 });
