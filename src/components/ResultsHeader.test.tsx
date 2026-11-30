@@ -68,10 +68,23 @@ describe('U-WEB-09 ResultsHeader', () => {
     expect(summary()).toBe('1 bond match100% rated A or better1 issuer');
   });
 
-  it('shows no summary before the first facets response', () => {
-    renderHeader(emptyFilters(), null);
+  it('shows no summary before the first facets response, but keeps the live region', () => {
+    const { rerender } = render(
+      <ResultsHeader filters={emptyFilters()} facets={null} onChange={vi.fn()} />,
+    );
+    const live = document.querySelector('.match-summary');
 
-    expect(document.querySelector('.match-summary')).toBeNull();
+    expect(live?.getAttribute('aria-live')).toBe('polite');
+    expect(live?.textContent).toBe('');
+    rerender(
+      <ResultsHeader
+        filters={emptyFilters()}
+        facets={facetsWith({ matching: 2, ratedAOrBetter: 1, issuers: 1 })}
+        onChange={vi.fn()}
+      />,
+    );
+    expect(document.querySelector('.match-summary')).toBe(live);
+    expect(summary()).toBe('2 bonds match50% rated A or better1 issuer');
   });
 
   it('presses the active preset and applies or clears a preset on click (AC-6)', () => {

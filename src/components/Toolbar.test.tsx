@@ -182,9 +182,9 @@ describe('U-WEB-09 ColumnsMenu', () => {
     const rating = within(menu).getByRole('checkbox', { name: 'Rating' });
 
     done.focus();
-    fireEvent.keyDown(done, { key: 'Tab' });
+    expect(fireEvent.keyDown(done, { key: 'Tab' })).toBe(false);
     expect(document.activeElement).toBe(first);
-    fireEvent.keyDown(first, { key: 'Tab', shiftKey: true });
+    expect(fireEvent.keyDown(first, { key: 'Tab', shiftKey: true })).toBe(false);
     expect(document.activeElement).toBe(done);
     rating.focus();
     expect(fireEvent.keyDown(rating, { key: 'Tab' })).toBe(true);
@@ -197,9 +197,11 @@ describe('U-WEB-09 ColumnsMenu', () => {
     render(<StatefulMenu initial={COLUMN_SET_COLUMNS.essentials} />);
     const button = screen.getByRole('button', { name: 'Columns' });
 
-    fireEvent.keyDown(within(openMenu()).getByRole('checkbox', { name: 'Rating' }), {
-      key: 'Escape',
-    });
+    expect(
+      fireEvent.keyDown(within(openMenu()).getByRole('checkbox', { name: 'Rating' }), {
+        key: 'Escape',
+      }),
+    ).toBe(false);
     expect(screen.queryByRole('dialog')).toBeNull();
     expect(document.activeElement).toBe(button);
     fireEvent.click(within(openMenu()).getByRole('button', { name: 'Done' }));
@@ -220,8 +222,11 @@ describe('U-WEB-09 ColumnsMenu', () => {
   });
 
   it('closes on its button and on a click outside, but not on a click inside', () => {
+    const added = vi.spyOn(document, 'addEventListener');
+    const removed = vi.spyOn(document, 'removeEventListener');
     render(<StatefulMenu initial={COLUMN_SET_COLUMNS.essentials} />);
     const button = screen.getByRole('button', { name: 'Columns' });
+    const elsewhere = screen.getByRole('button', { name: 'Elsewhere' });
 
     openMenu();
     fireEvent.click(button);
@@ -229,7 +234,16 @@ describe('U-WEB-09 ColumnsMenu', () => {
     const menu = openMenu();
     fireEvent.click(within(menu).getByRole('group', { name: 'Column sets' }));
     expect(screen.getByRole('dialog', { name: 'Columns' })).toBe(menu);
-    fireEvent.click(screen.getByRole('button', { name: 'Elsewhere' }));
+    elsewhere.focus();
+    fireEvent.click(elsewhere);
     expect(screen.queryByRole('dialog')).toBeNull();
+    expect(document.activeElement).toBe(elsewhere);
+    const listeners = added.mock.calls.filter(([type]) => type === 'click').map(([, fn]) => fn);
+    expect(listeners).toHaveLength(2);
+    for (const listener of listeners) {
+      expect(removed).toHaveBeenCalledWith('click', listener);
+    }
+    added.mockRestore();
+    removed.mockRestore();
   });
 });

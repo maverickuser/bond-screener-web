@@ -22,21 +22,26 @@ function counted(count: number, one: string, many: string): string {
 /**
  * MatchSummary renders the facets totals: the match count, "% rated A or better" (left out when
  * nothing matches) and the issuer count. The percentage is the API's two counts' ratio, rounded.
+ * The live region is always rendered, empty before the first facets, so the first summary is read.
  */
-function MatchSummary({ totals }: { readonly totals: FacetsView['totals'] }) {
-  const rated = formatRatedAOrBetter(totals);
+function MatchSummary({ totals }: { readonly totals: FacetsView['totals'] | null }) {
+  const rated = totals === null ? null : formatRatedAOrBetter(totals);
   return (
     <p className="match-summary" aria-live="polite">
-      <span className="match-count">{`${counted(totals.matching, 'bond', 'bonds')} match`}</span>
-      {rated !== null && <span className="match-rated">{`${rated} rated A or better`}</span>}
-      <span className="match-issuers">{counted(totals.issuers, 'issuer', 'issuers')}</span>
+      {totals !== null && (
+        <>
+          <span className="match-count">{`${counted(totals.matching, 'bond', 'bonds')} match`}</span>
+          {rated !== null && <span className="match-rated">{`${rated} rated A or better`}</span>}
+          <span className="match-issuers">{counted(totals.issuers, 'issuer', 'issuers')}</span>
+        </>
+      )}
     </p>
   );
 }
 
 /**
  * ResultsHeader renders the search box, the preset buttons (pressed while their filters are the
- * current ones; a click on the active preset clears it), the match summary once facets have loaded,
+ * current ones; a click on the active preset clears it), the match summary (empty until facets load),
  * and one remove button per active tag followed by "Clear all" while any filter is set. Every action
  * passes the whole new filter set to onChange.
  */
@@ -61,7 +66,7 @@ export function ResultsHeader({ filters, facets, onChange }: ResultsHeaderProps)
           </button>
         ))}
       </div>
-      {facets !== null && <MatchSummary totals={facets.totals} />}
+      <MatchSummary totals={facets?.totals ?? null} />
       {tags.length > 0 && (
         <div className="active-tags">
           <ul aria-label="Active filters">
