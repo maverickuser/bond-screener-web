@@ -186,7 +186,21 @@ paging --failure after retries--> loaded with an inline "Could not load more" an
     - At the top, the maximum slider's `aria-valuetext` reads "16% or more, no upper bound", and an `output` summarises the range ("9% and above", "0 yrs to 1 yrs").
     - The histogram is an `ol` labelled "Bonds by coupon rate", with one item per bin and the text "15% to 15.5%: 30". Its height is in the CSS custom property `--bar-height`, set through React's `style` property (section 6).
     - The hint reads "N bonds have no coupon on record." ("maturity date" for maturity) when the unknown count is above 0. While the range is active it adds "and are hidden while this is set", because unknown coupons, and undated or unknown maturities, drop out only while the range is active (DPS LLD 20.7).
-- **Search box.** Free text, at most 64 characters (the input refuses more). While typing, suggestions list up to six of the facets response's `issuers` that contain the text. Picking one adds it to the issuer filter and clears the text.
+
+  The rail (W7b) is `FilterRail` (`components/FilterRail.tsx`), presentational. Its props are `filters`, `facets` (null before the first facets response), `issuerSearch`, `onIssuerSearchChange(text)` and `onChange(filters)`, which receives the whole new filter set.
+  - Each section is a `section` labelled by its `h2`, with info buttons beside headings, legends and checkbox labels.
+  - The seven chip groups are driven by one table keyed by the facets group.
+  - Issuer (`IssuerFilter`), a `fieldset`:
+    - a search box of at most 64 characters (the API's `issuerSearch` limit; the input refuses more);
+    - the facets' issuers as chips with counts, in the facets' order, then any selected issuer the facets do not list, without a count, so it can be cleared;
+    - with 20 selected, the other issuers are disabled and "At most 20 issuers can be selected." is shown; "No issuer matches." is shown when the list is empty.
+  - The flags are checkboxes: "Include bonds that have already matured" and "Hide bonds with a recorded payment default".
+  - The "needs data" entries are disabled buttons named "Industry needs data", "Listing status needs data", "Tax treatment needs data" and "Open for subscription needs data" (AC-7).
+- **Search box.** Free text, at most 64 characters (the input refuses more). While typing, suggestions list up to six of the facets response's `issuers` that contain the text. Picking one adds it to the issuer filter and clears the text. Built in W7b as `SearchBox` (`components/SearchBox.tsx`; the header places it in W8), with props `filters`, the facets' `issuers` and `onChange(filters)`:
+  - suggestions match the normalised text, ignoring case;
+  - they leave out selected issuers and keep the facets' order;
+  - each is a button named like "HDFC Bank Limited 1 bond", disabled while 20 issuers are selected;
+  - there is no arrow-key navigation of the suggestions (tech debt).
 - **Toolbar** (AC-10, AC-12):
   - Sort select: Rating best first, Coupon high to low, Maturity soonest, Price in ₹ low to high, Issuer A to Z, Traded volume high to low.
   - Group by issuer, Compact rows, Hide filters.
