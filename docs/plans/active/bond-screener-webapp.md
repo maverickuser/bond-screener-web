@@ -135,3 +135,8 @@ Stacks:
   - `RangeFilter`: paired slider and number inputs on the 0.25 grid, the top value as no upper bound, the histogram, and the unknown-count hint, which adds "hidden while this is set" while the range is active.
   - In `src/domain`: `histogram.ts`, `toggleValue` (refuses a 21st issuer) and standalone chip labels (W5 R4); the API limits now live in `domain/filters.ts` (W4 R10).
   - Tests: U-WEB-18.
+- 2026-11-30: W7a review round 1 (reviewed fe1ca48). Fixes:
+  - R1, blocking: number inputs no longer apply a value that crosses the other end while it is typed; it is held until blur or Enter, and only sliders cross at once.
+  - R2: a bounded maturity range includes the bin its maximum ends on.
+  - R3: the minimum slider's value text is tested.
+  - R5: a bin with any bond gets at least 1% of the height.

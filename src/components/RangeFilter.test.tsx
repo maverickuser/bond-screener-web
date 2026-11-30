@@ -1,6 +1,7 @@
 // U-WEB-18 (ranges): paired range and number inputs on the 0.25 grid, the top value as no upper
 // bound, the histogram bins and the unknown-count hint (LLD 4.2, AC-4).
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
+import { useState } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { emptyFilters, type BoundRange, type RangeKind } from '../domain/filters';
 import { histogramBars, type Histograms } from '../domain/histogram';
@@ -63,6 +64,36 @@ function input(role: 'slider' | 'spinbutton', name: string): HTMLInputElement {
   return screen.getByRole(role, { name }) as HTMLInputElement;
 }
 
+/**
+ * StatefulCoupon renders the coupon range holding its own value, as the app will, and reports every
+ * range it is given to onChange.
+ */
+function StatefulCoupon({
+  initial,
+  onChange,
+}: {
+  readonly initial: BoundRange;
+  readonly onChange: (next: BoundRange) => void;
+}) {
+  const [value, setValue] = useState(initial);
+  return (
+    <RangeFilter
+      kind="coupon"
+      legend="Coupon rate"
+      unit="%"
+      topic="coupon"
+      value={value}
+      bars={null}
+      unknownCount={null}
+      unknownNoun="coupon"
+      onChange={(next) => {
+        onChange(next);
+        setValue(next);
+      }}
+    />
+  );
+}
+
 describe('U-WEB-18 RangeFilter', () => {
   it('pairs a range and a number input at each end, on the 0.25 grid from 0 to the top', () => {
     for (const [kind, top] of [
@@ -87,6 +118,7 @@ describe('U-WEB-18 RangeFilter', () => {
       '16% or more, no upper bound',
     );
     expect(screen.getByRole('status').textContent).toBe('9% and above');
+    expect(input('slider', 'Coupon rate minimum').getAttribute('aria-valuetext')).toBe('9%');
     cleanup();
 
     renderRange('maturityYears', ['0', '1']);
@@ -110,6 +142,50 @@ describe('U-WEB-18 RangeFilter', () => {
       ['7.5', '7.5'],
       ['8', '9.5'],
     ]);
+  });
+
+  it('applies a typed maximum without touching the minimum while it is typed (review R1)', () => {
+    const onChange = vi.fn<(next: BoundRange) => void>();
+    render(<StatefulCoupon initial={['9', '16']} onChange={onChange} />);
+    const max = input('spinbutton', 'Coupon rate maximum');
+
+    fireEvent.change(max, { target: { value: '1' } });
+    expect(onChange).not.toHaveBeenCalled();
+    expect(max.value).toBe('1');
+    expect(input('spinbutton', 'Coupon rate minimum').value).toBe('9');
+    fireEvent.change(max, { target: { value: '12' } });
+    fireEvent.blur(max);
+
+    expect(onChange.mock.calls).toEqual([[['9', '12']]]);
+    expect(input('spinbutton', 'Coupon rate minimum').value).toBe('9');
+    expect(max.value).toBe('12');
+  });
+
+  it('commits a typed value that crosses the other end on blur, moving both ends', () => {
+    const onChange = vi.fn<(next: BoundRange) => void>();
+    render(<StatefulCoupon initial={['9', '16']} onChange={onChange} />);
+    const max = input('spinbutton', 'Coupon rate maximum');
+
+    fireEvent.change(max, { target: { value: '5' } });
+    expect(onChange).not.toHaveBeenCalled();
+    fireEvent.blur(max);
+
+    expect(onChange.mock.calls).toEqual([[['5', '5']]]);
+    expect(input('spinbutton', 'Coupon rate minimum').value).toBe('5');
+    expect(max.value).toBe('5');
+  });
+
+  it('commits a crossing value on Enter, and ignores other keys', () => {
+    const onChange = renderRange('coupon', ['8', '10']);
+    const min = input('spinbutton', 'Coupon rate minimum');
+
+    fireEvent.change(min, { target: { value: '12' } });
+    fireEvent.keyDown(min, { key: 'Tab' });
+    expect(onChange).not.toHaveBeenCalled();
+    fireEvent.keyDown(min, { key: 'Enter' });
+    fireEvent.blur(min);
+
+    expect(onChange.mock.calls).toEqual([[['12', '12']]]);
   });
 
   it('holds number input that is off the grid or out of range without applying it', () => {

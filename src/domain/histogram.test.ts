@@ -83,6 +83,28 @@ describe('U-WEB-18 histogramBars', () => {
     );
   });
 
+  it('includes the bin a bounded maturity maximum ends on (review R2)', () => {
+    expect(histogramBars(FACETS, 'maturityYears', ['0', '0.5']).map((bar) => bar.inRange)).toEqual([
+      true,
+      true,
+      false,
+    ]);
+  });
+
+  it('gives a bin with any bond at least 1% of the height (review R5)', () => {
+    const facets = facetsWith(
+      [
+        { from: 0, to: 8, count: 1000 },
+        { from: 8, to: null, count: 1 },
+      ],
+      [],
+    );
+
+    expect(histogramBars(facets, 'coupon', ['0', '16']).map((bar) => bar.heightPercent)).toEqual([
+      100, 1,
+    ]);
+  });
+
   it('treats an invalid range as the whole range and all-zero bins as zero height', () => {
     const zero = facetsWith([{ from: 0, to: null, count: 0 }], []);
 

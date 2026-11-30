@@ -46,8 +46,10 @@ function unknownHint(count: number, noun: string, active: boolean): string {
 
 /**
  * RangeFilter renders a range as a fieldset. Each end has a slider and a number input with the same
- * name; moving one end past the other moves both. Number input that is off the grid or out of range
- * is shown as typed but not applied, and is discarded when the input loses focus.
+ * name. A slider applies at once, and moving one end past the other moves both. A number input
+ * applies an on-grid value that does not cross the other end at once; a value that would cross is
+ * held as typed and applied on blur or Enter, moving both ends; a value off the grid or out of
+ * range is held as typed and discarded on blur or Enter.
  */
 export function RangeFilter({
   kind,
@@ -68,18 +70,45 @@ export function RangeFilter({
     boundQuarters(value[1], kind) ?? grid.length - 1,
   ];
 
-  /** setEnd applies a bound typed or slid at one end, when it is on the grid. */
-  function setEnd(end: 0 | 1, text: string): void {
-    const next = boundQuarters(text, kind);
-    const draft = next === null ? text : null;
-    setDrafts(end === 0 ? [draft, drafts[1]] : [drafts[0], draft]);
-    if (next === null) {
-      return;
-    }
+  /** apply sets one end to a bound in quarters; past the other end it moves both ends. */
+  function apply(end: 0 | 1, next: number): void {
     const other = quarters[1 - end] ?? 0;
     const low = end === 0 ? next : Math.min(next, other);
     const high = end === 1 ? next : Math.max(next, other);
     onChange([grid[low] ?? '0', grid[high] ?? top]);
+  }
+
+  /** setDraft holds the typed text of one end, or clears it with null. */
+  function setDraft(end: 0 | 1, draft: string | null): void {
+    setDrafts(end === 0 ? [draft, drafts[1]] : [drafts[0], draft]);
+  }
+
+  /**
+   * type applies a typed bound that is on the grid and does not cross the other end; anything else
+   * is held as a draft until blur or Enter, so a partly typed number never moves the other end.
+   */
+  function type(end: 0 | 1, text: string): void {
+    const next = boundQuarters(text, kind);
+    const other = quarters[1 - end] ?? 0;
+    if (next === null || (end === 0 ? next > other : next < other)) {
+      setDraft(end, text);
+      return;
+    }
+    setDraft(end, null);
+    apply(end, next);
+  }
+
+  /** commit applies a held draft that is on the grid (moving both ends if it crosses) and clears it. */
+  function commit(end: 0 | 1): void {
+    const draft = drafts[end];
+    if (draft === null || draft === undefined) {
+      return;
+    }
+    setDraft(end, null);
+    const next = boundQuarters(draft, kind);
+    if (next !== null) {
+      apply(end, next);
+    }
   }
 
   const atTop = quarters[1] === grid.length - 1;
@@ -106,9 +135,7 @@ export function RangeFilter({
       {END_NAMES.map((name, end) => {
         const bound = grid[quarters[end] ?? 0] ?? '';
         const label = `${legend} ${name}`;
-        const handle = (text: string) => {
-          setEnd(end === 0 ? 0 : 1, text);
-        };
+        const side = end === 0 ? 0 : 1;
         return (
           <span className={`range-end range-${name}`} key={name}>
             <input
@@ -122,7 +149,10 @@ export function RangeFilter({
               step="0.25"
               value={bound}
               onChange={(event) => {
-                handle(event.target.value);
+                const next = boundQuarters(event.target.value, kind);
+                if (next !== null) {
+                  apply(side, next);
+                }
               }}
             />
             <input
@@ -134,10 +164,15 @@ export function RangeFilter({
               step="0.25"
               value={drafts[end] ?? bound}
               onChange={(event) => {
-                handle(event.target.value);
+                type(side, event.target.value);
               }}
               onBlur={() => {
-                setDrafts([null, null]);
+                commit(side);
+              }}
+              onKeyDown={(event) => {
+                if (event.key === 'Enter') {
+                  commit(side);
+                }
               }}
             />
           </span>

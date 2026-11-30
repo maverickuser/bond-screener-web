@@ -8,7 +8,10 @@ import type { FacetsView } from './viewTypes';
 export interface HistogramBar {
   readonly label: string;
   readonly count: number;
-  /** heightPercent is the count as a whole percent of the tallest bin's count (0 when all are 0). */
+  /**
+   * heightPercent is the count as a whole percent of the tallest bin's count: 0 for an empty bin, and
+   * at least 1 for a bin with any bond, so it never looks empty.
+   */
   readonly heightPercent: number;
   /** inRange is true when the bin overlaps the selected range (every bin for the whole range). */
   readonly inRange: boolean;
@@ -68,7 +71,7 @@ export function histogramBars(
   return bins.map((bin) => ({
     label: bin.label,
     count: bin.count,
-    heightPercent: tallest === 0 ? 0 : Math.round((bin.count * 100) / tallest),
+    heightPercent: bin.count === 0 ? 0 : Math.max(1, Math.round((bin.count * 100) / tallest)),
     inRange: (bin.to === null || bin.to > min) && (max === grid.length - 1 || bin.from <= max),
   }));
 }
