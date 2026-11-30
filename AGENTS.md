@@ -2,7 +2,7 @@
 
 This file follows the open [AGENTS.md](https://github.com/agentsmd/agents.md) convention. It is the entry point for any coding agent or new contributor and links to detailed documents rather than repeating them.
 
-Only the toolchain, the quality gates, CI, a placeholder app shell, the domain (`src/domain`: filters, canonical query, sort, volume period, formatting, view types, presets, active tags, enum labels, columns, explanations, histogram bars), the info button with its popover and the filter rail's chip groups and range filter (`src/components`, not yet wired into the app), the state module's URL codec, preferences storage and random source (`src/state`), the API client (`src/api`: `HttpScreenerClient` and `withRetries`) and the Terraform root (never applied) are built; no screener screen exists and nothing is deployed. `docs/plans/implementation-status.md` records what is built, verified and deployed. Only claim a module, command or feature exists after inspecting the checkout.
+Only the toolchain, the quality gates, CI, a placeholder app shell, the domain (`src/domain`: filters, canonical query, sort, volume period, formatting, view types, presets, active tags, enum labels, columns, explanations, histogram bars), the info button with its popover, the filter rail and the search box (`src/components`, not yet wired into the app), the state module's URL codec, preferences storage and random source (`src/state`), the API client (`src/api`: `HttpScreenerClient` and `withRetries`) and the Terraform root (never applied) are built; no screener screen exists and nothing is deployed. `docs/plans/implementation-status.md` records what is built, verified and deployed. Only claim a module, command or feature exists after inspecting the checkout.
 
 ## Purpose
 
@@ -49,7 +49,7 @@ src/
   state/                  url.ts (URL codec and history writer), preferences.ts (bs-prefs storage),
                           random.ts (the random source); the query lifecycle arrives in W13
   components/             presentational React components: the info button and its popover, the
-                          filter rail's chip groups and range filter
+                          filter rail (chip groups, ranges, issuer filter) and the search box
   app/                    wiring and the main.tsx entry; today a placeholder page
 infra/
   application/            Terraform root (LLD 8): site bucket, OAC, ACM in us-east-1, distribution with the /v1/screener/*

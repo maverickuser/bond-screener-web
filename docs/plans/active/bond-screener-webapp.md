@@ -44,7 +44,7 @@ The task DAG for both repositories is in the lead plan and its `tasks.json` in d
 | W5 | bond-screener-web | SW1 | code | Domain: presets, active tags and Clear all, column definitions and sets | 200 | W4 | U-WEB-07, U-WEB-08, U-WEB-13 | - | `feat/bond-screener-webapp-domain-presets-tags` | [#7](https://github.com/maverickuser/bond-screener-web/pull/7) | merged (b7f55e5) |
 | W6 | bond-screener-web | SW2 | code | Info buttons, popovers and the explanations content | 230 | W5 | U-WEB-15 | - | `feat/bond-screener-webapp-info-popovers` | [#9](https://github.com/maverickuser/bond-screener-web/pull/9) | merged (8e9469e) |
 | W7a | bond-screener-web | SW2 | code | Filter rail building blocks: chip groups with facet counts, coupon and maturity ranges with histograms and the unknown-count hint, histogram bars, toggleValue, chip labels, API limits in domain | 345 | W6 | U-WEB-18 | - | `feat/bond-screener-webapp-filter-rail` | - | committed |
-| W7b | bond-screener-web | SW2 | code | Filter rail assembly: the rail's sections, issuer search and multi-select (at most 20), the search box, flags and needs-data entries | 360 | W7a | U-WEB-18 | - | `feat/bond-screener-webapp-filter-rail-assembly` | - | planned |
+| W7b | bond-screener-web | SW2 | code | Filter rail assembly: the rail's sections, issuer search and multi-select (at most 20), the search box, flags and needs-data entries | 360 | W7a | U-WEB-18 | - | `feat/bond-screener-webapp-filter-rail-assembly` | - | committed |
 | W8 | bond-screener-web | SW2 | code | Results header, presets bar, active tags, toolbar (sort, group, compact, hide filters) and the columns menu | 330 | W7b | U-WEB-09 | - | `feat/bond-screener-webapp-header-toolbar` | - | planned |
 | W9 | bond-screener-web | SW2 | code | Table, sortable headers, group rows, mobile cards and row detail | 380 | W8 | U-WEB-14 | - | `feat/bond-screener-webapp-table-detail` | - | planned |
 | W10a | bond-screener-web | SW2 | code | States: stale banner, empty state with suggestions, error and retry states | 230 | W9 | U-WEB-10, U-WEB-11 | - | `feat/bond-screener-webapp-states` | - | planned |
@@ -140,3 +140,8 @@ Stacks:
   - R2: a bounded maturity range includes the bin its maximum ends on.
   - R3: the minimum slider's value text is tested.
   - R5: a bin with any bond gets at least 1% of the height.
+- 2026-11-30: W7b committed on `feat/bond-screener-webapp-filter-rail-assembly`, stacked on W7a. It adds:
+  - `FilterRail`: the design's sections, seven chip groups from one table, both ranges, Include matured, Hide recorded payment defaults and the disabled "needs data" entries;
+  - `IssuerFilter`: issuer search and counts, at most 20;
+  - `SearchBox`: at most 64 characters, up to six issuer suggestions.
+  - Tests: U-WEB-18 and its catalogue text.
