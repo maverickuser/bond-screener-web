@@ -151,7 +151,7 @@ describe('U-WEB-15 InfoButton', () => {
     expect(document.activeElement).toBe(other);
   });
 
-  it('stops a handled Esc at the wrapper, so an enclosing drawer stays open', () => {
+  it('stops and prevents a handled Esc at the wrapper, so an enclosing drawer stays open', () => {
     const outer = vi.fn();
     const onDocument = vi.fn();
     document.addEventListener('keydown', onDocument);
@@ -163,11 +163,12 @@ describe('U-WEB-15 InfoButton', () => {
     const button = screen.getByRole('button', { name: 'About Coupon' });
     fireEvent.click(button);
 
-    fireEvent.keyDown(screen.getByRole('dialog'), { key: 'Escape' });
+    const handled = fireEvent.keyDown(screen.getByRole('dialog'), { key: 'Escape' });
+    expect(handled, 'a handled Esc is marked defaultPrevented').toBe(false);
     expect(outer).not.toHaveBeenCalled();
     expect(onDocument).not.toHaveBeenCalled();
 
-    fireEvent.keyDown(button, { key: 'Escape' });
+    expect(fireEvent.keyDown(button, { key: 'Escape' })).toBe(true);
     expect(outer).toHaveBeenCalledTimes(1);
     expect(onDocument).toHaveBeenCalledTimes(1);
     document.removeEventListener('keydown', onDocument);
@@ -184,18 +185,28 @@ describe('U-WEB-15 InfoButton', () => {
     expect(document.activeElement).toBe(document.body);
   });
 
-  it('is phrasing content, valid inside a label within a paragraph', () => {
+  it('is phrasing content, valid inside a paragraph and a table header', () => {
     const errors = vi.spyOn(console, 'error').mockImplementation(() => undefined);
     const { container } = render(
-      <p>
-        <label>
+      <div>
+        <p>
           Coupon <InfoButton topic="coupon" />
-        </label>
-      </p>,
+        </p>
+        <table>
+          <thead>
+            <tr>
+              <th>
+                Rating <InfoButton topic="rating" />
+              </th>
+            </tr>
+          </thead>
+        </table>
+      </div>,
     );
     fireEvent.click(screen.getByRole('button', { name: 'About Coupon' }));
+    fireEvent.click(screen.getByRole('button', { name: 'About Credit rating' }));
 
-    expect(container.querySelectorAll('p p, p div, label div, label p')).toHaveLength(0);
+    expect(container.querySelectorAll('p p, p div, th div, th p')).toHaveLength(0);
     expect(errors).not.toHaveBeenCalled();
   });
 });

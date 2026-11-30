@@ -9,8 +9,9 @@ export interface InfoButtonProps {
 
 /**
  * InfoButton renders an "i" button that opens a non-modal popover with the topic's title, text and
- * worked example. It is built from phrasing content (spans), so it may sit inside a label or a
- * paragraph. Opening moves focus into the popover. The button, a click outside, or Esc while focus
+ * worked example. It is built from phrasing content (spans), so it may sit inside a paragraph,
+ * heading or table header; it sits next to a control's label, never inside it, because a button
+ * is labelable and would leak into the control's name. Opening moves focus into the popover. The button, a click outside, or Esc while focus
  * is on the button or in the popover closes it and returns focus to the button; Esc elsewhere does
  * nothing to it, and after an outside click focus stays on another control the click focused.
  */
@@ -55,10 +56,12 @@ export function InfoButton({ topic }: InfoButtonProps) {
 
   /**
    * onKeyDown closes the open popover on Esc pressed on the button or in the popover, returns focus
-   * to the button and stops the event, so an enclosing drawer or dialog does not close too.
+   * to the button, and stops and marks the event (defaultPrevented), so an enclosing drawer or menu
+   * does not close too.
    */
   function onKeyDown(event: KeyboardEvent<HTMLSpanElement>): void {
     if (open && event.key === 'Escape') {
+      event.preventDefault();
       event.stopPropagation();
       setOpen(false);
       buttonRef.current?.focus();
