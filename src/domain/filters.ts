@@ -14,6 +14,13 @@ import type { QueryParams } from './canonicalQuery';
 /** BoundRange is a [min, max] pair of decimal strings on the 0.25 grid, such as ["0", "1.5"]. */
 export type BoundRange = readonly [string, string];
 
+/** MAX_SEARCH_LENGTH is the API's limit on the search text, in UTF-16 code units after trimming. */
+export const MAX_SEARCH_LENGTH = 64;
+/** MAX_ISSUERS is the API's limit on distinct issuer values. */
+export const MAX_ISSUERS = 20;
+/** MAX_ISSUER_LENGTH is the API's limit on one issuer value, in UTF-16 code units (maxLength 256). */
+export const MAX_ISSUER_LENGTH = 256;
+
 /** RangeKind names the two range filters. */
 export type RangeKind = 'coupon' | 'maturityYears';
 

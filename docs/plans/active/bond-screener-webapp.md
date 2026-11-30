@@ -43,8 +43,9 @@ The task DAG for both repositories is in the lead plan and its `tasks.json` in d
 | W4 | bond-screener-web | SW1 | code | Domain core: ScreenerFilters, canonicalQuery, ScreenerSort/toggleOrder, VolumePeriod, format, view types for rows, groups and facets | 330 | W3 | U-WEB-17, U-WEB-12 | compatibility | `feat/bond-screener-webapp-domain-core` | [#5](https://github.com/maverickuser/bond-screener-web/pull/5) | merged (a7753b7) |
 | W5 | bond-screener-web | SW1 | code | Domain: presets, active tags and Clear all, column definitions and sets | 200 | W4 | U-WEB-07, U-WEB-08, U-WEB-13 | - | `feat/bond-screener-webapp-domain-presets-tags` | [#7](https://github.com/maverickuser/bond-screener-web/pull/7) | merged (b7f55e5) |
 | W6 | bond-screener-web | SW2 | code | Info buttons, popovers and the explanations content | 230 | W5 | U-WEB-15 | - | `feat/bond-screener-webapp-info-popovers` | [#9](https://github.com/maverickuser/bond-screener-web/pull/9) | merged (8e9469e) |
-| W7 | bond-screener-web | SW2 | code | Filter rail: chip groups with facet counts, coupon and maturity ranges with histograms, issuer search and multi-select, needs-data entries | 370 | W6 | U-WEB-18 | - | `feat/bond-screener-webapp-filter-rail` | - | planned |
-| W8 | bond-screener-web | SW2 | code | Results header, presets bar, active tags, toolbar (sort, group, compact, hide filters) and the columns menu | 330 | W7 | U-WEB-09 | - | `feat/bond-screener-webapp-header-toolbar` | - | planned |
+| W7a | bond-screener-web | SW2 | code | Filter rail building blocks: chip groups with facet counts, coupon and maturity ranges with histograms and the unknown-count hint, histogram bars, toggleValue, chip labels, API limits in domain | 345 | W6 | U-WEB-18 | - | `feat/bond-screener-webapp-filter-rail` | - | committed |
+| W7b | bond-screener-web | SW2 | code | Filter rail assembly: the rail's sections, issuer search and multi-select (at most 20), the search box, flags and needs-data entries | 360 | W7a | U-WEB-18 | - | `feat/bond-screener-webapp-filter-rail-assembly` | - | planned |
+| W8 | bond-screener-web | SW2 | code | Results header, presets bar, active tags, toolbar (sort, group, compact, hide filters) and the columns menu | 330 | W7b | U-WEB-09 | - | `feat/bond-screener-webapp-header-toolbar` | - | planned |
 | W9 | bond-screener-web | SW2 | code | Table, sortable headers, group rows, mobile cards and row detail | 380 | W8 | U-WEB-14 | - | `feat/bond-screener-webapp-table-detail` | - | planned |
 | W10a | bond-screener-web | SW2 | code | States: stale banner, empty state with suggestions, error and retry states | 230 | W9 | U-WEB-10, U-WEB-11 | - | `feat/bond-screener-webapp-states` | - | planned |
 | W10b | bond-screener-web | SW2 | code | Layout and themes: filter drawer, responsive layout, footer, light/dark palettes, reduced motion, self-hosted Inter | 250 | W10a | U-WEB-20 | - | `feat/bond-screener-webapp-layout-themes` | - | planned |
@@ -64,7 +65,7 @@ Stacks:
 | Stack | Order (bottom to top) | Starts from `main` after |
 |---|---|---|
 | SW1 | W1, W2, W3, W4, W5 | – |
-| SW2 | W6, W7, W8, W9, W10a, W10b | W5 merged |
+| SW2 | W6, W7a, W7b, W8, W9, W10a, W10b | W5 merged |
 | SW3 | W11, W12a, W13 | W4 merged |
 | SW4 | W14, W15 | W2 merged; W15 also waits for data-processing-service D4 |
 | SW5 | W16, W17, W18 | W10b and W13 merged |
@@ -128,3 +129,9 @@ Stacks:
 - 2026-11-30: W6 (PR #9) rebased onto `main` b341b4b (W11 merged). Review round 1: Esc closes the popover only from the button or the popover and stops there, so another control keeps focus and an enclosing drawer stays open (LLD 4.2); a regression test for the outside-click listener cleanup; the component is built from spans and the dialog is described by its text and example; issuer-type copy (private NBFCs, type not known) and a worked payment-default example; LLD 3.1 lists every copy edit.
 - 2026-11-30: W6 merged as 8e9469e (#9).
 - 2026-11-30: W12a committed on `feat/bond-screener-webapp-api-client`: `src/api` with `HttpScreenerClient` (the only `fetch` caller: relative GETs with `credentials: 'omit'`, canonical queries through `toBondsQuery` and `toFacetsQuery`, the error kinds, a 10 s timeout, a superseded `AbortError` rethrown, shape-checked bodies) and `withRetries` (busy 3 times under 1, 2 and 4 s, network once under 1 s, injected random and sleep) (U-WEB-02). Typed by the W4 view types; nothing from data-processing-service. LLD 3.2 names the request objects and the separate retry budgets.
+- 2026-11-30: W7 split into W7a (building blocks) and W7b (assembly), to stay inside the ~400-line budget; W8 now depends on W7b.
+- 2026-11-30: W7a committed on `feat/bond-screener-webapp-filter-rail`, on `main` 1780872. It adds:
+  - `ChipGroup` and `Chip`: `aria-pressed` chips with facet counts, dimmed at zero unless selected.
+  - `RangeFilter`: paired slider and number inputs on the 0.25 grid, the top value as no upper bound, the histogram, and the unknown-count hint, which adds "hidden while this is set" while the range is active.
+  - In `src/domain`: `histogram.ts`, `toggleValue` (refuses a 21st issuer) and standalone chip labels (W5 R4); the API limits now live in `domain/filters.ts` (W4 R10).
+  - Tests: U-WEB-18.

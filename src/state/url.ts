@@ -15,18 +15,18 @@ import {
   canonicalRange,
   emptyFilters,
   filterParams,
+  MAX_ISSUER_LENGTH,
+  MAX_ISSUERS,
+  MAX_SEARCH_LENGTH,
   type BoundRange,
   type RangeKind,
   type ScreenerFilters,
 } from '../domain/filters';
 import { DEFAULT_SORT, effectiveOrder, isSortKey, type ScreenerSort } from '../domain/sort';
 
-/** MAX_SEARCH_LENGTH is the API's limit on the search text, in UTF-16 code units after trimming. */
-export const MAX_SEARCH_LENGTH = 64;
-/** MAX_ISSUERS is the API's limit on distinct issuer values. */
-export const MAX_ISSUERS = 20;
-/** MAX_ISSUER_LENGTH is the API's limit on one issuer value, in UTF-16 code units (maxLength 256). */
-export const MAX_ISSUER_LENGTH = 256;
+// The API limits live in domain, so the filter rail refuses the same input this reader drops.
+export { MAX_ISSUER_LENGTH, MAX_ISSUERS, MAX_SEARCH_LENGTH } from '../domain/filters';
+
 /** URL_SETTLE_MS is the debounce window of URL writes, the query lifecycle's 250 ms (LLD 4.1). */
 export const URL_SETTLE_MS = 250;
 

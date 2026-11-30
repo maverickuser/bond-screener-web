@@ -3,6 +3,7 @@
 import {
   canonicalRange,
   emptyFilters,
+  MAX_ISSUERS,
   normaliseSearch,
   type RangeKind,
   type ScreenerFilters,
@@ -169,6 +170,25 @@ export function removeTag(filters: ScreenerFilters, tag: ActiveTag): ScreenerFil
         ),
       };
   }
+}
+
+/**
+ * toggleValue returns the filters with a list filter's value removed when it is selected, otherwise
+ * added at the end. An issuer past MAX_ISSUERS is refused: the filters are returned unchanged.
+ */
+export function toggleValue(
+  filters: ScreenerFilters,
+  field: ListField,
+  value: string,
+): ScreenerFilters {
+  const values = filters[field] as readonly string[];
+  if (values.includes(value)) {
+    return { ...filters, [field]: values.filter((selected) => selected !== value) };
+  }
+  if (field === 'issuers' && new Set(values).size >= MAX_ISSUERS) {
+    return filters;
+  }
+  return { ...filters, [field]: [...values, value] };
 }
 
 /** clearAll returns filters that restrict nothing (the "Clear all" button). */
