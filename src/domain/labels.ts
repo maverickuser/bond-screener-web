@@ -20,13 +20,30 @@ export const RATING_GRADE_LABELS: Readonly<Record<RatingGrade, string>> = {
   UNRATED: 'not rated',
 };
 
-/** RATING_AGENCY_LABELS name each agency group. */
+/** RATING_AGENCY_LABELS name each agency group as shown after "Rated by". */
 export const RATING_AGENCY_LABELS: Readonly<Record<RatingAgency, string>> = {
   CRISIL: 'CRISIL',
   ICRA: 'ICRA',
   INDIA_RATINGS: 'India Ratings',
   CARE: 'CARE',
   OTHER: 'other agencies',
+};
+
+/**
+ * RATING_GRADE_CHIP_LABELS name each rating grade on its own, as the filter rail's chips show it
+ * (the reference design's wording); RATING_GRADE_LABELS are fragments read after "Rating".
+ */
+export const RATING_GRADE_CHIP_LABELS: Readonly<Record<RatingGrade, string>> = {
+  ...RATING_GRADE_LABELS,
+  BELOW_BBB: 'Below BBB',
+  DEFAULT: 'Default (D)',
+  UNRATED: 'Unrated',
+};
+
+/** RATING_AGENCY_CHIP_LABELS name each agency group on its own chip; "Rated by" fragments differ. */
+export const RATING_AGENCY_CHIP_LABELS: Readonly<Record<RatingAgency, string>> = {
+  ...RATING_AGENCY_LABELS,
+  OTHER: 'Others',
 };
 
 /** ISSUER_TYPE_LABELS name each issuer type. */

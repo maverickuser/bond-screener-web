@@ -1,6 +1,6 @@
 // U-WEB-08: active tags, removeTag and Clear all (LLD 3.1, AC-9).
 import { describe, expect, it } from 'vitest';
-import { emptyFilters, type ScreenerFilters } from './filters';
+import { emptyFilters, MAX_ISSUERS, type ScreenerFilters } from './filters';
 import {
   INTEREST_FREQUENCIES,
   ISSUER_TYPES,
@@ -10,7 +10,7 @@ import {
   REPAYMENT_PRIORITIES,
   STRUCTURES,
 } from './enums';
-import { activeTags, clearAll, removeTag } from './tags';
+import { activeTags, clearAll, removeTag, toggleValue } from './tags';
 
 /** EVERYTHING sets every filter, each list with one or two values. */
 const EVERYTHING: ScreenerFilters = {
@@ -200,5 +200,26 @@ describe('U-WEB-08 clearAll', () => {
   it('empties every filter', () => {
     expect(clearAll()).toEqual(emptyFilters());
     expect(activeTags(clearAll())).toEqual([]);
+  });
+});
+
+describe('U-WEB-18 toggleValue', () => {
+  it('adds an unselected value at the end and removes a selected one', () => {
+    const added = toggleValue(EVERYTHING, 'ratingGrades', 'AAA');
+    expect(added.ratingGrades).toEqual(['AA', 'BELOW_BBB', 'AAA']);
+    expect(toggleValue(added, 'ratingGrades', 'AA').ratingGrades).toEqual(['BELOW_BBB', 'AAA']);
+    expect(added.issuers).toEqual(EVERYTHING.issuers);
+  });
+
+  it(`refuses an issuer past ${MAX_ISSUERS} but still removes one`, () => {
+    const names = Array.from({ length: MAX_ISSUERS }, (_, i) => `Issuer ${i}`);
+    const full = { ...emptyFilters(), issuers: names };
+
+    expect(MAX_ISSUERS).toBe(20);
+    expect(toggleValue(full, 'issuers', 'One more')).toBe(full);
+    expect(toggleValue(full, 'issuers', 'Issuer 3').issuers).toHaveLength(MAX_ISSUERS - 1);
+    expect(
+      toggleValue({ ...full, issuers: names.slice(1) }, 'issuers', 'One more').issuers,
+    ).toHaveLength(MAX_ISSUERS);
   });
 });
