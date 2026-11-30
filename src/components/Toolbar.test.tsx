@@ -67,7 +67,7 @@ function checked(menu: HTMLElement): string[] {
 
 describe('U-WEB-09 Toolbar', () => {
   it('offers six sort options and sends the chosen key with its default order (AC-10)', () => {
-    const props = renderToolbar({ sort: { key: 'coupon', order: 'asc' } });
+    const props = renderToolbar({ sort: { key: 'coupon', order: 'desc' } });
     const select = screen.getByRole('combobox', { name: 'Sort by' }) as HTMLSelectElement;
 
     expect(Array.from(select.options).map((option) => option.text)).toEqual([
@@ -83,6 +83,48 @@ describe('U-WEB-09 Toolbar', () => {
     fireEvent.change(select, { target: { value: 'unknown' } });
 
     expect(props.onSortChange.mock.calls).toEqual([[{ key: 'volume' }]]);
+  });
+
+  it('shows a reversed order as an extra selected option, so re-choosing the default sends it', () => {
+    const props = renderToolbar({ sort: { key: 'coupon', order: 'asc' } });
+    const select = screen.getByRole('combobox', { name: 'Sort by' }) as HTMLSelectElement;
+
+    expect(Array.from(select.options).map((option) => option.text)).toEqual([
+      'Rating best first',
+      'Coupon high to low',
+      'Coupon low to high',
+      'Maturity soonest',
+      'Price in ₹ low to high',
+      'Issuer A to Z',
+      'Traded volume high to low',
+    ]);
+    expect(select.selectedOptions[0]?.text).toBe('Coupon low to high');
+    fireEvent.change(select, { target: { value: 'coupon' } });
+    fireEvent.change(select, { target: { value: 'coupon-reversed' } });
+
+    expect(props.onSortChange.mock.calls).toEqual([[{ key: 'coupon' }]]);
+  });
+
+  it('sends another key with its default order while a header has reversed the sort (review R2)', () => {
+    const props = renderToolbar({ sort: { key: 'coupon', order: 'asc' } });
+
+    fireEvent.change(screen.getByRole('combobox', { name: 'Sort by' }), {
+      target: { value: 'rating' },
+    });
+
+    expect(props.onSortChange.mock.calls).toEqual([[{ key: 'rating' }]]);
+  });
+
+  it('shows the reversed default sort, and no extra option for an explicit default order', () => {
+    renderToolbar({ sort: { key: 'rating', order: 'desc' } });
+    const select = screen.getByRole('combobox', { name: 'Sort by' }) as HTMLSelectElement;
+
+    expect(select.selectedOptions[0]?.text).toBe('Rating worst first');
+    cleanup();
+    renderToolbar({ sort: { key: 'rating', order: 'asc' } });
+    const again = screen.getByRole('combobox', { name: 'Sort by' }) as HTMLSelectElement;
+    expect(again.options).toHaveLength(6);
+    expect(again.selectedOptions[0]?.text).toBe('Rating best first');
   });
 
   it('reports the opposite state of each toggle (AC-11, AC-12)', () => {

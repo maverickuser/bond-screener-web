@@ -6,6 +6,7 @@ import {
   COLUMN_SET_LABELS,
   COLUMN_SETS,
   COLUMNS,
+  columnSortKey,
   isColumnId,
   shownColumns,
   toggleColumn,
@@ -107,5 +108,22 @@ describe('isColumnId', () => {
     expect(COLUMN_IDS.every((id) => isColumnId(id))).toBe(true);
     expect(isColumnId('toMaturity')).toBe(false);
     expect(isColumnId('Bond')).toBe(false);
+  });
+});
+
+describe('column sort keys (LLD 4.2, AC-10)', () => {
+  it('maps Bond to issuer and the other Essentials to their own keys; optional columns do not sort', () => {
+    expect(COLUMN_IDS.map((id) => columnSortKey(id))).toEqual([
+      'issuer',
+      'rating',
+      'coupon',
+      'maturity',
+      'price',
+      'volume',
+      null,
+      null,
+      null,
+      null,
+    ]);
   });
 });

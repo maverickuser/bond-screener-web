@@ -66,3 +66,21 @@ export const SORT_LABELS: Readonly<Record<SortKey, string>> = {
   issuer: 'Issuer A to Z',
   volume: 'Traded volume high to low',
 };
+
+/**
+ * REVERSED_SORT_LABELS name each key's reversed order, set from a column header. The toolbar shows
+ * one as an extra selected option while that order applies, so the select never claims the default.
+ */
+export const REVERSED_SORT_LABELS: Readonly<Record<SortKey, string>> = {
+  rating: 'Rating worst first',
+  coupon: 'Coupon low to high',
+  maturity: 'Maturity latest',
+  price: 'Price in ₹ high to low',
+  issuer: 'Issuer Z to A',
+  volume: 'Traded volume low to high',
+};
+
+/** isReversed reports whether a sort applies the opposite of its key's default order. */
+export function isReversed(sort: ScreenerSort): boolean {
+  return effectiveOrder(sort) !== defaultOrder(sort.key);
+}

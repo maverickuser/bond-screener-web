@@ -1,0 +1,391 @@
+// The results list (LLD 4.2, AC-3, AC-10 to AC-13, AC-19): a table with sortable headers and the
+// traded-volume period select, or cards with labelled fields at 700 px or less; issuer group rows
+// that expand; bond rows that open their detail; and the infinite-scroll sentinel.
+import { useEffect, useEffectEvent, useId, useRef, useState, type KeyboardEvent } from 'react';
+import { bondCellText, groupCellText, groupCounts } from '../domain/cells';
+import { columnSortKey, COLUMNS, shownColumns, type ColumnId } from '../domain/columns';
+import { effectiveOrder, toggleOrder, type ScreenerSort } from '../domain/sort';
+import type { BondPageView, BondView, IssuerGroupView } from '../domain/viewTypes';
+import {
+  isVolumePeriod,
+  VOLUME_PERIODS,
+  volumePeriodLabel,
+  type VolumePeriod,
+} from '../domain/volumePeriod';
+import { BondDetail } from './BondDetail';
+
+/** SENTINEL_MARGIN asks for the next page while the sentinel is within 400 px below the viewport. */
+export const SENTINEL_MARGIN = '0px 0px 400px 0px';
+
+/** SentinelObserver is the part of IntersectionObserver the sentinel uses. */
+export interface SentinelObserver {
+  observe(target: Element): void;
+  disconnect(): void;
+}
+
+/** ObserverFactory creates the sentinel's observer; tests inject a fake. */
+export type ObserverFactory = (
+  onChange: (entries: readonly { readonly isIntersecting: boolean }[]) => void,
+  options: { readonly rootMargin: string },
+) => SentinelObserver;
+
+/** browserObserver creates a browser IntersectionObserver. */
+const browserObserver: ObserverFactory = (onChange, options) =>
+  new IntersectionObserver(onChange, options);
+
+/** ExpandedGroup is an expanded issuer group's state, as the query lifecycle's group slice holds it. */
+export interface ExpandedGroup {
+  readonly status: 'idle' | 'loading' | 'loaded' | 'error';
+  readonly data: BondPageView | null;
+}
+
+/** ResultsTableProps describe the loaded list, the display choices and the callbacks. */
+export interface ResultsTableProps {
+  /** page holds every row loaded so far (bonds, or issuer groups when grouped) and the nextToken. */
+  readonly page: BondPageView;
+  readonly columns: readonly ColumnId[];
+  /** layout is 'cards' at 700 px or less (AC-19); app decides it from a media query. */
+  readonly layout: 'table' | 'cards';
+  readonly compact: boolean;
+  readonly sort: ScreenerSort;
+  readonly onSortChange: (sort: ScreenerSort) => void;
+  readonly volumePeriod: VolumePeriod;
+  readonly onVolumePeriodChange: (period: VolumePeriod) => void;
+  /** groups holds each expanded issuer group by groupKey. */
+  readonly groups: Readonly<Record<string, ExpandedGroup>>;
+  /** onExpandGroup expands a group, and retries one that failed. */
+  readonly onExpandGroup: (groupKey: string) => void;
+  readonly onCollapseGroup: (groupKey: string) => void;
+  readonly onLoadMore: () => void;
+  readonly createObserver?: ObserverFactory;
+}
+
+/** RowContext is what every row needs: shown columns, layout, as-of date and the open details. */
+interface RowContext {
+  readonly columns: readonly ColumnId[];
+  readonly cards: boolean;
+  readonly asOfDate: string;
+  readonly idPrefix: string;
+  readonly isOpen: (isin: string) => boolean;
+  readonly toggle: (isin: string) => void;
+}
+
+/** onActivate returns a keydown handler that runs `action` on Enter or Space on the row itself. */
+function onActivate(action: () => void) {
+  return (event: KeyboardEvent<HTMLElement>): void => {
+    if (event.target === event.currentTarget && (event.key === 'Enter' || event.key === ' ')) {
+      event.preventDefault();
+      action();
+    }
+  };
+}
+
+/** PeriodSelect renders the traded-volume period select (AC-12). */
+function PeriodSelect(props: Pick<ResultsTableProps, 'volumePeriod' | 'onVolumePeriodChange'>) {
+  return (
+    <select
+      aria-label="Traded volume period"
+      value={props.volumePeriod}
+      onChange={(event) => {
+        if (isVolumePeriod(event.target.value)) {
+          props.onVolumePeriodChange(event.target.value);
+        }
+      }}
+    >
+      {VOLUME_PERIODS.map((period) => (
+        <option key={period} value={period}>
+          {volumePeriodLabel(period)}
+        </option>
+      ))}
+    </select>
+  );
+}
+
+/** BondName renders a bond's issuer, ISIN and, for a recorded default, the "Default on record" tag. */
+function BondName({ bond }: { readonly bond: BondView }) {
+  return (
+    <>
+      <span className="bond-issuer">{bondCellText('bond', bond, '')}</span>{' '}
+      <span className="bond-isin">{bond.isin}</span>
+      {bond.defaultOnRecord && <span className="tag-default">Default on record</span>}
+    </>
+  );
+}
+
+/** BondRow renders a bond as a focusable row, or a card, that opens and closes its detail. */
+function BondRow({ bond, ctx }: { readonly bond: BondView; readonly ctx: RowContext }) {
+  const open = ctx.isOpen(bond.isin);
+  const detailId = `${ctx.idPrefix}-${bond.isin}`;
+  const toggle = () => {
+    ctx.toggle(bond.isin);
+  };
+  const detail = open && <BondDetail bond={bond} id={detailId} />;
+  if (ctx.cards) {
+    return (
+      <li className="bond-card">
+        <button
+          type="button"
+          aria-expanded={open}
+          aria-controls={open ? detailId : undefined}
+          onClick={toggle}
+        >
+          <BondName bond={bond} />
+        </button>
+        <dl>
+          {ctx.columns.slice(1).map((id) => (
+            <div key={id}>
+              <dt>{COLUMNS[id].cardLabel}</dt>
+              <dd>{bondCellText(id, bond, ctx.asOfDate)}</dd>
+            </div>
+          ))}
+        </dl>
+        {detail}
+      </li>
+    );
+  }
+  return (
+    <>
+      <tr
+        className="bond-row"
+        tabIndex={0}
+        aria-expanded={open}
+        aria-controls={open ? detailId : undefined}
+        onClick={toggle}
+        onKeyDown={onActivate(toggle)}
+      >
+        {ctx.columns.map((id) => (
+          <td key={id}>
+            {id === 'bond' ? <BondName bond={bond} /> : bondCellText(id, bond, ctx.asOfDate)}
+          </td>
+        ))}
+      </tr>
+      {open && (
+        <tr className="detail-row">
+          <td colSpan={ctx.columns.length}>{detail}</td>
+        </tr>
+      )}
+    </>
+  );
+}
+
+/** GroupBody renders an expanded group's bonds, or its loading or error line with Retry. */
+function GroupBody(props: {
+  readonly group: ExpandedGroup;
+  readonly ctx: RowContext;
+  readonly onRetry: () => void;
+}) {
+  const { group, ctx } = props;
+  if (group.status === 'loaded' && group.data !== null) {
+    return group.data.items.map((bond) => <BondRow key={bond.isin} bond={bond} ctx={ctx} />);
+  }
+  const message =
+    group.status === 'error' ? (
+      <>
+        Could not load this issuer&apos;s bonds.{' '}
+        <button type="button" onClick={props.onRetry}>
+          Retry
+        </button>
+      </>
+    ) : (
+      'Loading bonds…'
+    );
+  return ctx.cards ? (
+    <li className="group-status">{message}</li>
+  ) : (
+    <tr className="group-status">
+      <td colSpan={ctx.columns.length}>{message}</td>
+    </tr>
+  );
+}
+
+/**
+ * GroupRow renders an issuer group as a focusable row, or a card, with its counts and aggregates;
+ * a click, Enter or Space expands or collapses it. A single-bond group is a plain bond row.
+ */
+function GroupRow(props: {
+  readonly group: IssuerGroupView;
+  readonly expanded: ExpandedGroup | undefined;
+  readonly ctx: RowContext;
+  readonly onExpand: (groupKey: string) => void;
+  readonly onCollapse: (groupKey: string) => void;
+}) {
+  const { group, expanded, ctx } = props;
+  if (group.bond !== null) {
+    return <BondRow bond={group.bond} ctx={ctx} />;
+  }
+  const open = expanded !== undefined;
+  const toggle = () => {
+    (open ? props.onCollapse : props.onExpand)(group.groupKey);
+  };
+  const name = (
+    <>
+      <span className="group-issuer">{groupCellText('bond', group)}</span>
+      {groupCounts(group).map((count) => (
+        <span key={count} className="group-count">
+          {` ${count}`}
+        </span>
+      ))}
+    </>
+  );
+  const body = expanded !== undefined && (
+    <GroupBody
+      group={expanded}
+      ctx={ctx}
+      onRetry={() => {
+        props.onExpand(group.groupKey);
+      }}
+    />
+  );
+  if (ctx.cards) {
+    return (
+      <li className="group-card">
+        <button type="button" aria-expanded={open} onClick={toggle}>
+          {name}
+        </button>
+        <dl>
+          {ctx.columns
+            .filter((id) => id !== 'bond' && groupCellText(id, group) !== '')
+            .map((id) => (
+              <div key={id}>
+                <dt>{COLUMNS[id].cardLabel}</dt>
+                <dd>{groupCellText(id, group)}</dd>
+              </div>
+            ))}
+        </dl>
+        {body && <ul className="group-bonds">{body}</ul>}
+      </li>
+    );
+  }
+  return (
+    <>
+      <tr
+        className="group-row"
+        tabIndex={0}
+        aria-expanded={open}
+        onClick={toggle}
+        onKeyDown={onActivate(toggle)}
+      >
+        {ctx.columns.map((id) => (
+          <td key={id}>{id === 'bond' ? name : groupCellText(id, group)}</td>
+        ))}
+      </tr>
+      {body}
+    </>
+  );
+}
+
+/** HeaderCell renders a column header: a sort toggle for sortable columns, with aria-sort. */
+function HeaderCell({ id, props }: { readonly id: ColumnId; readonly props: ResultsTableProps }) {
+  const key = columnSortKey(id);
+  const sorted = key !== null && props.sort.key === key;
+  const ariaSort = effectiveOrder(props.sort) === 'asc' ? 'ascending' : 'descending';
+  return (
+    <th scope="col" aria-sort={sorted ? ariaSort : undefined}>
+      {key === null ? (
+        COLUMNS[id].header
+      ) : (
+        <button
+          type="button"
+          onClick={() => {
+            props.onSortChange(toggleOrder(props.sort, key));
+          }}
+        >
+          {COLUMNS[id].header}
+        </button>
+      )}
+      {id === 'volume' && <PeriodSelect {...props} />}
+    </th>
+  );
+}
+
+/**
+ * ResultsTable renders the list: a table whose sortable headers toggle the direction (the Traded
+ * volume header also holds the period select), or cards with labelled fields and the period select
+ * above them. Bond rows open their detail on click, Enter or Space; group rows expand through the
+ * callbacks. While the page has a nextToken, a sentinel after the rows calls onLoadMore when it
+ * comes within 400 px of the viewport. It renders the API's rows in order and computes nothing.
+ */
+export function ResultsTable(props: ResultsTableProps) {
+  const { page, groups, createObserver = browserObserver } = props;
+  const [openIsins, setOpenIsins] = useState<ReadonlySet<string>>(new Set());
+  const sentinelRef = useRef<HTMLDivElement>(null);
+  const idPrefix = useId();
+  const loadMore = useEffectEvent(props.onLoadMore);
+  const nextToken = page.nextToken;
+  const hasMore = nextToken !== null;
+
+  // The observer is recreated whenever the rows or the token change (a page appended, or a new
+  // query whose first page may have as many rows): IntersectionObserver reports only changes, so a
+  // sentinel still in view must be observed afresh to ask again.
+  useEffect(() => {
+    const sentinel = sentinelRef.current;
+    if (!hasMore || sentinel === null) {
+      return undefined;
+    }
+    const observer = createObserver(
+      (entries) => {
+        if (entries.some((entry) => entry.isIntersecting)) {
+          loadMore();
+        }
+      },
+      { rootMargin: SENTINEL_MARGIN },
+    );
+    observer.observe(sentinel);
+    return () => {
+      observer.disconnect();
+    };
+  }, [hasMore, nextToken, page.items, page.groups, createObserver]);
+
+  const ctx: RowContext = {
+    columns: shownColumns(props.columns),
+    cards: props.layout === 'cards',
+    asOfDate: page.asOfDate,
+    idPrefix,
+    isOpen: (isin) => openIsins.has(isin),
+    toggle: (isin) => {
+      setOpenIsins((current) => {
+        const next = new Set(current);
+        if (!next.delete(isin)) {
+          next.add(isin);
+        }
+        return next;
+      });
+    },
+  };
+  const rows =
+    page.groups === null
+      ? page.items.map((bond) => <BondRow key={bond.isin} bond={bond} ctx={ctx} />)
+      : page.groups.map((group) => (
+          <GroupRow
+            key={group.groupKey}
+            group={group}
+            expanded={groups[group.groupKey]}
+            ctx={ctx}
+            onExpand={props.onExpandGroup}
+            onCollapse={props.onCollapseGroup}
+          />
+        ));
+  const className = props.compact ? 'results compact' : 'results';
+  return (
+    <div className={className}>
+      {ctx.cards ? (
+        <>
+          <PeriodSelect {...props} />
+          <ul className="result-cards">{rows}</ul>
+        </>
+      ) : (
+        <table>
+          <thead>
+            <tr>
+              {ctx.columns.map((id) => (
+                <HeaderCell key={id} id={id} props={props} />
+              ))}
+            </tr>
+          </thead>
+          <tbody>{rows}</tbody>
+        </table>
+      )}
+      {hasMore && <div className="scroll-sentinel" ref={sentinelRef} />}
+    </div>
+  );
+}
