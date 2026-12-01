@@ -13,6 +13,7 @@ import {
   type VolumePeriod,
 } from '../domain/volumePeriod';
 import { BondDetail } from './BondDetail';
+import { BUSY_RETRYING } from './ResultStates';
 
 /** SENTINEL_MARGIN asks for the next page while the sentinel is within 400 px below the viewport. */
 export const SENTINEL_MARGIN = '0px 0px 400px 0px';
@@ -39,6 +40,12 @@ export interface ExpandedGroup {
   readonly data: BondPageView | null;
 }
 
+/** PagingStatus is the next-page call's state, as the query lifecycle's paging state holds it. */
+export interface PagingStatus {
+  readonly status: 'idle' | 'loading' | 'error';
+  readonly retrying: 'busy' | 'network' | null;
+}
+
 /** ResultsTableProps describe the loaded list, the display choices and the callbacks. */
 export interface ResultsTableProps {
   /** page holds every row loaded so far (bonds, or issuer groups when grouped) and the nextToken. */
@@ -56,7 +63,10 @@ export interface ResultsTableProps {
   /** onExpandGroup expands a group, and retries one that failed. */
   readonly onExpandGroup: (groupKey: string) => void;
   readonly onCollapseGroup: (groupKey: string) => void;
+  /** onLoadMore asks for the next page; it is also the Retry after a page failed. */
   readonly onLoadMore: () => void;
+  /** paging is the next-page call's state: busy while retried, or failed with an inline Retry. */
+  readonly paging: PagingStatus;
   readonly createObserver?: ObserverFactory;
 }
 
@@ -274,6 +284,34 @@ function GroupRow(props: {
   );
 }
 
+/** PagingLine renders "Busy, retrying" while a page call is retried, or "Could not load more" with Retry. */
+function PagingLine({
+  paging,
+  onRetry,
+}: {
+  readonly paging: PagingStatus;
+  readonly onRetry: () => void;
+}) {
+  if (paging.status === 'error') {
+    return (
+      <p className="paging-error" role="alert">
+        Could not load more.{' '}
+        <button type="button" onClick={onRetry}>
+          Retry
+        </button>
+      </p>
+    );
+  }
+  if (paging.status === 'loading' && paging.retrying === 'busy') {
+    return (
+      <p className="paging-busy" role="status">
+        {BUSY_RETRYING}
+      </p>
+    );
+  }
+  return null;
+}
+
 /** HeaderCell renders a column header: a sort toggle for sortable columns, with aria-sort. */
 function HeaderCell({ id, props }: { readonly id: ColumnId; readonly props: ResultsTableProps }) {
   const key = columnSortKey(id);
@@ -303,7 +341,9 @@ function HeaderCell({ id, props }: { readonly id: ColumnId; readonly props: Resu
  * volume header also holds the period select), or cards with labelled fields and the period select
  * above them. Bond rows open their detail on click, Enter or Space; group rows expand through the
  * callbacks. While the page has a nextToken, a sentinel after the rows calls onLoadMore when it
- * comes within 400 px of the viewport. It renders the API's rows in order and computes nothing.
+ * comes within 400 px of the viewport; below the rows, a failed page shows "Could not load more"
+ * with Retry, and a page retried after a busy answer "Busy, retrying". It renders the API's rows in
+ * order and computes nothing.
  */
 export function ResultsTable(props: ResultsTableProps) {
   const { page, groups, createObserver = browserObserver } = props;
@@ -385,6 +425,7 @@ export function ResultsTable(props: ResultsTableProps) {
           <tbody>{rows}</tbody>
         </table>
       )}
+      <PagingLine paging={props.paging} onRetry={props.onLoadMore} />
       {hasMore && <div className="scroll-sentinel" ref={sentinelRef} />}
     </div>
   );
