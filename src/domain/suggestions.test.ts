@@ -119,6 +119,23 @@ describe('U-WEB-11 emptyStateSuggestions', () => {
     ]);
   });
 
+  it('leaves out a suggestion whose count is 0 (review R1)', () => {
+    const noStructure = facets({ groups: { ...facets().groups, structure: counts(0, 0) } });
+
+    expect(suggest({ structures: ['REGULAR'], seniority: ['SENIOR'] }, noStructure)).toEqual([
+      'Senior → 20',
+    ]);
+  });
+
+  it('returns nothing when every suggestion is 0 (review R1)', () => {
+    const empty = facets({
+      groups: { ...facets().groups, ratingGrade: counts(0, 0) },
+      couponHistogram: { bins: [{ from: 8, to: null, count: 0 }], unknownCount: 0 },
+    });
+
+    expect(suggest({ ratingGrades: ['AA'], coupon: ['8', '10'] }, empty)).toEqual([]);
+  });
+
   it('keeps the tag order for equal counts', () => {
     const tied = facets({
       groups: { ...facets().groups, security: counts(20), seniority: counts(20) },

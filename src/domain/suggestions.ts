@@ -1,5 +1,6 @@
 // Empty-state suggestions (LLD 3.1, AC-15): for each active tag whose removal has a count derivable
-// from the current facets response, the number of bonds without it; at most four, highest first.
+// from the current facets response, the number of bonds without it; at most four, highest first,
+// and none whose count is 0.
 // Only the facet counts the API sent are summed; no row is counted in the browser.
 import { activeTags, type ActiveTag, type ListField } from './tags';
 import type { ScreenerFilters } from './filters';
@@ -55,7 +56,7 @@ function removalCount(filters: ScreenerFilters, facets: FacetsView, tag: ActiveT
 
 /**
  * emptyStateSuggestions returns up to four suggestions, highest count first; equal counts keep the
- * active tags' order.
+ * active tags' order. A suggestion whose count is 0 is left out: removing that filter would not help.
  */
 export function emptyStateSuggestions(
   filters: ScreenerFilters,
@@ -64,7 +65,7 @@ export function emptyStateSuggestions(
   const suggestions: EmptyStateSuggestion[] = [];
   for (const tag of activeTags(filters)) {
     const count = removalCount(filters, facets, tag);
-    if (count !== null) {
+    if (count !== null && count > 0) {
       suggestions.push({ tag, count });
     }
   }

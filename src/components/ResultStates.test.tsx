@@ -77,6 +77,21 @@ describe('U-WEB-11 EmptyState (AC-15)', () => {
     expect(onChange).toHaveBeenLastCalledWith({ ...filters, coupon: ['0', '16'] });
   });
 
+  it('offers only Clear all filters when every suggestion is 0 (review R1)', () => {
+    const zero: FacetsView = {
+      ...FACETS,
+      groups: { ...FACETS.groups, ratingGrade: [{ value: 'AA', count: 0 }] },
+    };
+    const onChange = renderEmpty({ ...emptyFilters(), ratingGrades: ['AA'] }, zero);
+
+    expect(screen.queryByRole('list')).toBeNull();
+    expect(screen.getAllByRole('button').map((button) => button.textContent)).toEqual([
+      'Clear all filters',
+    ]);
+    fireEvent.click(screen.getByRole('button', { name: 'Clear all filters' }));
+    expect(onChange).toHaveBeenLastCalledWith(emptyFilters());
+  });
+
   it('offers Clear all filters, and no suggestions before facets load', () => {
     const onChange = renderEmpty({ ...emptyFilters(), ratingGrades: ['AA'] }, null);
 

@@ -85,6 +85,7 @@ export function EmptyState({ filters, facets, onChange }: EmptyStateProps) {
 /** ListStatusProps are the list slice's status, retry reason and failure, and the two actions. */
 export interface ListStatusProps {
   readonly status: 'idle' | 'loading' | 'loaded' | 'error';
+  /** retrying is non-null only while loading: a retry is pending or in flight. */
   readonly retrying: 'busy' | 'network' | null;
   /** error is the failure after retries; `status` is the HTTP status when the server answered. */
   readonly error: { readonly kind: string; readonly status?: number } | null;

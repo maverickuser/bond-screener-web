@@ -342,7 +342,8 @@ function HeaderCell({ id, props }: { readonly id: ColumnId; readonly props: Resu
  * above them. Bond rows open their detail on click, Enter or Space; group rows expand through the
  * callbacks. While the page has a nextToken, a sentinel after the rows calls onLoadMore when it
  * comes within 400 px of the viewport; below the rows, a failed page shows "Could not load more"
- * with Retry, and a page retried after a busy answer "Busy, retrying". It renders the API's rows in order and computes nothing.
+ * with Retry, and a page retried after a busy answer "Busy, retrying". It renders the API's rows in
+ * order and computes nothing.
  */
 export function ResultsTable(props: ResultsTableProps) {
   const { page, groups, createObserver = browserObserver } = props;
