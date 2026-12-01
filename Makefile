@@ -60,15 +60,17 @@ check-infra:
 	$(TERRAFORM) -chdir=$(INFRA_DIR) validate
 	$(TERRAFORM) -chdir=$(INFRA_DIR) test
 
-## check: every real gate. The stub targets below join it in the PR that makes them real.
-check: lint test-unit coverage-check check-docs build check-infra
+## test-integration: build the site, then run the Playwright tests against it on Chromium, WebKit
+## and Firefox, with /v1/screener/* mocked on the same origin (LLD 9.1). Needs the browsers:
+## `npx playwright install chromium webkit firefox`.
+test-integration: build
+	$(BIN)/playwright test
 
-# Stub targets: each fails until the PR named in its message replaces it with the real command,
+## check: every real gate. The stub target below joins it in the PR that makes it real.
+check: lint test-unit coverage-check check-docs build test-integration check-infra
+
+# Stub target: it fails until the PR named in its message replaces it with the real command,
 # moves it into `check` and adds its CI stage (AGENTS.md, "Local command contract").
 check-contracts:
 	@echo "make check-contracts arrives in W12b (the OpenAPI copy); there is no contract to check yet." >&2
-	@exit 1
-
-test-integration:
-	@echo "make test-integration arrives in W16 (app wiring and Playwright); there are no integration tests yet." >&2
 	@exit 1

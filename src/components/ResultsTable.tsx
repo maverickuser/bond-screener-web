@@ -31,7 +31,7 @@ export type ObserverFactory = (
 ) => SentinelObserver;
 
 /** browserObserver creates a browser IntersectionObserver. */
-const browserObserver: ObserverFactory = (onChange, options) =>
+export const browserObserver: ObserverFactory = (onChange, options) =>
   new IntersectionObserver(onChange, options);
 
 /** ExpandedGroup is an expanded issuer group's state, as the query lifecycle's group slice holds it. */

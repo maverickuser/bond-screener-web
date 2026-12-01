@@ -239,14 +239,15 @@ function noReact(module, instead) {
  */
 export function createConfig(rootDir) {
   return defineConfig(
-    { ignores: ['node_modules/', 'dist/', 'coverage/'] },
+    { ignores: ['node_modules/', 'dist/', 'coverage/', 'test-results/'] },
     js.configs.recommended,
     {
       files: ['**/*.{js,mjs}'],
       languageOptions: { globals: globals.node },
     },
     {
-      files: ['vite.config.ts'],
+      // Config files and the Playwright tests run in Node, outside the module rules of src/.
+      files: ['vite.config.ts', 'playwright.config.ts', 'tests/**/*.ts'],
       extends: [tseslint.configs.strict],
       languageOptions: { globals: globals.node },
     },

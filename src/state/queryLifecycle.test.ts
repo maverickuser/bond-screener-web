@@ -306,6 +306,24 @@ describe('U-WEB-03: debounce, calls per change, abort and discard', () => {
     expect(lifecycle.getState().facets.data?.totals.matching).toBe(5);
   });
 
+  it('a listener subscribed before dispose is never called after it, even by late answers (W13 review R12)', async () => {
+    setup();
+    const listener = vi.fn();
+    lifecycle.subscribe(listener);
+    lifecycle.start();
+    const calls = [...client.calls];
+    listener.mockClear();
+    lifecycle.dispose();
+    calls.forEach((call) => {
+      call.resolve(call.kind === 'bonds' ? page(['LATE']) : facets(9));
+    });
+    await settle(QUERY_DEBOUNCE_MS);
+    lifecycle.setFilters(filters('x'));
+    await settle(QUERY_DEBOUNCE_MS);
+    expect(listener).not.toHaveBeenCalled();
+    expect(lifecycle.getState().list.data).toBeNull();
+  });
+
   it('after dispose every command does nothing: no call and no listener', async () => {
     await loaded(groupPage(['g1'], 't1'), { ...INITIAL, grouped: true });
     lifecycle.dispose();
@@ -603,6 +621,23 @@ describe('U-WEB-04: retry states', () => {
     await settle();
     expect(lifecycle.getState().list.status).toBe('error');
     expect(lifecycle.getState().groups).toEqual({});
+  });
+  it('a joint failure after the rows answered clears an expanded group (W13 review R11)', async () => {
+    setup({ ...INITIAL, grouped: true });
+    lifecycle.start();
+    client.last('bonds').resolve(groupPage(['g1']));
+    await settle();
+    lifecycle.expand('g1');
+    const groupCall = client.last('bonds');
+    groupCall.resolve(page(['G']));
+    await settle();
+    expect(Object.keys(lifecycle.getState().groups)).toEqual(['g1']);
+    client.last('facets').reject(new ApiError('server', 500));
+    await settle();
+    const { list, facets: counts, groups } = lifecycle.getState();
+    expect(list).toMatchObject({ status: 'error', data: null });
+    expect(counts).toMatchObject({ status: 'error', data: null });
+    expect(groups).toEqual({});
   });
 });
 

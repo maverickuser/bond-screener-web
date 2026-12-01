@@ -1,0 +1,459 @@
+{
+  "latestTradeDate": "2026-11-27",
+  "asOfDate": "2026-11-28",
+  "volumePeriod": "1M",
+  "items": [
+    {
+      "isin": "INE051T07051",
+      "issuerName": "Example Issuer 051 Limited",
+      "bseScripCode": "950051",
+      "rating": {
+        "grade": "AA",
+        "notch": "AA+",
+        "text": null,
+        "agency": "INDIA_RATINGS",
+        "agencyName": "India Ratings",
+        "ratingDate": "2026-06-08",
+        "outlook": "Stable"
+      },
+      "ratings": [
+        {
+          "grade": "AA",
+          "notch": "AA+",
+          "text": null,
+          "agency": "INDIA_RATINGS",
+          "agencyName": "India Ratings",
+          "ratingDate": "2026-06-08",
+          "outlook": "Stable"
+        }
+      ],
+      "couponRate": {
+        "value": 7.75,
+        "unit": "PERCENT"
+      },
+      "incomePerLakhFaceValuePerYear": 7750,
+      "interestFrequency": "HALF_YEARLY",
+      "structure": "REGULAR",
+      "redemptionDate": "2030-07-15",
+      "matured": false,
+      "lastTrade": {
+        "tradeDate": "2026-11-27",
+        "closePrice": 100510,
+        "faceValue": 100000,
+        "tradedVolume": 2
+      },
+      "tradedVolume": 149,
+      "backing": "UNSECURED",
+      "repaymentPriority": "SENIOR",
+      "issuerType": "GOVERNMENT_PSU",
+      "defaultOnRecord": false
+    },
+    {
+      "isin": "INE052T07052",
+      "issuerName": "Example Issuer 052 Limited",
+      "bseScripCode": "950052",
+      "rating": {
+        "grade": "AA",
+        "notch": "AA",
+        "text": null,
+        "agency": "CRISIL",
+        "agencyName": "CRISIL",
+        "ratingDate": "2026-06-08",
+        "outlook": "Stable"
+      },
+      "ratings": [
+        {
+          "grade": "AA",
+          "notch": "AA",
+          "text": null,
+          "agency": "CRISIL",
+          "agencyName": "CRISIL",
+          "ratingDate": "2026-06-08",
+          "outlook": "Stable"
+        }
+      ],
+      "couponRate": {
+        "value": 8,
+        "unit": "PERCENT"
+      },
+      "incomePerLakhFaceValuePerYear": 8000,
+      "interestFrequency": "MONTHLY",
+      "structure": "REGULAR",
+      "redemptionDate": "2031-08-15",
+      "matured": false,
+      "lastTrade": {
+        "tradeDate": "2026-11-27",
+        "closePrice": 100520,
+        "faceValue": 100000,
+        "tradedVolume": 3
+      },
+      "tradedVolume": 148,
+      "backing": "SECURED",
+      "repaymentPriority": "SENIOR",
+      "issuerType": "NON_PSU",
+      "defaultOnRecord": false
+    },
+    {
+      "isin": "INE053T07053",
+      "issuerName": "Example Issuer 053 Limited",
+      "bseScripCode": "950053",
+      "rating": {
+        "grade": "A",
+        "notch": "A+",
+        "text": null,
+        "agency": "ICRA",
+        "agencyName": "ICRA",
+        "ratingDate": "2026-06-08",
+        "outlook": "Stable"
+      },
+      "ratings": [
+        {
+          "grade": "A",
+          "notch": "A+",
+          "text": null,
+          "agency": "ICRA",
+          "agencyName": "ICRA",
+          "ratingDate": "2026-06-08",
+          "outlook": "Stable"
+        }
+      ],
+      "couponRate": {
+        "value": 8.25,
+        "unit": "PERCENT"
+      },
+      "incomePerLakhFaceValuePerYear": 8250,
+      "interestFrequency": "QUARTERLY",
+      "structure": "REGULAR",
+      "redemptionDate": "2032-09-15",
+      "matured": false,
+      "lastTrade": {
+        "tradeDate": "2026-11-27",
+        "closePrice": 100530,
+        "faceValue": 100000,
+        "tradedVolume": 4
+      },
+      "tradedVolume": 147,
+      "backing": "SECURED",
+      "repaymentPriority": "SENIOR",
+      "issuerType": "GOVERNMENT_PSU",
+      "defaultOnRecord": false
+    },
+    {
+      "isin": "INE054T07054",
+      "issuerName": "Example Issuer 054 Limited",
+      "bseScripCode": "950054",
+      "rating": {
+        "grade": "BBB",
+        "notch": "BBB",
+        "text": null,
+        "agency": "CARE",
+        "agencyName": "CARE",
+        "ratingDate": "2026-06-08",
+        "outlook": "Stable"
+      },
+      "ratings": [
+        {
+          "grade": "BBB",
+          "notch": "BBB",
+          "text": null,
+          "agency": "CARE",
+          "agencyName": "CARE",
+          "ratingDate": "2026-06-08",
+          "outlook": "Stable"
+        }
+      ],
+      "couponRate": {
+        "value": 8.5,
+        "unit": "PERCENT"
+      },
+      "incomePerLakhFaceValuePerYear": 8500,
+      "interestFrequency": "YEARLY",
+      "structure": "REGULAR",
+      "redemptionDate": "2033-01-15",
+      "matured": false,
+      "lastTrade": {
+        "tradeDate": "2026-11-27",
+        "closePrice": 100540,
+        "faceValue": 100000,
+        "tradedVolume": 5
+      },
+      "tradedVolume": 146,
+      "backing": "UNSECURED",
+      "repaymentPriority": "SENIOR",
+      "issuerType": "NON_PSU",
+      "defaultOnRecord": false
+    },
+    {
+      "isin": "INE055T07055",
+      "issuerName": "Example Issuer 055 Limited",
+      "bseScripCode": "950055",
+      "rating": {
+        "grade": "AAA",
+        "notch": "AAA",
+        "text": null,
+        "agency": "INDIA_RATINGS",
+        "agencyName": "India Ratings",
+        "ratingDate": "2026-06-08",
+        "outlook": "Stable"
+      },
+      "ratings": [
+        {
+          "grade": "AAA",
+          "notch": "AAA",
+          "text": null,
+          "agency": "INDIA_RATINGS",
+          "agencyName": "India Ratings",
+          "ratingDate": "2026-06-08",
+          "outlook": "Stable"
+        }
+      ],
+      "couponRate": {
+        "value": 8.75,
+        "unit": "PERCENT"
+      },
+      "incomePerLakhFaceValuePerYear": 8750,
+      "interestFrequency": "HALF_YEARLY",
+      "structure": "REGULAR",
+      "redemptionDate": "2034-02-15",
+      "matured": false,
+      "lastTrade": {
+        "tradeDate": "2026-11-27",
+        "closePrice": 100550,
+        "faceValue": 100000,
+        "tradedVolume": 1
+      },
+      "tradedVolume": 145,
+      "backing": "SECURED",
+      "repaymentPriority": "SENIOR",
+      "issuerType": "GOVERNMENT_PSU",
+      "defaultOnRecord": false
+    },
+    {
+      "isin": "INE056T07056",
+      "issuerName": "Example Issuer 056 Limited",
+      "bseScripCode": "950056",
+      "rating": {
+        "grade": "AA",
+        "notch": "AA+",
+        "text": null,
+        "agency": "CRISIL",
+        "agencyName": "CRISIL",
+        "ratingDate": "2026-06-08",
+        "outlook": "Stable"
+      },
+      "ratings": [
+        {
+          "grade": "AA",
+          "notch": "AA+",
+          "text": null,
+          "agency": "CRISIL",
+          "agencyName": "CRISIL",
+          "ratingDate": "2026-06-08",
+          "outlook": "Stable"
+        }
+      ],
+      "couponRate": {
+        "value": 9,
+        "unit": "PERCENT"
+      },
+      "incomePerLakhFaceValuePerYear": 9000,
+      "interestFrequency": "MONTHLY",
+      "structure": "REGULAR",
+      "redemptionDate": "2027-03-15",
+      "matured": false,
+      "lastTrade": {
+        "tradeDate": "2026-11-27",
+        "closePrice": 100560,
+        "faceValue": 100000,
+        "tradedVolume": 2
+      },
+      "tradedVolume": 144,
+      "backing": "SECURED",
+      "repaymentPriority": "SENIOR",
+      "issuerType": "NON_PSU",
+      "defaultOnRecord": false
+    },
+    {
+      "isin": "INE057T07057",
+      "issuerName": "Example Issuer 057 Limited",
+      "bseScripCode": "950057",
+      "rating": {
+        "grade": "AA",
+        "notch": "AA",
+        "text": null,
+        "agency": "ICRA",
+        "agencyName": "ICRA",
+        "ratingDate": "2026-06-08",
+        "outlook": "Stable"
+      },
+      "ratings": [
+        {
+          "grade": "AA",
+          "notch": "AA",
+          "text": null,
+          "agency": "ICRA",
+          "agencyName": "ICRA",
+          "ratingDate": "2026-06-08",
+          "outlook": "Stable"
+        }
+      ],
+      "couponRate": {
+        "value": 9.25,
+        "unit": "PERCENT"
+      },
+      "incomePerLakhFaceValuePerYear": 9250,
+      "interestFrequency": "QUARTERLY",
+      "structure": "REGULAR",
+      "redemptionDate": "2028-04-15",
+      "matured": false,
+      "lastTrade": {
+        "tradeDate": "2026-11-27",
+        "closePrice": 100570,
+        "faceValue": 100000,
+        "tradedVolume": 3
+      },
+      "tradedVolume": 143,
+      "backing": "UNSECURED",
+      "repaymentPriority": "SENIOR",
+      "issuerType": "GOVERNMENT_PSU",
+      "defaultOnRecord": false
+    },
+    {
+      "isin": "INE058T07058",
+      "issuerName": "Example Issuer 058 Limited",
+      "bseScripCode": "950058",
+      "rating": {
+        "grade": "A",
+        "notch": "A+",
+        "text": null,
+        "agency": "CARE",
+        "agencyName": "CARE",
+        "ratingDate": "2026-06-08",
+        "outlook": "Stable"
+      },
+      "ratings": [
+        {
+          "grade": "A",
+          "notch": "A+",
+          "text": null,
+          "agency": "CARE",
+          "agencyName": "CARE",
+          "ratingDate": "2026-06-08",
+          "outlook": "Stable"
+        }
+      ],
+      "couponRate": {
+        "value": 9.5,
+        "unit": "PERCENT"
+      },
+      "incomePerLakhFaceValuePerYear": 9500,
+      "interestFrequency": "YEARLY",
+      "structure": "REGULAR",
+      "redemptionDate": "2029-05-15",
+      "matured": false,
+      "lastTrade": {
+        "tradeDate": "2026-11-27",
+        "closePrice": 100580,
+        "faceValue": 100000,
+        "tradedVolume": 4
+      },
+      "tradedVolume": 142,
+      "backing": "SECURED",
+      "repaymentPriority": "SENIOR",
+      "issuerType": "NON_PSU",
+      "defaultOnRecord": false
+    },
+    {
+      "isin": "INE059T07059",
+      "issuerName": "Example Issuer 059 Limited",
+      "bseScripCode": "950059",
+      "rating": {
+        "grade": "BBB",
+        "notch": "BBB",
+        "text": null,
+        "agency": "INDIA_RATINGS",
+        "agencyName": "India Ratings",
+        "ratingDate": "2026-06-08",
+        "outlook": "Stable"
+      },
+      "ratings": [
+        {
+          "grade": "BBB",
+          "notch": "BBB",
+          "text": null,
+          "agency": "INDIA_RATINGS",
+          "agencyName": "India Ratings",
+          "ratingDate": "2026-06-08",
+          "outlook": "Stable"
+        }
+      ],
+      "couponRate": {
+        "value": 9.75,
+        "unit": "PERCENT"
+      },
+      "incomePerLakhFaceValuePerYear": 9750,
+      "interestFrequency": "HALF_YEARLY",
+      "structure": "REGULAR",
+      "redemptionDate": "2030-06-15",
+      "matured": false,
+      "lastTrade": {
+        "tradeDate": "2026-11-27",
+        "closePrice": 100590,
+        "faceValue": 100000,
+        "tradedVolume": 5
+      },
+      "tradedVolume": 141,
+      "backing": "SECURED",
+      "repaymentPriority": "SENIOR",
+      "issuerType": "GOVERNMENT_PSU",
+      "defaultOnRecord": false
+    },
+    {
+      "isin": "INE060T07060",
+      "issuerName": "Example Issuer 060 Limited",
+      "bseScripCode": "950060",
+      "rating": {
+        "grade": "AAA",
+        "notch": "AAA",
+        "text": null,
+        "agency": "CRISIL",
+        "agencyName": "CRISIL",
+        "ratingDate": "2026-06-08",
+        "outlook": "Stable"
+      },
+      "ratings": [
+        {
+          "grade": "AAA",
+          "notch": "AAA",
+          "text": null,
+          "agency": "CRISIL",
+          "agencyName": "CRISIL",
+          "ratingDate": "2026-06-08",
+          "outlook": "Stable"
+        }
+      ],
+      "couponRate": {
+        "value": 7,
+        "unit": "PERCENT"
+      },
+      "incomePerLakhFaceValuePerYear": 7000,
+      "interestFrequency": "MONTHLY",
+      "structure": "REGULAR",
+      "redemptionDate": "2031-07-15",
+      "matured": false,
+      "lastTrade": {
+        "tradeDate": "2026-11-27",
+        "closePrice": 100600,
+        "faceValue": 100000,
+        "tradedVolume": 1
+      },
+      "tradedVolume": 140,
+      "backing": "UNSECURED",
+      "repaymentPriority": "SENIOR",
+      "issuerType": "NON_PSU",
+      "defaultOnRecord": false
+    }
+  ],
+  "groups": null,
+  "nextToken": null
+}
