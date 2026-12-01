@@ -26,6 +26,7 @@
     "eslint": "9.39.5",
     "eslint-plugin-import": "2.32.0",
     "globals": "17.14.0",
+    "inter-ui": "4.1.1",
     "jsdom": "31.0.1",
     "prettier": "3.10.1",
     "typescript": "6.0.3",

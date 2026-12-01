@@ -2,7 +2,7 @@
 
 This file follows the open [AGENTS.md](https://github.com/agentsmd/agents.md) convention. It is the entry point for any coding agent or new contributor and links to detailed documents rather than repeating them.
 
-Only the toolchain, the quality gates, CI, a placeholder app shell, the domain (`src/domain`: filters, canonical query, sort, volume period, formatting, view types, presets, active tags, enum labels, columns, cell text, explanations, histogram bars, the stale rule, empty-state suggestions), the info button with its popover, the filter rail, the search box, the results header, the toolbar with its columns menu, the results table with its cards, row detail and paging states, and the stale banner, empty state and list states (`src/components`, not yet wired into the app), the state module's URL codec, preferences storage, random source and query lifecycle (`src/state`), the API client (`src/api`: `HttpScreenerClient` and `withRetries`) and the Terraform root (never applied) are built; no screener screen exists and nothing is deployed. `docs/plans/implementation-status.md` records what is built, verified and deployed. Only claim a module, command or feature exists after inspecting the checkout.
+Only the toolchain, the quality gates, CI, a placeholder app shell, the domain (`src/domain`: filters, canonical query, sort, volume period, formatting, view types, presets, active tags, enum labels, columns, cell text, explanations, histogram bars, the stale rule, empty-state suggestions), the info button with its popover, the filter rail, the search box, the results header, the toolbar with its columns menu, the results table with its cards, row detail and paging states, the stale banner, empty state and list states, and the page layout with its filter drawer and footer (`src/components`, not yet wired into the app), the site stylesheet with its light and dark palettes and self-hosted Inter (`src/app/styles.css`, `public/fonts`), the state module's URL codec, preferences storage, random source and query lifecycle (`src/state`), the API client (`src/api`: `HttpScreenerClient` and `withRetries`) and the Terraform root (never applied) are built; no screener screen exists and nothing is deployed. `docs/plans/implementation-status.md` records what is built, verified and deployed. Only claim a module, command or feature exists after inspecting the checkout.
 
 ## Purpose
 
@@ -33,11 +33,12 @@ package.json, package-lock.json, .nvmrc, .npmrc   exact toolchain pins; npm ci o
 eslint.config.js          ESLint, including the module and global-owner rules of LLD 2.1
 vite.config.ts            Vite build and Vitest unit tests with V8 coverage
 tsconfig.json             strict TypeScript for src/; tsconfig.node.json for config files and scripts
-index.html                Vite entry page
+index.html                Vite entry page; links src/app/styles.css
 docs/                     specs/ (LLD), decisions/, plans/, engineering/; map in docs/README.md
 scripts/                  check_coverage.mjs (coverage gate) and tests, module_rules.test.mjs (U-WEB-16),
                           check_docs.py (documentation check) and test_check_docs.py (U-WEB-19),
-                          no_yield_labels.test.mjs (U-WEB-12 guard over src/ and index.html)
+                          no_yield_labels.test.mjs (U-WEB-12 guard over src/ and index.html),
+                          styles.test.mjs (U-WEB-20: palettes, contrast, reduced motion, fonts)
 src/
   domain/                 pure TypeScript: API enums, filters, canonicalQuery, sort, volume period,
                           format, the view types of rows, groups and facets, presets, active tags,
@@ -54,9 +55,15 @@ src/
                           filter rail (chip groups, ranges, issuer filter), the search box, the
                           results header (presets, summary, active tags), the toolbar with its
                           columns menu, the results table (sortable headers, group rows,
-                          cards, row detail, infinite-scroll sentinel, paging states), and the
-                          result states (ResultStates.tsx: stale banner, empty state, list states)
-  app/                    wiring and the main.tsx entry; today a placeholder page
+                          cards, row detail, infinite-scroll sentinel, paging states), the
+                          result states (ResultStates.tsx: stale banner, empty state, list states),
+                          and the page layout (ScreenerLayout.tsx: rail or Filters button, footer;
+                          FilterDrawer.tsx: the modal bottom drawer)
+  app/                    wiring and the main.tsx entry, today a placeholder page; styles.css (the
+                          site stylesheet: Inter, light and dark palettes, reduced motion, layout)
+public/
+  fonts/                  self-hosted Inter 4.1 (regular, semibold) copied from the pinned inter-ui
+                          devDependency, with its licence OFL.txt (LLD 6)
 infra/
   application/            Terraform root (LLD 8): site bucket, OAC, ACM in us-east-1, distribution with the /v1/screener/*
                           behaviour, Route 53 aliases, 5xx alarm; tests/ holds the mocked terraform test
