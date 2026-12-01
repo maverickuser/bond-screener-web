@@ -1,0 +1,121 @@
+// The page layout (LLD 4.2, AC-19, AC-20): the rail beside the results, or behind a Filters button
+// that opens the drawer at 900 px or less, and the footer. Presentational: app decides `narrow` from
+// DRAWER_MEDIA_QUERY and passes the header, toolbar, rail and results as elements.
+import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { FilterDrawer } from './FilterDrawer';
+
+/** DRAWER_MEDIA_QUERY matches the widths at which the rail becomes a bottom drawer (AC-19). */
+export const DRAWER_MEDIA_QUERY = '(max-width: 900px)';
+
+/** CARDS_MEDIA_QUERY matches the widths at which rows render as cards (`layout="cards"`, AC-19). */
+export const CARDS_MEDIA_QUERY = '(max-width: 700px)';
+
+/** FOOTER_NOTE is the footer's one-line data note (AC-20). */
+export const FOOTER_NOTE = 'Data is shown as recorded and may be incomplete or out of date.';
+
+/**
+ * ScreenerLayoutProps describe the layout: `narrow` while DRAWER_MEDIA_QUERY matches,
+ * `filtersHidden` from the toolbar's Hide filters, `matching` (`totals.matching`, null before facets
+ * load) and the page's parts.
+ */
+export interface ScreenerLayoutProps {
+  readonly narrow: boolean;
+  readonly filtersHidden: boolean;
+  readonly matching: number | null;
+  readonly header: ReactNode;
+  readonly toolbar: ReactNode;
+  readonly rail: ReactNode;
+  readonly results: ReactNode;
+}
+
+/** Footer says "Not investment advice." with the one-line data note (AC-20). */
+export function Footer() {
+  return (
+    <footer className="site-footer">
+      <p>
+        <strong>Not investment advice.</strong> {FOOTER_NOTE}
+      </p>
+    </footer>
+  );
+}
+
+/**
+ * ScreenerLayout renders the header, toolbar and results in `main`, with the rail beside them in an
+ * aside labelled "Filters" (left out while `filtersHidden`), then the footer. While `narrow`, a
+ * Filters button replaces the aside and opens the rail in the drawer; the rest of the page is inert
+ * while it is open, and closing it returns focus to the button. Widening the page closes it and, when
+ * focus was in the drawer, moves focus to the rail's aside.
+ */
+export function ScreenerLayout(props: ScreenerLayoutProps) {
+  const { narrow, filtersHidden, matching, header, toolbar, rail, results } = props;
+  const [drawerOpen, setDrawerOpen] = useState(false);
+  const filtersButtonRef = useRef<HTMLButtonElement>(null);
+  const asideRef = useRef<HTMLElement>(null);
+  const returnFocusRef = useRef(false);
+  const open = narrow && drawerOpen;
+
+  useEffect(() => {
+    if (narrow || !drawerOpen) {
+      return;
+    }
+    setDrawerOpen(false);
+    // The drawer unmounted with focus inside it, leaving focus on the body: hand it to the rail.
+    const doc = asideRef.current?.ownerDocument;
+    if (doc !== undefined && (doc.activeElement === null || doc.activeElement === doc.body)) {
+      asideRef.current?.focus();
+    }
+  }, [narrow, drawerOpen]);
+
+  // Focus returns once the page is no longer inert: an inert button cannot take focus.
+  useEffect(() => {
+    if (!open && returnFocusRef.current) {
+      returnFocusRef.current = false;
+      filtersButtonRef.current?.focus();
+    }
+  }, [open]);
+
+  /** closeDrawer closes the drawer and asks for focus to return to the Filters button. */
+  function closeDrawer(): void {
+    returnFocusRef.current = true;
+    setDrawerOpen(false);
+  }
+
+  return (
+    <div className="screener">
+      <div className="screener-page" inert={open}>
+        {narrow && (
+          <button
+            type="button"
+            className="filters-button"
+            ref={filtersButtonRef}
+            aria-haspopup="dialog"
+            aria-expanded={open}
+            onClick={() => {
+              setDrawerOpen(true);
+            }}
+          >
+            Filters
+          </button>
+        )}
+        <div className="screener-body">
+          {!narrow && !filtersHidden && (
+            <aside className="rail-column" aria-label="Filters" ref={asideRef} tabIndex={-1}>
+              {rail}
+            </aside>
+          )}
+          <main className="results-column">
+            {header}
+            {toolbar}
+            {results}
+          </main>
+        </div>
+        <Footer />
+      </div>
+      {open && (
+        <FilterDrawer matching={matching} onClose={closeDrawer}>
+          {rail}
+        </FilterDrawer>
+      )}
+    </div>
+  );
+}
