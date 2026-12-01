@@ -11,8 +11,7 @@ export const DRAWER_MEDIA_QUERY = '(max-width: 900px)';
 export const CARDS_MEDIA_QUERY = '(max-width: 700px)';
 
 /** FOOTER_NOTE is the footer's one-line data note (AC-20). */
-export const FOOTER_NOTE =
-  'Prices, ratings and volumes are shown as recorded in exchange and rating-agency data, which may be incomplete or out of date.';
+export const FOOTER_NOTE = 'Data is shown as recorded and may be incomplete or out of date.';
 
 /**
  * ScreenerLayoutProps describe the layout: `narrow` while DRAWER_MEDIA_QUERY matches,
@@ -44,20 +43,28 @@ export function Footer() {
  * ScreenerLayout renders the header, toolbar and results in `main`, with the rail beside them in an
  * aside labelled "Filters" (left out while `filtersHidden`), then the footer. While `narrow`, a
  * Filters button replaces the aside and opens the rail in the drawer; the rest of the page is inert
- * while it is open, and closing it returns focus to the button. Widening the page closes it.
+ * while it is open, and closing it returns focus to the button. Widening the page closes it and, when
+ * focus was in the drawer, moves focus to the rail's aside.
  */
 export function ScreenerLayout(props: ScreenerLayoutProps) {
   const { narrow, filtersHidden, matching, header, toolbar, rail, results } = props;
   const [drawerOpen, setDrawerOpen] = useState(false);
   const filtersButtonRef = useRef<HTMLButtonElement>(null);
+  const asideRef = useRef<HTMLElement>(null);
   const returnFocusRef = useRef(false);
   const open = narrow && drawerOpen;
 
   useEffect(() => {
-    if (!narrow) {
-      setDrawerOpen(false);
+    if (narrow || !drawerOpen) {
+      return;
     }
-  }, [narrow]);
+    setDrawerOpen(false);
+    // The drawer unmounted with focus inside it, leaving focus on the body: hand it to the rail.
+    const doc = asideRef.current?.ownerDocument;
+    if (doc !== undefined && (doc.activeElement === null || doc.activeElement === doc.body)) {
+      asideRef.current?.focus();
+    }
+  }, [narrow, drawerOpen]);
 
   // Focus returns once the page is no longer inert: an inert button cannot take focus.
   useEffect(() => {
@@ -92,7 +99,7 @@ export function ScreenerLayout(props: ScreenerLayoutProps) {
         )}
         <div className="screener-body">
           {!narrow && !filtersHidden && (
-            <aside className="rail-column" aria-label="Filters">
+            <aside className="rail-column" aria-label="Filters" ref={asideRef} tabIndex={-1}>
               {rail}
             </aside>
           )}

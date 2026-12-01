@@ -92,6 +92,29 @@ describe('palettes', () => {
     expect(block(":root[data-theme='dark']").trim()).toBe('color-scheme: dark;');
   });
 
+  it('defines every custom property on :root as a light-dark(#hex, #hex) pair, bar the allow-list', () => {
+    /** NON_PAIR_TOKENS may hold other values: the backdrop is translucent. */
+    const NON_PAIR_TOKENS = ['backdrop'];
+    const names = [...block(':root').matchAll(/--([\w-]+):/g)].map((match) => match[1]);
+    expect(names.length).toBeGreaterThan(0);
+    for (const name of names) {
+      if (!NON_PAIR_TOKENS.includes(name)) {
+        expect(PALETTE[name], `--${name}`).toBeDefined();
+      }
+    }
+  });
+
+  it('draws focus rings, pressed toggles and layout parts with the palette and the AC-19 rules', () => {
+    expect(block(':focus-visible')).toMatch(/outline: 2px solid var\(--focus\);/);
+    const pressed = block("button[aria-pressed='true']");
+    expect(pressed).toContain('background: var(--accent);');
+    expect(pressed).toContain('color: var(--accent-text);');
+    expect(block('.results-column')).toContain('overflow-x: auto;');
+    expect(block('.drawer-backdrop')).toContain('position: fixed;');
+    expect(block('.filter-drawer')).toMatch(/max-height: 85vh;\s*max-height: 85dvh;/);
+    expect(block('body')).toContain('overflow-wrap: break-word;');
+  });
+
   it('uses colours only through the palette tokens', () => {
     const outsideRoot = CSS.replace(block(':root'), '');
     expect(outsideRoot).not.toMatch(/#[0-9a-f]{3,8}\b|rgb\(|hsl\(|light-dark\(/i);

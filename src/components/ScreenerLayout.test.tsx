@@ -139,6 +139,59 @@ describe('ScreenerLayout', () => {
     expect(screen.queryByRole('dialog')).toBeNull();
   });
 
+  it('moves focus to the rail when the page widens while focus is in the drawer', () => {
+    const rerender = renderLayout({ narrow: true });
+    const drawer = openDrawer();
+    within(drawer).getByRole('spinbutton').focus();
+    rerender({ narrow: false });
+    const aside = screen.getByRole('complementary', { name: 'Filters' });
+    expect(aside.tabIndex).toBe(-1);
+    expect(document.activeElement).toBe(aside);
+  });
+
+  it('leaves focus outside the drawer where it is when the page widens', () => {
+    const outside = document.createElement('button');
+    document.body.append(outside);
+    const rerender = renderLayout({ narrow: true });
+    openDrawer();
+    outside.focus();
+    rerender({ narrow: false });
+    expect(document.activeElement).toBe(outside);
+    outside.remove();
+  });
+
+  it('moves no focus when the page widens with the drawer closed', () => {
+    const rerender = renderLayout({ narrow: true });
+    rerender({ narrow: false });
+    expect(document.activeElement).toBe(document.body);
+  });
+
+  it('leaves focus alone when the page widens while filters are hidden', () => {
+    const rerender = renderLayout({ narrow: true, filtersHidden: true });
+    openDrawer();
+    rerender({ narrow: false, filtersHidden: true });
+    expect(document.activeElement).toBe(document.body);
+  });
+
+  it('moves no focus when it first renders narrow', () => {
+    const outside = document.createElement('button');
+    document.body.append(outside);
+    outside.focus();
+    renderLayout({ narrow: true });
+    expect(document.activeElement).toBe(outside);
+    outside.remove();
+  });
+
+  it('keeps focus on a drawer control when the match count changes', () => {
+    const rerender = renderLayout({ narrow: true });
+    const drawer = openDrawer();
+    const coupon = within(drawer).getByRole('spinbutton');
+    coupon.focus();
+    rerender({ narrow: true, matching: 7 });
+    expect(within(drawer).getByRole('button', { name: 'Show 7 bonds' })).toBeTruthy();
+    expect(document.activeElement).toBe(coupon);
+  });
+
   it('ends the page with the footer', () => {
     renderLayout();
     const footer = screen.getByRole('contentinfo');
@@ -211,9 +264,8 @@ describe('Footer', () => {
   it('says "Not investment advice." with a one-line data note', () => {
     render(<Footer />);
     const text = screen.getByRole('contentinfo').textContent;
-    expect(text).toMatch(
-      /^Not investment advice\. Prices, ratings and volumes are shown as recorded/,
+    expect(text).toBe(
+      'Not investment advice. Data is shown as recorded and may be incomplete or out of date.',
     );
-    expect(text).not.toContain('\n');
   });
 });
