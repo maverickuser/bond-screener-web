@@ -538,25 +538,26 @@ describe('App: preferences and layout (AC-12, AC-18, AC-19)', () => {
     expect(shownIsins()).toEqual([]);
   });
 
-  it("Show N more in an expanded group asks for the group's next page and appends it (W16c)", async () => {
+  it("Show more bonds in an expanded group asks for the group's next page and appends it (W16c)", async () => {
     stored.set(PREFERENCES_KEY, JSON.stringify({ grouped: true }));
     await loaded(groupPage());
     fireEvent.click(screen.getByText('Group One Limited'));
     await answer('bonds', page(['G1'], 'gt1'));
 
-    fireEvent.click(screen.getByRole('button', { name: 'Show 2 more in Group One Limited' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Show more bonds in Group One Limited' }));
     expect(client.last('bonds').request).toMatchObject({
       mode: { kind: 'group', groupKey: 'g1' },
       pageToken: 'gt1',
     });
     await answer('bonds', page(['G2', 'G3']));
     expect(shownIsins()).toEqual(['G1', 'G2', 'G3']);
-    expect(screen.queryByRole('button', { name: /^Show .* in Group One Limited$/ })).toBeNull();
+    expect(screen.queryByRole('button', { name: /more bonds in Group One Limited$/ })).toBeNull();
+    expect(document.activeElement?.textContent).toContain('G2');
 
     fireEvent.click(screen.getByText('Group One Limited'));
     fireEvent.click(screen.getByText('Group One Limited'));
     await answer('bonds', page(['G1'], 'gt1'));
-    fireEvent.click(screen.getByRole('button', { name: 'Show 2 more in Group One Limited' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Show more bonds in Group One Limited' }));
     const pageCall = client.last('bonds');
     fireEvent.change(screen.getByRole('combobox', { name: 'Sort by' }), {
       target: { value: 'coupon' },

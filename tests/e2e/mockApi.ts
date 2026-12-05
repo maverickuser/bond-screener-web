@@ -86,14 +86,24 @@ function bodyOf(endpoint: ApiCall['endpoint'], params: URLSearchParams): unknown
   return token === PAGE_2_TOKEN ? bondsPage2 : null;
 }
 
+/** MockOptions change the mock's answers: `failOnce` answers the first call it matches with 500. */
+export interface MockOptions {
+  readonly failOnce?: (call: ApiCall) => boolean;
+}
+
 /**
  * mockScreenerApi routes the page's /v1/screener/* requests on `origin` to the fixtures, aborts
  * every request to another origin, and returns the traffic it records. An unknown endpoint or page
  * token is answered 400, so a wrong request fails the test visibly instead of reaching the static
- * server.
+ * server. With `options.failOnce`, the first matching call is answered 500 instead.
  */
-export async function mockScreenerApi(page: Page, origin: string): Promise<Traffic> {
+export async function mockScreenerApi(
+  page: Page,
+  origin: string,
+  options: MockOptions = {},
+): Promise<Traffic> {
   const traffic: Traffic = { calls: [], foreign: [] };
+  let failed = false;
   await page.route(
     (url) => url.origin !== origin,
     async (route) => {
@@ -104,7 +114,13 @@ export async function mockScreenerApi(page: Page, origin: string): Promise<Traff
   await page.route(`${origin}/v1/screener/**`, async (route) => {
     const url = new URL(route.request().url());
     const endpoint = ENDPOINTS[url.pathname] ?? 'other';
-    traffic.calls.push({ endpoint, params: url.searchParams });
+    const call: ApiCall = { endpoint, params: url.searchParams };
+    traffic.calls.push(call);
+    if (!failed && options.failOnce?.(call) === true) {
+      failed = true;
+      await route.fulfill({ status: 500, contentType: 'application/problem+json', body: '{}' });
+      return;
+    }
     const body = bodyOf(endpoint, url.searchParams);
     await route.fulfill(
       body === null
@@ -116,12 +132,17 @@ export async function mockScreenerApi(page: Page, origin: string): Promise<Traff
 }
 
 /**
- * openScreener fixes the page's clock at `now`, mocks the API on `origin` and opens the screener;
- * it returns the recorded traffic.
+ * openScreener fixes the page's clock at `now`, mocks the API on `origin` with `options` and opens
+ * the screener; it returns the recorded traffic.
  */
-export async function openScreener(page: Page, origin: string, now = FIXED_NOW): Promise<Traffic> {
+export async function openScreener(
+  page: Page,
+  origin: string,
+  now = FIXED_NOW,
+  options: MockOptions = {},
+): Promise<Traffic> {
   await page.clock.setFixedTime(now);
-  const traffic = await mockScreenerApi(page, origin);
+  const traffic = await mockScreenerApi(page, origin, options);
   await page.goto('/');
   return traffic;
 }

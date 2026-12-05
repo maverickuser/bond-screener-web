@@ -118,17 +118,16 @@ export function groupCounts(group: IssuerGroupView): readonly string[] {
 }
 
 /**
- * groupMoreText labels an expanded group's next-page button: "Show 12 more in HDFC Bank Limited",
- * where 12 is the API's bondCount for the group minus the `shown` rows the API returned for it. When
- * that is not above 0 (the API's data changed between pages), it reads "Show more bonds in HDFC
- * Bank Limited". The unnamed group reads "this group" for the issuer.
+ * groupMoreText labels an expanded group's next-page button: "Show more bonds in HDFC Bank Limited".
+ * It shows no number: the group row above already shows the API's bond count.
  */
-export function groupMoreText(group: IssuerGroupView, shown: number): string {
-  const issuer = groupIssuerText(group);
-  const remaining = group.bondCount - shown;
-  return remaining > 0
-    ? `Show ${formatNumber(remaining)} more in ${issuer}`
-    : `Show more bonds in ${issuer}`;
+export function groupMoreText(group: IssuerGroupView): string {
+  return `Show more bonds in ${groupIssuerText(group)}`;
+}
+
+/** groupMoreRetryText labels that button after the page failed: "Retry loading more bonds in …". */
+export function groupMoreRetryText(group: IssuerGroupView): string {
+  return `Retry loading more bonds in ${groupIssuerText(group)}`;
 }
 
 /** groupMoreErrorText reads "Could not load more bonds in HDFC Bank Limited." after a group page failed. */

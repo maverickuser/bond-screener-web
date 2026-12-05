@@ -149,6 +149,10 @@ describe('palettes', () => {
 
   it('draws focus rings, pressed toggles and layout parts with the palette and the AC-19 rules', () => {
     expect(block(':focus-visible')).toMatch(/outline: 2px solid var\(--focus\);/);
+    expect(rulesFor("button[aria-disabled='true']")).toBe(rulesFor('button:disabled'));
+    expect(rulesFor('button:disabled')).toMatch(
+      /cursor: not-allowed;[\s\S]*color: var\(--text-muted\);/,
+    );
     const pressed = block("button[aria-pressed='true']");
     expect(pressed).toContain('background: var(--accent);');
     expect(pressed).toContain('color: var(--accent-text);');

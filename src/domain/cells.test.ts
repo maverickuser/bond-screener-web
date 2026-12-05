@@ -8,6 +8,7 @@ import {
   groupCellText,
   groupCounts,
   groupMoreErrorText,
+  groupMoreRetryText,
   groupMoreText,
   ratingText,
 } from './cells';
@@ -171,17 +172,13 @@ describe('U-WEB-14 cell text', () => {
 });
 
 describe('U-WEB-05 group paging text (LLD 4.2)', () => {
-  it("counts the rest of a group from the API's bondCount minus the rows it returned", () => {
-    expect(groupMoreText(GROUP, 10)).toBe('Show 2 more in Example Finance Limited');
-    expect(groupMoreText({ ...GROUP, bondCount: 1_250 }, 50)).toBe(
-      'Show 1,200 more in Example Finance Limited',
+  it('names the issuer, or "this group", and shows no number', () => {
+    expect(groupMoreText(GROUP)).toBe('Show more bonds in Example Finance Limited');
+    expect(groupMoreText({ ...GROUP, issuerName: null })).toBe('Show more bonds in this group');
+    expect(groupMoreRetryText(GROUP)).toBe('Retry loading more bonds in Example Finance Limited');
+    expect(groupMoreRetryText({ ...GROUP, issuerName: null })).toBe(
+      'Retry loading more bonds in this group',
     );
-    expect(groupMoreText({ ...GROUP, issuerName: null }, 11)).toBe('Show 1 more in this group');
-  });
-
-  it('says "Show more bonds" when the count gives nothing left, and names the failed group', () => {
-    expect(groupMoreText(GROUP, 12)).toBe('Show more bonds in Example Finance Limited');
-    expect(groupMoreText(GROUP, 13)).toBe('Show more bonds in Example Finance Limited');
     expect(groupMoreErrorText(GROUP)).toBe('Could not load more bonds in Example Finance Limited.');
     expect(groupMoreErrorText({ ...GROUP, issuerName: null })).toBe(
       'Could not load more bonds in this group.',

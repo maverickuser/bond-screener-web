@@ -1,6 +1,6 @@
 // The results list (LLD 4.2, AC-3, AC-10 to AC-13, AC-19): a table with sortable headers and the
 // traded-volume period select, or cards with labelled fields at 700 px or less; issuer group rows
-// that expand, with a "Show N more in <issuer>" button while a group has more pages; bond rows
+// that expand, with a "Show more bonds in <issuer>" button while a group has more pages; bond rows
 // that open their detail; and the infinite-scroll sentinel.
 import {
   useEffect,
@@ -16,6 +16,7 @@ import {
   groupCellText,
   groupCounts,
   groupMoreErrorText,
+  groupMoreRetryText,
   groupMoreText,
 } from '../domain/cells';
 import { columnSortKey, COLUMNS, shownColumns, type ColumnId } from '../domain/columns';
@@ -144,7 +145,16 @@ function BondName({ bond }: { readonly bond: BondView }) {
 }
 
 /** BondRow renders a bond as a focusable row, or a card, that opens and closes its detail. */
-function BondRow({ bond, ctx }: { readonly bond: BondView; readonly ctx: RowContext }) {
+function BondRow({
+  bond,
+  ctx,
+  focusRef,
+}: {
+  readonly bond: BondView;
+  readonly ctx: RowContext;
+  /** focusRef receives the row's focusable element (the row, or the card's button). */
+  readonly focusRef?: ((element: HTMLElement | null) => void) | undefined;
+}) {
   const open = ctx.isOpen(bond.isin);
   const detailId = `${ctx.idPrefix}-${bond.isin}`;
   const toggle = () => {
@@ -156,6 +166,7 @@ function BondRow({ bond, ctx }: { readonly bond: BondView; readonly ctx: RowCont
       <li className="bond-card">
         <button
           type="button"
+          ref={focusRef}
           aria-expanded={open}
           aria-controls={open ? detailId : undefined}
           onClick={toggle}
@@ -178,6 +189,7 @@ function BondRow({ bond, ctx }: { readonly bond: BondView; readonly ctx: RowCont
     <>
       <tr
         className="bond-row"
+        ref={focusRef}
         tabIndex={0}
         aria-expanded={open}
         aria-controls={open ? detailId : undefined}
@@ -215,10 +227,11 @@ function GroupLine(props: {
 }
 
 /**
- * GroupMore renders, after a loaded group's rows, "Could not load more bonds in <issuer>." with
- * Retry after its next page failed, otherwise while it has a nextToken the "Show N more in
- * <issuer>" button (aria-disabled while that page loads, so focus stays on it) and "Busy, retrying"
- * while that page is retried after a busy answer.
+ * GroupMore renders, after a loaded group's rows, one button while the group has a nextToken or its
+ * next page failed. It is the same element in every state, so focus never leaves it: "Show more
+ * bonds in <issuer>", aria-disabled while that page loads, with "Busy, retrying" while it is retried
+ * after a busy answer; after a failure "Retry loading more bonds in <issuer>", with "Could not load
+ * more bonds in <issuer>." as an alert next to it.
  */
 function GroupMore(props: {
   readonly view: IssuerGroupView;
@@ -228,19 +241,8 @@ function GroupMore(props: {
   readonly onLoadMore: () => void;
 }) {
   const { view, page, paging, ctx } = props;
-  if (paging.status === 'error') {
-    return (
-      <GroupLine ctx={ctx} className="paging-error">
-        <span role="alert">
-          {groupMoreErrorText(view)}{' '}
-          <button type="button" onClick={props.onLoadMore}>
-            Retry
-          </button>
-        </span>
-      </GroupLine>
-    );
-  }
-  if (page.nextToken === null) {
+  const failed = paging.status === 'error';
+  if (!failed && page.nextToken === null) {
     return null;
   }
   const loading = paging.status === 'loading';
@@ -255,8 +257,16 @@ function GroupMore(props: {
           }
         }}
       >
-        {groupMoreText(view, page.items.length)}
+        {failed ? groupMoreRetryText(view) : groupMoreText(view)}
       </button>
+      {failed && (
+        <>
+          {' '}
+          <span className="paging-error" role="alert">
+            {groupMoreErrorText(view)}
+          </span>
+        </>
+      )}
       {loading && paging.retrying === 'busy' && (
         <>
           {' '}
@@ -270,8 +280,9 @@ function GroupMore(props: {
 }
 
 /**
- * GroupBody renders an expanded group's bonds followed by its next-page line, or its loading or
- * error line with Retry.
+ * GroupBody renders an expanded group's bonds followed by its next-page button, or its loading or
+ * error line with Retry. When a page asked for by that button turns out to be the group's last, the
+ * button goes away; if focus was lost with it, it moves to the first appended row.
  */
 function GroupBody(props: {
   readonly view: IssuerGroupView;
@@ -281,18 +292,48 @@ function GroupBody(props: {
   readonly onLoadMore: () => void;
 }) {
   const { group, ctx } = props;
+  const [askedAt, setAskedAt] = useState<number | null>(null);
+  const firstNew = useRef<HTMLElement | null>(null);
+  const count = group.data?.items.length ?? 0;
+  const lastPage = group.data?.nextToken === null;
+  useEffect(() => {
+    const row = firstNew.current;
+    const focused = row?.ownerDocument.activeElement;
+    if (
+      askedAt !== null &&
+      count > askedAt &&
+      lastPage &&
+      (focused == null || focused === row?.ownerDocument.body)
+    ) {
+      row?.focus();
+    }
+  }, [askedAt, count, lastPage]);
   if (group.status === 'loaded' && group.data !== null) {
     return (
       <>
-        {group.data.items.map((bond) => (
-          <BondRow key={bond.isin} bond={bond} ctx={ctx} />
+        {group.data.items.map((bond, index) => (
+          <BondRow
+            key={bond.isin}
+            bond={bond}
+            ctx={ctx}
+            focusRef={
+              index === askedAt
+                ? (element) => {
+                    firstNew.current = element;
+                  }
+                : undefined
+            }
+          />
         ))}
         <GroupMore
           view={props.view}
           page={group.data}
           paging={group.paging}
           ctx={ctx}
-          onLoadMore={props.onLoadMore}
+          onLoadMore={() => {
+            setAskedAt(count);
+            props.onLoadMore();
+          }}
         />
       </>
     );

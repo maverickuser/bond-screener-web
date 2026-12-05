@@ -904,6 +904,24 @@ describe('U-WEB-05: paging inside an expanded group (W16c)', () => {
     expect(lifecycle.getState().groups).toEqual({});
   });
 
+  it('a page call of a collapsed group that answers after the group is expanded again is dropped (R5)', async () => {
+    await expanded(page(['A'], 'gt1'));
+    lifecycle.loadMoreInGroup('g1');
+    const oldPage = client.last('bonds');
+    lifecycle.collapse('g1');
+    lifecycle.expand('g1');
+    client.last('bonds').resolve(page(['A'], 'gt1'));
+    await settle();
+    oldPage.resolve(page(['OLD'], null));
+    await settle();
+    expect(groupIsins()).toEqual(['A']);
+    expect(lifecycle.getState().groups['g1']).toMatchObject({
+      status: 'loaded',
+      data: { nextToken: 'gt1' },
+      paging: { status: 'idle' },
+    });
+  });
+
   it('collapse aborts the group page call and dispose stops further pages', async () => {
     await expanded(page(['A'], 'gt1'));
     lifecycle.loadMoreInGroup('g1');
