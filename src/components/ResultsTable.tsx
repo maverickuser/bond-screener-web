@@ -92,10 +92,14 @@ export interface ResultsTableProps {
   readonly createObserver?: ObserverFactory;
 }
 
-/** RowContext is what every row needs: shown columns, layout, as-of date and the open details. */
+/**
+ * RowContext is what every row needs: shown columns, layout, as-of date, the open details, and the
+ * treegrid level of its rows (1 for the list's rows, 2 inside an expanded group).
+ */
 interface RowContext {
   readonly columns: readonly ColumnId[];
   readonly cards: boolean;
+  readonly level: number;
   readonly asOfDate: string;
   readonly idPrefix: string;
   readonly isOpen: (isin: string) => boolean;
@@ -191,6 +195,7 @@ function BondRow({
         className="bond-row"
         ref={focusRef}
         tabIndex={0}
+        aria-level={ctx.level}
         aria-expanded={open}
         aria-controls={open ? detailId : undefined}
         onClick={toggle}
@@ -220,7 +225,7 @@ function GroupLine(props: {
   return props.ctx.cards ? (
     <li className={props.className}>{props.children}</li>
   ) : (
-    <tr className={props.className}>
+    <tr className={props.className} aria-level={props.ctx.level}>
       <td colSpan={props.ctx.columns.length}>{props.children}</td>
     </tr>
   );
@@ -390,7 +395,7 @@ function GroupRow(props: {
     <GroupBody
       view={group}
       group={expanded}
-      ctx={ctx}
+      ctx={{ ...ctx, level: ctx.level + 1 }}
       onRetry={() => {
         props.onExpand(group.groupKey);
       }}
@@ -424,6 +429,7 @@ function GroupRow(props: {
       <tr
         className="group-row"
         tabIndex={0}
+        aria-level={ctx.level}
         aria-expanded={open}
         onClick={toggle}
         onKeyDown={onActivate(toggle)}
@@ -534,6 +540,7 @@ export function ResultsTable(props: ResultsTableProps) {
   const ctx: RowContext = {
     columns: shownColumns(props.columns),
     cards: props.layout === 'cards',
+    level: 1,
     asOfDate: page.asOfDate,
     idPrefix,
     isOpen: (isin) => openIsins.has(isin),
@@ -572,7 +579,9 @@ export function ResultsTable(props: ResultsTableProps) {
           <ul className="result-cards">{rows}</ul>
         </>
       ) : (
-        <table>
+        // A treegrid, not a plain table: its rows may carry aria-expanded (bond rows open their
+        // detail, group rows their bonds) and aria-level (LLD 4.2).
+        <table role="treegrid">
           <thead>
             <tr>
               {ctx.columns.map((id) => (

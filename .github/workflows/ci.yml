@@ -156,7 +156,7 @@ jobs:
           cache: npm
           cache-dependency-path: package-lock.json
       - run: npm ci
-      - name: Vite production build
+      - name: Vite production build and the 200 KB gzipped JS budget
         run: make build
 
   # Terraform needs no Node dependencies, so this stage starts at once.

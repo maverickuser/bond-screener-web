@@ -2,7 +2,7 @@
 
 This file follows the open [AGENTS.md](https://github.com/agentsmd/agents.md) convention. It is the entry point for any coding agent or new contributor and links to detailed documents rather than repeating them.
 
-Only the toolchain, the quality gates, CI, a placeholder app shell, the domain (`src/domain`: filters, canonical query, sort, volume period, formatting, view types, presets, active tags, enum labels, columns, cell text, explanations, histogram bars, the stale rule, empty-state suggestions), the info button with its popover, the filter rail, the search box, the results header, the toolbar with its columns menu, the results table with its cards, row detail and paging states, the stale banner, empty state and list states, and the page layout with its filter drawer and footer (`src/components`), the app wiring that joins them to the state and API modules (`src/app`: the screener page, its hooks and injected browser dependencies), the site stylesheet with its light and dark palettes, component styles and self-hosted Inter (`src/app/styles.css`, `public/fonts`), the state module's URL codec, preferences storage, random source and query lifecycle (`src/state`), the API client (`src/api`: `HttpScreenerClient` and `withRetries`), the Playwright behaviour suite on a mocked API (`tests/e2e`: I-WEB-01 to I-WEB-09 and I-WEB-12) and the Terraform root (never applied) are built; nothing is deployed. `docs/plans/implementation-status.md` records what is built, verified and deployed. Only claim a module, command or feature exists after inspecting the checkout.
+Only the toolchain, the quality gates, CI, a placeholder app shell, the domain (`src/domain`: filters, canonical query, sort, volume period, formatting, view types, presets, active tags, enum labels, columns, cell text, explanations, histogram bars, the stale rule, empty-state suggestions), the info button with its popover, the filter rail, the search box, the results header, the toolbar with its columns menu, the results table with its cards, row detail and paging states, the stale banner, empty state and list states, and the page layout with its filter drawer and footer (`src/components`), the app wiring that joins them to the state and API modules (`src/app`: the screener page, its hooks and injected browser dependencies), the site stylesheet with its light and dark palettes, component styles and self-hosted Inter (`src/app/styles.css`, `public/fonts`), the state module's URL codec, preferences storage, random source and query lifecycle (`src/state`), the API client (`src/api`: `HttpScreenerClient` and `withRetries`), the Playwright suite on a mocked API under the production headers (`tests/e2e`: I-WEB-01 to I-WEB-14: behaviour, responsive layout, accessibility with axe-core, CSP and first paint), the JS budget in `make build` (`scripts/check_bundle.mjs`) and the Terraform root (never applied) are built; nothing is deployed. `docs/plans/implementation-status.md` records what is built, verified and deployed. Only claim a module, command or feature exists after inspecting the checkout.
 
 ## Purpose
 
@@ -31,12 +31,15 @@ README.md                 human overview
 Makefile                  the command contract below
 package.json, package-lock.json, .nvmrc, .npmrc   exact toolchain pins; npm ci only
 eslint.config.js          ESLint, including the module and global-owner rules of LLD 2.1
-vite.config.ts            Vite build and Vitest unit tests with V8 coverage
-playwright.config.ts      Playwright on the built site (vite preview) in Chromium, WebKit and Firefox
+vite.config.ts            Vite build, the preview server's production headers, and Vitest unit tests
+                          with V8 coverage
+playwright.config.ts      Playwright on the built site (vite preview, with the production headers) in
+                          Chromium, WebKit and Firefox, and the responsive spec on a WebKit iPhone
 tsconfig.json             strict TypeScript for src/; tsconfig.node.json for config files, scripts and tests/
 index.html                Vite entry page; links src/app/styles.css
 docs/                     specs/ (LLD), decisions/, plans/, engineering/; map in docs/README.md
-scripts/                  check_coverage.mjs (coverage gate) and tests, module_rules.test.mjs (U-WEB-16),
+scripts/                  check_coverage.mjs (coverage gate) and tests, check_bundle.mjs (the 200 KB
+                          gzipped JS budget, LLD 7) and tests, module_rules.test.mjs (U-WEB-16),
                           check_docs.py (documentation check) and test_check_docs.py (U-WEB-19),
                           no_yield_labels.test.mjs (U-WEB-12 guard over src/ and index.html),
                           styles.test.mjs (U-WEB-20: palettes, contrast, components, motion, fonts)
@@ -76,7 +79,8 @@ public/
                           devDependency, with its licence OFL.txt (LLD 6)
 infra/
   application/            Terraform root (LLD 8): site bucket, OAC, ACM in us-east-1, distribution with the /v1/screener/*
-                          behaviour, Route 53 aliases, 5xx alarm; tests/ holds the mocked terraform test
+                          behaviour, Route 53 aliases, 5xx alarm; site-headers.json (the site's response
+                          headers of LLD 6, also served by vite preview); tests/ holds the mocked terraform test
 .github/
   workflows/ci.yml        CI on every pull request and on push to main; no credentials
   pull_request_template.md
@@ -94,8 +98,8 @@ Needs Node.js 26.13.1 (`.nvmrc`) and `npm ci`; `make test-integration` also need
 | `make lint` | Prettier check, ESLint with the module rules of LLD 2.1 (zero warnings), `tsc --noEmit` for `src/` and for config files and scripts |
 | `make test-unit` | Vitest unit tests (jsdom for `src/`, Node for `scripts/`) with a unit-only V8 coverage report in `coverage/` |
 | `make coverage-check` | Runs `make test-unit`, then fails unless line coverage of authored code under `src/` (generated types excluded) is strictly greater than 95% |
-| `make build` | Vite production build into `dist/`. The 200 KB gzipped JS budget is added in W18 |
-| `make test-integration` | Runs `make build`, then Playwright against the built site served by `vite preview` on one local origin, with `/v1/screener/*` mocked on that origin by route interception, on Chromium, WebKit and Firefox |
+| `make build` | Vite production build into `dist/`, then `scripts/check_bundle.mjs`, which fails above 200 KB (200,000 bytes) of gzipped JS |
+| `make test-integration` | Runs `make build`, then Playwright against the built site served by `vite preview` on one local origin with the production headers of `infra/application/site-headers.json`, with `/v1/screener/*` mocked on that origin by route interception, on Chromium, WebKit and Firefox (and the responsive spec on a WebKit iPhone profile) |
 | `make check-docs` | Runs the U-WEB-19 self-test (`scripts/test_check_docs.py`), then `scripts/check_docs.py`: relative links, backticked paths and the repository map in this file, `make` targets named in documents (and every Makefile target named here), and the decision-record index; each finding says how to fix it |
 | `make check-infra` | `terraform fmt -check`, a guard that no hosted zone or module is declared in `infra/application` (I-INF-04), `init -backend=false`, `validate` and the mocked `terraform test` of `infra/application`; no AWS credentials |
 | `make check` | Every real gate: `lint`, `test-unit`, `coverage-check`, `check-docs`, `build`, `test-integration`, `check-infra` |

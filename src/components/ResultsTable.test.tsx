@@ -340,6 +340,36 @@ describe('U-WEB-14 ResultsTable group rows (AC-11)', () => {
     expect(props.onExpandGroup.mock.calls).toEqual([['b']]);
   });
 
+  it('is a treegrid whose rows carry aria-expanded and their level, so axe allows the state (W18)', () => {
+    renderTable({
+      page: page([], [group('a'), group('b')]),
+      groups: {
+        a: { status: 'loaded', data: page([bond('INE00000000A')], null, 'gt1'), paging: IDLE },
+        b: { status: 'loading', data: null, paging: IDLE },
+      },
+    });
+    const level = (row: HTMLElement) => row.getAttribute('aria-level');
+
+    // aria-expanded is allowed on a row only inside a treegrid (axe aria-conditional-attr).
+    expect(screen.getByRole('treegrid').tagName).toBe('TABLE');
+    expect(screen.queryByRole('table')).toBeNull();
+    expect(level(rowOf('Group a'))).toBe('1');
+    expect(rowOf('Group a').getAttribute('aria-expanded')).toBe('true');
+    expect(level(rowOf('INE00000000A'))).toBe('2');
+    expect(rowOf('INE00000000A').getAttribute('aria-expanded')).toBe('false');
+    const line = (text: string) => screen.getByText(text).closest('tr') as HTMLElement;
+    expect(level(line('Show more bonds in Group a'))).toBe('2');
+    expect(level(line('Loading bonds…'))).toBe('2');
+    expect(level(rowOf('Group b'))).toBe('1');
+  });
+
+  it('gives the rows of an ungrouped list level 1', () => {
+    renderTable();
+
+    expect(rowOf('INE000000001').getAttribute('aria-level')).toBe('1');
+    expect(rowOf('INE000000002').getAttribute('aria-level')).toBe('1');
+  });
+
   it('shows a single-bond group as a plain bond row', () => {
     renderTable({ page: page([], [group('solo', { bondCount: 1, bond: bond('INE00000SOLO') })]) });
 
@@ -354,7 +384,7 @@ describe('U-WEB-14 ResultsTable cards (AC-19)', () => {
     const props = renderTable({ layout: 'cards', columns: COLUMN_SET_COLUMNS.income });
     const cards = screen.getAllByRole('listitem');
 
-    expect(screen.queryByRole('table')).toBeNull();
+    expect(screen.queryByRole('treegrid')).toBeNull();
     expect(cards).toHaveLength(2);
     const card = cards[0] as HTMLElement;
     expect(
@@ -517,7 +547,7 @@ describe('U-WEB-05 ResultsTable paging states (AC-16)', () => {
     const line = screen.getByRole('alert');
 
     expect(line.textContent).toBe('Could not load more. Retry');
-    expect(screen.getByRole('table').compareDocumentPosition(line)).toBe(
+    expect(screen.getByRole('treegrid').compareDocumentPosition(line)).toBe(
       Node.DOCUMENT_POSITION_FOLLOWING,
     );
     expect(screen.getByText('Issuer INE000000001')).toBeTruthy();

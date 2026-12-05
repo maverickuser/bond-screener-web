@@ -28,9 +28,10 @@ test-unit:
 coverage-check: test-unit
 	node scripts/check_coverage.mjs coverage/coverage-summary.json
 
-## build: Vite production build into dist/.
+## build: Vite production build into dist/, then the 200 KB gzipped JS budget (LLD 7).
 build:
 	$(BIN)/vite build
+	node scripts/check_bundle.mjs dist
 
 ## check-docs: the U-WEB-19 self-test, then the documentation check (LLD 9.1, harness guide 7.1).
 check-docs:
