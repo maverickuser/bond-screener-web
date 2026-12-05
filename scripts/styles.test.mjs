@@ -110,6 +110,7 @@ describe('palettes', () => {
     expect(pressed).toContain('background: var(--accent);');
     expect(pressed).toContain('color: var(--accent-text);');
     expect(block('.results-column')).toContain('overflow-x: auto;');
+    expect(block('.scroll-sentinel')).toContain('height: 1px;');
     expect(block('.drawer-backdrop')).toContain('position: fixed;');
     expect(block('.filter-drawer')).toMatch(/max-height: 85vh;\s*max-height: 85dvh;/);
     expect(block('body')).toContain('overflow-wrap: break-word;');

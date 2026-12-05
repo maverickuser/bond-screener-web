@@ -1,12 +1,228 @@
-/**
- * App is the root component. Until the screener features arrive it renders a placeholder page with
- * the product name; it reads nothing and has no side effects.
- */
-export function App() {
+// The screener page (LLD 2, 4.1, 4.2): joins the URL, the preferences and the query lifecycle to the
+// presentational components. Every row, count and page comes from the lifecycle's API responses;
+// nothing here filters, sorts or counts.
+import { useEffect, useState } from 'react';
+import { FilterRail } from '../components/FilterRail';
+import { ResultsHeader } from '../components/ResultsHeader';
+import { ResultsTable } from '../components/ResultsTable';
+import { EmptyState, ListStatus, StaleBanner } from '../components/ResultStates';
+import {
+  CARDS_MEDIA_QUERY,
+  DRAWER_MEDIA_QUERY,
+  ScreenerLayout,
+} from '../components/ScreenerLayout';
+import { Toolbar } from '../components/Toolbar';
+import { emptyFilters, type ScreenerFilters } from '../domain/filters';
+import { DEFAULT_SORT, type ScreenerSort } from '../domain/sort';
+import { clearAll } from '../domain/tags';
+import type { BondPageView } from '../domain/viewTypes';
+import { loadPreferences, savePreferences, type Preferences } from '../state/preferences';
+import {
+  createQueryLifecycle,
+  type QueryInputs,
+  type QueryLifecycle,
+} from '../state/queryLifecycle';
+import { createUrlWriter, readFilters, writeFilters, type UrlWriter } from '../state/url';
+import type { AppDeps } from './deps';
+import { useLifecycleState, useMediaQuery } from './hooks';
+
+/** Landing is what the page starts from: the URL's filters and sort, the stored preferences. */
+interface Landing {
+  readonly inputs: QueryInputs;
+  readonly preferences: Preferences;
+  /** writer is the page's one URL writer (LLD 3.3). */
+  readonly writer: UrlWriter;
+}
+
+/** landingOf reads the landing URL and the stored preferences and creates the page's URL writer. */
+function landingOf(deps: AppDeps): Landing {
+  const { filters, sort } = readFilters(deps.history.query());
+  const preferences = loadPreferences(deps.store);
+  const { grouped, volumePeriod } = preferences;
+  return {
+    inputs: { filters, sort, volumePeriod, grouped, issuerSearch: '' },
+    preferences,
+    writer: createUrlWriter(deps.history, deps.timers),
+  };
+}
+
+/** isEmpty reports whether a page has no rows: no bonds and no issuer groups. */
+function isEmpty(page: BondPageView): boolean {
+  return page.items.length === 0 && (page.groups ?? []).length === 0;
+}
+
+/** ScreenerProps are the page's dependencies, its running lifecycle and its landing. */
+interface ScreenerProps {
+  readonly deps: AppDeps;
+  readonly lifecycle: QueryLifecycle;
+  readonly landing: Landing;
+}
+
+/** Screener renders the page from the lifecycle's state and sends every change to it. */
+function Screener({ deps, lifecycle, landing }: ScreenerProps) {
+  const { inputs, list, paging, facets, groups } = useLifecycleState(lifecycle);
+  const [preferences, setPreferences] = useState(landing.preferences);
+  const [filtersHidden, setFiltersHidden] = useState(false);
+  const narrow = useMediaQuery(deps.matchMedia, DRAWER_MEDIA_QUERY);
+  const cards = useMediaQuery(deps.matchMedia, CARDS_MEDIA_QUERY);
+  const { writer } = landing;
+
+  // Back and Forward restore that entry's filters and sort, each only when it differs in canonical
+  // form, so a sort-only step sends only a bonds call; the writer's window closes first, so the next
+  // change pushes a new entry. Unmounting closes it too.
+  useEffect(() => {
+    const unsubscribe = deps.onPopState(() => {
+      writer.settle();
+      const { filters, sort } = readFilters(deps.history.query());
+      const current = lifecycle.getState().inputs;
+      if (writeFilters(filters, DEFAULT_SORT) !== writeFilters(current.filters, DEFAULT_SORT)) {
+        lifecycle.setFilters(filters);
+      }
+      if (writeFilters(emptyFilters(), sort) !== writeFilters(emptyFilters(), current.sort)) {
+        lifecycle.setSort(sort);
+      }
+    });
+    return () => {
+      unsubscribe();
+      writer.settle();
+    };
+  }, [deps, lifecycle, writer]);
+
+  const changeFilters = (filters: ScreenerFilters): void => {
+    lifecycle.setFilters(filters);
+    writer.write(filters, lifecycle.getState().inputs.sort);
+  };
+  const changeSort = (sort: ScreenerSort): void => {
+    lifecycle.setSort(sort);
+    writer.write(lifecycle.getState().inputs.filters, sort);
+  };
+  const changePreferences = (change: Partial<Preferences>): void => {
+    const next = { ...preferences, ...change };
+    setPreferences(next);
+    savePreferences(next, deps.store);
+  };
+
+  const page = list.data;
+  // The empty state's suggestions use only counts of the current query (W10a review R2).
+  const currentFacets = facets.status === 'loaded' ? facets.data : null;
+  const rows =
+    page === null ? null : isEmpty(page) ? (
+      list.status === 'loaded' && (
+        <EmptyState filters={inputs.filters} facets={currentFacets} onChange={changeFilters} />
+      )
+    ) : (
+      // `page` is the lifecycle's list.data reference and createObserver is stable, so another
+      // state change, such as a paging error, does not recreate the sentinel's observer.
+      <ResultsTable
+        page={page}
+        columns={preferences.columns}
+        layout={cards ? 'cards' : 'table'}
+        compact={preferences.compact}
+        sort={inputs.sort}
+        onSortChange={changeSort}
+        volumePeriod={inputs.volumePeriod}
+        onVolumePeriodChange={(volumePeriod) => {
+          lifecycle.setVolumePeriod(volumePeriod);
+          changePreferences({ volumePeriod });
+        }}
+        groups={groups}
+        onExpandGroup={lifecycle.expand}
+        onCollapseGroup={lifecycle.collapse}
+        onLoadMore={lifecycle.loadMore}
+        paging={paging}
+        createObserver={deps.createObserver}
+      />
+    );
+  // A failed or retried facets call is shown when the list itself is loaded (LLD 4.2).
+  const status = list.status === 'loaded' ? facets : list;
   return (
-    <main>
-      <h1>Bond Screener</h1>
-      <p>Indian corporate bonds and NCDs. The screener is not built yet.</p>
-    </main>
+    <ScreenerLayout
+      narrow={narrow}
+      filtersHidden={filtersHidden}
+      matching={facets.data?.totals.matching ?? null}
+      header={
+        <>
+          <h1>Bond Screener</h1>
+          <StaleBanner
+            latestTradeDate={page?.latestTradeDate ?? facets.data?.latestTradeDate ?? null}
+            now={deps.now()}
+          />
+          <ResultsHeader filters={inputs.filters} facets={facets.data} onChange={changeFilters} />
+        </>
+      }
+      toolbar={
+        <Toolbar
+          sort={inputs.sort}
+          onSortChange={changeSort}
+          grouped={preferences.grouped}
+          onGroupedChange={(grouped) => {
+            lifecycle.setGrouped(grouped);
+            changePreferences({ grouped });
+          }}
+          compact={preferences.compact}
+          onCompactChange={(compact) => {
+            changePreferences({ compact });
+          }}
+          filtersHidden={filtersHidden}
+          onFiltersHiddenChange={setFiltersHidden}
+          columns={preferences.columns}
+          onColumnsChange={(columns) => {
+            changePreferences({ columns });
+          }}
+        />
+      }
+      rail={
+        <FilterRail
+          filters={inputs.filters}
+          facets={facets.data}
+          issuerSearch={inputs.issuerSearch}
+          onIssuerSearchChange={lifecycle.setIssuerSearch}
+          onChange={changeFilters}
+        />
+      }
+      results={
+        <section
+          className="results-area"
+          aria-label="Results"
+          aria-busy={list.status === 'loading'}
+        >
+          <ListStatus
+            status={status.status}
+            retrying={status.retrying}
+            error={status.error}
+            onRetry={lifecycle.retry}
+            onClearFilters={() => {
+              changeFilters(clearAll());
+            }}
+          />
+          {rows}
+        </section>
+      }
+    />
+  );
+}
+
+/** AppProps hold the injected dependencies; mountApp passes browserDeps(). */
+export interface AppProps {
+  readonly deps: AppDeps;
+}
+
+/**
+ * App reads the landing URL and preferences once, then runs one query lifecycle while mounted: it is
+ * created and started (bonds page 1 and facets) when the page mounts and disposed when it unmounts.
+ */
+export function App({ deps }: AppProps) {
+  const [landing] = useState(() => landingOf(deps));
+  const [lifecycle, setLifecycle] = useState<QueryLifecycle | null>(null);
+  useEffect(() => {
+    const created = createQueryLifecycle(deps, landing.inputs);
+    setLifecycle(created);
+    created.start();
+    return () => {
+      created.dispose();
+    };
+  }, [deps, landing]);
+  return lifecycle === null ? null : (
+    <Screener deps={deps} lifecycle={lifecycle} landing={landing} />
   );
 }

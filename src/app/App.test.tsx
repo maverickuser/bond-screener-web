@@ -1,14 +1,628 @@
-import { cleanup, render, screen } from '@testing-library/react';
-import { afterEach, describe, expect, it } from 'vitest';
+// App wiring (LLD 2, 4.1, 4.2): the page joins the URL, the preferences and the query lifecycle to
+// the components, with a fake client, fake timers, a fake history, store, media queries and observer.
+// Unit counterparts of I-WEB-01 and I-WEB-02, and the W10a, W10b and W13 hand-offs.
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import type { ScreenerClient } from '../api/client';
+import { ApiError } from '../api/errors';
+import type { BondsRequest, FacetsRequest } from '../api/queries';
+import type { ObserverFactory } from '../components/ResultsTable';
+import { CARDS_MEDIA_QUERY, DRAWER_MEDIA_QUERY } from '../components/ScreenerLayout';
+import type { BondPageView, BondView, FacetsView, RatingView } from '../domain/viewTypes';
+import { PREFERENCES_KEY, type KeyValueStore } from '../state/preferences';
+import { QUERY_DEBOUNCE_MS } from '../state/queryLifecycle';
+import type { HistoryPort } from '../state/url';
 import { App } from './App';
+import type { AppDeps, MediaQuery } from './deps';
 
-afterEach(cleanup);
+/** Pending is one call the fake client received, settled by the test. */
+interface Pending {
+  readonly kind: 'bonds' | 'facets';
+  readonly request: BondsRequest | FacetsRequest;
+  readonly signal: AbortSignal;
+  resolve(value: unknown): void;
+  reject(error: unknown): void;
+}
 
-describe('App', () => {
-  it('renders the placeholder page with the product name as its heading', () => {
-    render(<App />);
+/** FakeClient records every call and leaves it pending until the test settles it. */
+class FakeClient implements ScreenerClient {
+  readonly calls: Pending[] = [];
 
+  listBonds(request: BondsRequest, signal: AbortSignal): Promise<BondPageView> {
+    return this.record<BondPageView>('bonds', request, signal);
+  }
+
+  getFacets(request: FacetsRequest, signal: AbortSignal): Promise<FacetsView> {
+    return this.record<FacetsView>('facets', request, signal);
+  }
+
+  /** kinds returns the kinds of every call so far. */
+  kinds(): string[] {
+    return this.calls.map((call) => call.kind);
+  }
+
+  /** last returns the last call of `kind`. */
+  last(kind: 'bonds' | 'facets'): Pending {
+    const found = this.calls.filter((call) => call.kind === kind).at(-1);
+    if (found === undefined) {
+      throw new Error(`no ${kind} call`);
+    }
+    return found;
+  }
+
+  private record<T>(
+    kind: 'bonds' | 'facets',
+    request: BondsRequest | FacetsRequest,
+    signal: AbortSignal,
+  ): Promise<T> {
+    return new Promise<T>((resolve, reject) => {
+      this.calls.push({ kind, request, signal, resolve: (v) => resolve(v as T), reject });
+    });
+  }
+}
+
+/** FakeHistory is a history port over a query string, recording pushes and replaces. */
+class FakeHistory implements HistoryPort {
+  readonly writes: string[] = [];
+
+  constructor(public current = '') {}
+
+  query(): string {
+    return this.current;
+  }
+
+  replace(query: string): void {
+    this.writes.push(`replace ${query}`);
+    this.current = query;
+  }
+
+  push(query: string): void {
+    this.writes.push(`push ${query}`);
+    this.current = query;
+  }
+}
+
+/** FakeMedia is a media query whose match the test changes. */
+class FakeMedia implements MediaQuery {
+  matches = false;
+  readonly listeners = new Set<() => void>();
+
+  addEventListener(_type: 'change', listener: () => void): void {
+    this.listeners.add(listener);
+  }
+
+  removeEventListener(_type: 'change', listener: () => void): void {
+    this.listeners.delete(listener);
+  }
+
+  /** set changes the match and tells the listeners. */
+  set(matches: boolean): void {
+    this.matches = matches;
+    this.listeners.forEach((listener) => listener());
+  }
+}
+
+/** FakeObserver is the sentinel observer the fake factory created, with its callback. */
+interface FakeObserver {
+  readonly onChange: (entries: readonly { readonly isIntersecting: boolean }[]) => void;
+  observed: number;
+  disconnected: boolean;
+}
+
+const CRISIL_AAA: RatingView = {
+  grade: 'AAA',
+  notch: 'AAA',
+  text: null,
+  agency: 'CRISIL',
+  agencyName: 'CRISIL',
+  ratingDate: '2026-06-08',
+  outlook: 'Stable',
+};
+
+/** bond returns a bond row with the given ISIN. */
+function bond(isin: string): BondView {
+  return {
+    isin,
+    issuerName: `Issuer ${isin}`,
+    bseScripCode: null,
+    rating: CRISIL_AAA,
+    ratings: [CRISIL_AAA],
+    couponRate: { value: 9, unit: 'PERCENT' },
+    incomePerLakhFaceValuePerYear: 9000,
+    interestFrequency: 'YEARLY',
+    structure: 'REGULAR',
+    redemptionDate: '2027-11-30',
+    matured: false,
+    lastTrade: { tradeDate: '2026-11-27', closePrice: 1000, faceValue: 1000, tradedVolume: 3 },
+    tradedVolume: 40,
+    backing: 'SECURED',
+    repaymentPriority: 'SENIOR',
+    issuerType: 'NON_PSU',
+    defaultOnRecord: false,
+  };
+}
+
+/** page returns a bonds page of the given ISINs and nextToken. */
+function page(isins: string[], nextToken: string | null = null): BondPageView {
+  return {
+    latestTradeDate: '2026-11-27',
+    asOfDate: '2026-11-28',
+    volumePeriod: '1M',
+    items: isins.map(bond),
+    groups: null,
+    nextToken,
+  };
+}
+
+/** groupPage returns a group-mode page with one issuer group of three bonds. */
+function groupPage(): BondPageView {
+  return {
+    ...page([]),
+    groups: [
+      {
+        groupKey: 'g1',
+        issuerName: 'Group One Limited',
+        bondCount: 3,
+        bestRating: { grade: 'AAA', notch: 'AAA' },
+        worstRating: { grade: 'AA', notch: 'AA' },
+        couponRange: null,
+        maturityRange: null,
+        tradedVolume: 5,
+        issuerType: 'NON_PSU',
+        defaultOnRecordCount: 0,
+        bond: null,
+      },
+    ],
+  };
+}
+
+/** facets returns a facets body with `matching` bonds, all rated AAA. */
+function facets(matching: number): FacetsView {
+  return {
+    latestTradeDate: '2026-11-27',
+    asOfDate: '2026-11-28',
+    totals: { matching, ratedAOrBetter: matching, issuers: 2 },
+    groups: {
+      ratingGrade: [{ value: 'AAA', count: matching }],
+      ratingAgency: [],
+      issuerType: [],
+      security: [],
+      seniority: [],
+      interestFrequency: [],
+      structure: [],
+    },
+    issuers: [],
+    couponHistogram: { bins: [], unknownCount: 0 },
+    maturityHistogram: { bins: [], unknownCount: 0, maturedCount: 0 },
+  };
+}
+
+/** fakeTimers adapts Vitest's fake timers to the Timers port. */
+const fakeTimers = {
+  setTimeout: (callback: () => void, ms: number): unknown => setTimeout(callback, ms),
+  clearTimeout: (handle: unknown): void => {
+    clearTimeout(handle as ReturnType<typeof setTimeout>);
+  },
+};
+
+let client: FakeClient;
+let history: FakeHistory;
+let stored: Map<string, string>;
+let media: Record<string, FakeMedia>;
+let observers: FakeObserver[];
+let popListeners: Set<() => void>;
+let deps: AppDeps;
+
+/** store is a key-value store over `stored`. */
+const store = (): KeyValueStore => ({
+  getItem: (key) => stored.get(key) ?? null,
+  setItem: (key, value) => {
+    stored.set(key, value);
+  },
+});
+
+/** createObserver records each observer it creates; it is one stable reference per test. */
+const createObserver: ObserverFactory = (onChange) => {
+  const observer: FakeObserver = { onChange, observed: 0, disconnected: false };
+  observers.push(observer);
+  return {
+    observe: () => {
+      observer.observed += 1;
+    },
+    disconnect: () => {
+      observer.disconnected = true;
+    },
+  };
+};
+
+beforeEach(() => {
+  vi.useFakeTimers();
+  client = new FakeClient();
+  history = new FakeHistory();
+  stored = new Map();
+  media = { [DRAWER_MEDIA_QUERY]: new FakeMedia(), [CARDS_MEDIA_QUERY]: new FakeMedia() };
+  observers = [];
+  popListeners = new Set();
+  deps = {
+    client,
+    timers: fakeTimers,
+    random: () => 0,
+    history,
+    store,
+    now: () => new Date('2026-11-28T06:00:00Z'),
+    matchMedia: (query) => media[query] ?? new FakeMedia(),
+    onPopState: (listener) => {
+      popListeners.add(listener);
+      return () => popListeners.delete(listener);
+    },
+    createObserver,
+  };
+});
+
+afterEach(() => {
+  cleanup();
+  vi.useRealTimers();
+});
+
+/** flush lets pending promise callbacks and `ms` of fake time run inside act. */
+async function flush(ms = 0): Promise<void> {
+  await act(async () => {
+    await vi.advanceTimersByTimeAsync(ms);
+  });
+}
+
+/** answer resolves the last call of `kind` with `body` and lets the page render it. */
+async function answer(kind: 'bonds' | 'facets', body: unknown): Promise<void> {
+  client.last(kind).resolve(body);
+  await flush();
+}
+
+/** loaded renders the app and answers the first bonds and facets calls. */
+async function loaded(first: BondPageView = page(['A', 'B'], 't1'), matching = 2): Promise<void> {
+  render(<App deps={deps} />);
+  await flush();
+  await answer('bonds', first);
+  await answer('facets', facets(matching));
+}
+
+/** shownIsins returns the ISINs of the rows on screen, in order. */
+function shownIsins(): string[] {
+  return [...document.querySelectorAll('.bond-isin')].map((node) => node.textContent);
+}
+
+describe('App: default load (I-WEB-01, AC-1, AC-4)', () => {
+  it('sends exactly one bonds and one facets call and shows their rows and counts', async () => {
+    await loaded(page(['A', 'B', 'C']), 3);
+
+    expect(client.kinds()).toEqual(['bonds', 'facets']);
+    expect(client.last('bonds').request).toMatchObject({ mode: { kind: 'bonds' } });
+    expect(client.last('bonds').request).not.toHaveProperty('pageToken');
+    expect(shownIsins()).toEqual(['A', 'B', 'C']);
     expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Bond Screener');
-    expect(screen.getByRole('main').textContent).toContain('not built yet');
+    expect(screen.getByText('3 bonds match')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'AAA 3' })).toBeTruthy();
+  });
+
+  it('starts from the URL filters and sort and the stored grouping and period', async () => {
+    history.current = 'q=power&sort=coupon';
+    stored.set(PREFERENCES_KEY, JSON.stringify({ grouped: true, volumePeriod: '3M' }));
+    render(<App deps={deps} />);
+    await flush();
+
+    expect(client.last('bonds').request).toMatchObject({
+      filters: { q: 'power' },
+      sort: { key: 'coupon' },
+      volumePeriod: '3M',
+      mode: { kind: 'groups' },
+    });
+    expect(client.last('facets').request).toEqual({
+      filters: expect.objectContaining({ q: 'power' }),
+    });
+  });
+
+  it('shows the stale banner from the rows latest trade date and the injected clock', async () => {
+    deps = { ...deps, now: () => new Date('2026-12-10T06:00:00Z') };
+    await loaded();
+
+    expect(screen.getByRole('note').textContent).toContain('(13 days ago)');
+  });
+
+  it('disposes the lifecycle on unmount: calls in flight are aborted', async () => {
+    const { unmount } = render(<App deps={deps} />);
+    await flush();
+    unmount();
+
+    expect(client.calls.every((call) => call.signal.aborted)).toBe(true);
+    expect(popListeners.size).toBe(0);
+  });
+});
+
+describe('App: infinite scroll (I-WEB-02, AC-3)', () => {
+  it('asks for the next page with its token when the sentinel is visible, and appends it', async () => {
+    await loaded(page(['A', 'B'], 't1'));
+
+    act(() => {
+      observers.at(-1)?.onChange([{ isIntersecting: true }]);
+    });
+    expect(client.kinds()).toEqual(['bonds', 'facets', 'bonds']);
+    expect(client.last('bonds').request).toMatchObject({ pageToken: 't1' });
+    await answer('bonds', page(['C'], null));
+
+    expect(shownIsins()).toEqual(['A', 'B', 'C']);
+    expect(document.querySelector('.scroll-sentinel')).toBeNull();
+  });
+
+  it('a paging error with the sentinel visible creates no new observer and asks nothing more', async () => {
+    await loaded(page(['A'], 't1'));
+    const created = observers.length;
+    act(() => {
+      observers.at(-1)?.onChange([{ isIntersecting: true }]);
+    });
+    client.last('bonds').reject(new ApiError('server', 500));
+    await flush();
+
+    expect(screen.getByRole('alert').textContent).toContain('Could not load more.');
+    expect(observers).toHaveLength(created);
+    expect(observers.at(-1)?.disconnected).toBe(false);
+    expect(client.kinds()).toEqual(['bonds', 'facets', 'bonds']);
+  });
+});
+
+describe('App: page parts from the lifecycle state (R7)', () => {
+  it('marks the results busy while the list loads, and not once it has loaded', async () => {
+    render(<App deps={deps} />);
+    await flush();
+    const results = screen.getByRole('region', { name: 'Results' });
+    expect(results.getAttribute('aria-busy')).toBe('true');
+    await answer('bonds', page(['A']));
+    expect(results.getAttribute('aria-busy')).toBe('false');
+  });
+
+  it('shows the stale banner from the facets date while the rows have not arrived', async () => {
+    deps = { ...deps, now: () => new Date('2026-12-10T06:00:00Z') };
+    render(<App deps={deps} />);
+    await flush();
+    await answer('facets', facets(2));
+
+    expect(screen.getByRole('note').textContent).toContain('(13 days ago)');
+  });
+
+  it('passes the match count to the layout: the drawer offers Show N bonds', async () => {
+    media[DRAWER_MEDIA_QUERY]?.set(true);
+    await loaded(page(['A']), 7);
+    fireEvent.click(screen.getByRole('button', { name: 'Filters' }));
+
+    expect(screen.getByRole('button', { name: 'Show 7 bonds' })).toBeTruthy();
+  });
+
+  it('hides the empty state while a new list loads', async () => {
+    await loaded(page([]), 0);
+    expect(screen.getByRole('heading', { name: 'No bonds match all of these' })).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Pays monthly' }));
+
+    expect(screen.queryByRole('heading', { name: 'No bonds match all of these' })).toBeNull();
+  });
+});
+
+describe('App: filters, sort and the URL (LLD 3.3)', () => {
+  it('a filter change sends bonds and facets after the debounce and pushes the URL', async () => {
+    await loaded();
+    fireEvent.click(screen.getByRole('button', { name: 'Pays monthly' }));
+    expect(history.writes).toEqual(['push interestFrequency=MONTHLY']);
+    await flush(QUERY_DEBOUNCE_MS);
+
+    expect(client.kinds()).toEqual(['bonds', 'facets', 'bonds', 'facets']);
+    expect(client.last('facets').request).toMatchObject({
+      filters: { interestFrequencies: ['MONTHLY'] },
+    });
+  });
+
+  it('a sort change sends only bonds and writes the sort with the current filters', async () => {
+    history.current = 'q=power';
+    await loaded();
+    fireEvent.click(screen.getByRole('button', { name: 'Pays monthly' }));
+    await flush(QUERY_DEBOUNCE_MS);
+    await answer('bonds', page(['M']));
+    await answer('facets', facets(1));
+    fireEvent.change(screen.getByRole('combobox', { name: 'Sort by' }), {
+      target: { value: 'coupon' },
+    });
+    await flush(QUERY_DEBOUNCE_MS);
+
+    expect(client.kinds()).toEqual(['bonds', 'facets', 'bonds', 'facets', 'bonds']);
+    expect(history.current).toBe('interestFrequency=MONTHLY&sort=coupon');
+  });
+
+  it('Back restores that entry’s filters and sort and closes the write window', async () => {
+    await loaded();
+    fireEvent.click(screen.getByRole('button', { name: 'Pays monthly' }));
+    history.current = 'sort=coupon';
+    act(() => {
+      popListeners.forEach((listener) => listener());
+    });
+    // Within the write window of the first click: only the settled window makes this a new entry.
+    fireEvent.click(screen.getByRole('button', { name: 'Pays monthly' }));
+    expect(history.writes.at(-1)).toBe('push interestFrequency=MONTHLY&sort=coupon');
+    act(() => {
+      history.current = 'sort=coupon';
+      popListeners.forEach((listener) => listener());
+    });
+    await flush(QUERY_DEBOUNCE_MS);
+
+    expect(client.last('bonds').request).toMatchObject({
+      filters: { interestFrequencies: [] },
+      sort: { key: 'coupon' },
+    });
+  });
+
+  it('Back sets only what changed: a sort-only step sends only bonds, an equal query nothing (R8)', async () => {
+    await loaded();
+    fireEvent.change(screen.getByRole('combobox', { name: 'Sort by' }), {
+      target: { value: 'coupon' },
+    });
+    await flush(QUERY_DEBOUNCE_MS);
+    await answer('bonds', page(['C']));
+    expect(client.kinds()).toEqual(['bonds', 'facets', 'bonds']);
+
+    act(() => {
+      history.current = '';
+      popListeners.forEach((listener) => listener());
+    });
+    await flush(QUERY_DEBOUNCE_MS);
+    expect(client.kinds()).toEqual(['bonds', 'facets', 'bonds', 'bonds']);
+    expect(client.last('bonds').request).toMatchObject({ sort: { key: 'rating' } });
+    await answer('bonds', page(['A']));
+
+    act(() => {
+      history.current = 'q=power&sort=rating';
+      popListeners.forEach((listener) => listener());
+    });
+    await flush(QUERY_DEBOUNCE_MS);
+    expect(client.kinds()).toEqual(['bonds', 'facets', 'bonds', 'bonds', 'bonds', 'facets']);
+
+    // A step to an entry with the same query in another form (a hash change) sends nothing.
+    act(() => {
+      history.current = 'sort=rating&q=power';
+      popListeners.forEach((listener) => listener());
+    });
+    await flush(QUERY_DEBOUNCE_MS);
+    expect(client.calls).toHaveLength(6);
+  });
+
+  it('issuer search in the rail sends only a facets call with the text', async () => {
+    await loaded();
+    fireEvent.change(screen.getByRole('searchbox', { name: 'Find an issuer' }), {
+      target: { value: 'pow' },
+    });
+    await flush(QUERY_DEBOUNCE_MS);
+
+    expect(client.kinds()).toEqual(['bonds', 'facets', 'facets']);
+    expect(client.last('facets').request).toMatchObject({ issuerSearch: 'pow' });
+    expect(screen.getByRole<HTMLInputElement>('searchbox', { name: 'Find an issuer' }).value).toBe(
+      'pow',
+    );
+  });
+});
+
+describe('App: preferences and layout (AC-12, AC-18, AC-19)', () => {
+  it('Group by issuer saves the preference and lists issuer groups, which expand', async () => {
+    await loaded();
+    fireEvent.click(screen.getByRole('button', { name: 'Group by issuer' }));
+    await flush(QUERY_DEBOUNCE_MS);
+    expect(client.last('bonds').request).toMatchObject({ mode: { kind: 'groups' } });
+    expect(JSON.parse(stored.get(PREFERENCES_KEY) ?? '{}')).toMatchObject({ grouped: true });
+    await answer('bonds', groupPage());
+
+    fireEvent.click(screen.getByText('Group One Limited'));
+    expect(client.last('bonds').request).toMatchObject({ mode: { kind: 'group', groupKey: 'g1' } });
+    await answer('bonds', page(['G1']));
+    expect(shownIsins()).toEqual(['G1']);
+    fireEvent.click(screen.getByText('Group One Limited'));
+    expect(shownIsins()).toEqual([]);
+  });
+
+  it('compact rows, columns and the volume period are saved; the period re-requests bonds', async () => {
+    await loaded();
+    fireEvent.click(screen.getByRole('button', { name: 'Compact rows' }));
+    expect(document.querySelector('.results.compact')).not.toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Columns' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Income' }));
+    fireEvent.change(screen.getByRole('combobox', { name: 'Traded volume period' }), {
+      target: { value: '3M' },
+    });
+    await flush(QUERY_DEBOUNCE_MS);
+
+    expect(client.last('bonds').request).toMatchObject({ volumePeriod: '3M' });
+    expect(JSON.parse(stored.get(PREFERENCES_KEY) ?? '{}')).toEqual({
+      columns: ['bond', 'rating', 'coupon', 'maturity', 'price', 'volume', 'income'],
+      compact: true,
+      grouped: false,
+      volumePeriod: '3M',
+    });
+  });
+
+  it('Hide filters leaves the rail out', async () => {
+    await loaded();
+    fireEvent.click(screen.getByRole('button', { name: 'Hide filters' }));
+
+    expect(document.querySelector('.rail-column')).toBeNull();
+  });
+
+  it('follows the drawer and cards media queries, also when they change', async () => {
+    media[DRAWER_MEDIA_QUERY]?.set(true);
+    await loaded();
+    expect(screen.getByRole('button', { name: 'Filters' })).toBeTruthy();
+    expect(document.querySelector('table')).not.toBeNull();
+
+    act(() => {
+      media[CARDS_MEDIA_QUERY]?.set(true);
+      media[DRAWER_MEDIA_QUERY]?.set(false);
+    });
+    expect(document.querySelector('.result-cards')).not.toBeNull();
+    expect(screen.queryByRole('button', { name: 'Filters' })).toBeNull();
+    expect(document.querySelector('.rail-column')).not.toBeNull();
+  });
+});
+
+describe('App: list states (AC-15, AC-16)', () => {
+  it('a failed load shows the error with Retry, and Retry resends and shows the rows', async () => {
+    render(<App deps={deps} />);
+    await flush();
+    client.last('bonds').reject(new ApiError('server', 500));
+    await flush();
+    expect(screen.getByRole('alert').textContent).toContain('Could not load the bonds.');
+    expect(document.querySelector('.bond-isin')).toBeNull();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
+    await answer('bonds', page(['A']));
+    await answer('facets', facets(1));
+    expect(shownIsins()).toEqual(['A']);
+    expect(screen.queryByRole('alert')).toBeNull();
+  });
+
+  it('a 400 offers Clear filters, which clears the filters', async () => {
+    history.current = 'q=power';
+    render(<App deps={deps} />);
+    await flush();
+    client.last('bonds').reject(new ApiError('client', 400));
+    await flush();
+    fireEvent.click(screen.getByRole('button', { name: 'Clear filters' }));
+    await flush(QUERY_DEBOUNCE_MS);
+
+    expect(client.last('bonds').request).toMatchObject({ filters: { q: '' } });
+    expect(history.current).toBe('');
+  });
+
+  it('a failed issuer search shows the error while the rows stay', async () => {
+    await loaded();
+    fireEvent.change(screen.getByRole('searchbox', { name: 'Find an issuer' }), {
+      target: { value: 'pow' },
+    });
+    await flush(QUERY_DEBOUNCE_MS);
+    client.last('facets').reject(new ApiError('server', 500));
+    await flush();
+
+    expect(screen.getByRole('alert')).toBeTruthy();
+    expect(shownIsins()).toEqual(['A', 'B']);
+  });
+
+  it('an empty list shows the empty state, with suggestions only while facets are loaded', async () => {
+    history.current = 'ratingGrade=AAA&q=zzz';
+    render(<App deps={deps} />);
+    await flush();
+    await answer('bonds', page([]));
+    const none = facets(0);
+    await answer('facets', {
+      ...none,
+      groups: { ...none.groups, ratingGrade: [{ value: 'AA', count: 7 }] },
+    });
+    expect(screen.getByRole('heading', { name: 'No bonds match all of these' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: /^Remove ‘Rating AAA’/ })).toBeTruthy();
+
+    fireEvent.change(screen.getByRole('searchbox', { name: 'Find an issuer' }), {
+      target: { value: 'pow' },
+    });
+    expect(screen.getByRole('heading', { name: 'No bonds match all of these' })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: /^Remove ‘Rating AAA’/ })).toBeNull();
   });
 });

@@ -16,7 +16,7 @@ Commands run on this head and their result (a stub target that fails with "arriv
 
 - [ ] `npm ci`
 - [ ] `make fmt` leaves a clean tree
-- [ ] `make check` (`lint`, `test-unit`, `coverage-check`, `check-docs`, `build`, `check-infra`)
+- [ ] `make check` (`lint`, `test-unit`, `coverage-check`, `check-docs`, `build`, `test-integration`, `check-infra`)
 
 Reviewer-agent evidence (head commit reviewed, findings, resolution):
 

@@ -49,8 +49,8 @@ Rules: one behaviour per test, names are sentences, prefer the hand-written fake
 
 | ID | Case | LLD |
 |---|---|---|
-| I-WEB-01 | Default load shows the fixture's first 50 rows in API order and the facets' counts; exactly one bonds and one facets request are sent (AC-1, AC-4) | 4.1, 4.2 |
-| I-WEB-02 | Scrolling to the end requests the next page with its token and appends it; rows always equal the API's, never filtered or sorted locally (AC-3) | 4.2 |
+| I-WEB-01 | Default load shows the fixture's first 50 rows in API order and the facets' counts; exactly one bonds and one facets request are sent (AC-1, AC-4) (`tests/e2e/screener.spec.ts`; the wiring's unit tests in `src/app/App.test.tsx`) | 4.1, 4.2 |
+| I-WEB-02 | Scrolling to the end requests the next page with its token and appends it; rows always equal the API's, never filtered or sorted locally (AC-3). Also, as a unit test, a paging error with the sentinel visible creates no new observer (`tests/e2e/screener.spec.ts`, `src/app/App.test.tsx`) | 4.2 |
 | I-WEB-03 | Each filter control sends its parameter, updates the URL and chip counts; the agency chips show their "counted under each" note, and their counts are the facets' even when they add up to more than the total; reload and a copied link restore the same view; Back returns to the previous filters (AC-5, AC-18) | 3.3, 4.2 |
 | I-WEB-04 | The sort select and column headers send `sort` and `order`; the volume-period select re-requests only bonds and relabels the column (AC-10, AC-12) | 4.2 |
 | I-WEB-05 | Group by issuer shows group rows; expanding requests `group` and shows its bonds; a single-bond group is a plain row (AC-11) | 4.2 |

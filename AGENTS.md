@@ -2,7 +2,7 @@
 
 This file follows the open [AGENTS.md](https://github.com/agentsmd/agents.md) convention. It is the entry point for any coding agent or new contributor and links to detailed documents rather than repeating them.
 
-Only the toolchain, the quality gates, CI, a placeholder app shell, the domain (`src/domain`: filters, canonical query, sort, volume period, formatting, view types, presets, active tags, enum labels, columns, cell text, explanations, histogram bars, the stale rule, empty-state suggestions), the info button with its popover, the filter rail, the search box, the results header, the toolbar with its columns menu, the results table with its cards, row detail and paging states, the stale banner, empty state and list states, and the page layout with its filter drawer and footer (`src/components`, not yet wired into the app), the site stylesheet with its light and dark palettes and self-hosted Inter (`src/app/styles.css`, `public/fonts`), the state module's URL codec, preferences storage, random source and query lifecycle (`src/state`), the API client (`src/api`: `HttpScreenerClient` and `withRetries`) and the Terraform root (never applied) are built; no screener screen exists and nothing is deployed. `docs/plans/implementation-status.md` records what is built, verified and deployed. Only claim a module, command or feature exists after inspecting the checkout.
+Only the toolchain, the quality gates, CI, a placeholder app shell, the domain (`src/domain`: filters, canonical query, sort, volume period, formatting, view types, presets, active tags, enum labels, columns, cell text, explanations, histogram bars, the stale rule, empty-state suggestions), the info button with its popover, the filter rail, the search box, the results header, the toolbar with its columns menu, the results table with its cards, row detail and paging states, the stale banner, empty state and list states, and the page layout with its filter drawer and footer (`src/components`), the app wiring that joins them to the state and API modules (`src/app`: the screener page, its hooks and injected browser dependencies), the site stylesheet with its light and dark palettes and self-hosted Inter (`src/app/styles.css`, `public/fonts`), the state module's URL codec, preferences storage, random source and query lifecycle (`src/state`), the API client (`src/api`: `HttpScreenerClient` and `withRetries`), the first Playwright tests on a mocked API (`tests/e2e`) and the Terraform root (never applied) are built; nothing is deployed. `docs/plans/implementation-status.md` records what is built, verified and deployed. Only claim a module, command or feature exists after inspecting the checkout.
 
 ## Purpose
 
@@ -32,7 +32,8 @@ Makefile                  the command contract below
 package.json, package-lock.json, .nvmrc, .npmrc   exact toolchain pins; npm ci only
 eslint.config.js          ESLint, including the module and global-owner rules of LLD 2.1
 vite.config.ts            Vite build and Vitest unit tests with V8 coverage
-tsconfig.json             strict TypeScript for src/; tsconfig.node.json for config files and scripts
+playwright.config.ts      Playwright on the built site (vite preview) in Chromium, WebKit and Firefox
+tsconfig.json             strict TypeScript for src/; tsconfig.node.json for config files, scripts and tests/
 index.html                Vite entry page; links src/app/styles.css
 docs/                     specs/ (LLD), decisions/, plans/, engineering/; map in docs/README.md
 scripts/                  check_coverage.mjs (coverage gate) and tests, module_rules.test.mjs (U-WEB-16),
@@ -59,8 +60,13 @@ src/
                           result states (ResultStates.tsx: stale banner, empty state, list states),
                           and the page layout (ScreenerLayout.tsx: rail or Filters button, footer;
                           FilterDrawer.tsx: the modal bottom drawer)
-  app/                    wiring and the main.tsx entry, today a placeholder page; styles.css (the
+  app/                    App.tsx (the screener page joining URL, preferences, query lifecycle and
+                          components), hooks.ts (lifecycle state, media queries), deps.ts (injected
+                          browser dependencies), mountApp.tsx and the main.tsx entry; styles.css (the
                           site stylesheet: Inter, light and dark palettes, reduced motion, layout)
+tests/
+  e2e/                    Playwright specs (I-WEB-*), mockApi.ts (the mocked /v1/screener/* routes)
+                          and fixtures/ (mock API responses)
 public/
   fonts/                  self-hosted Inter 4.1 (regular, semibold) copied from the pinned inter-ui
                           devDependency, with its licence OFL.txt (LLD 6)
@@ -72,11 +78,11 @@ infra/
   pull_request_template.md
 ```
 
-Later PRs add more components under `src/`, then `tests/e2e`, each with its row here. `make check-docs` fails while a directory is missing from this map or the map names one that is gone, so this file names only paths that exist.
+Later PRs add their directories here, each with its row. `make check-docs` fails while a directory is missing from this map or the map names one that is gone, so this file names only paths that exist.
 
 ## Local command contract
 
-Needs Node.js 26.13.1 (`.nvmrc`) and `npm ci`; `make check-docs` also needs Python 3.9 or later (standard library only; CI pins 3.9); `make fmt` and `make check-infra` also need Terraform 1.16.4. No `make` target needs cloud credentials; the network is needed only by `npm ci` and by `terraform init`, which downloads the AWS provider pinned in `infra/application/.terraform.lock.hcl`.
+Needs Node.js 26.13.1 (`.nvmrc`) and `npm ci`; `make test-integration` also needs the Playwright browsers (`npx playwright install chromium webkit firefox`); `make check-docs` also needs Python 3.9 or later (standard library only; CI pins 3.9); `make fmt` and `make check-infra` also need Terraform 1.16.4. No `make` target needs cloud credentials; the network is needed only by `npm ci`, the Playwright browser install and `terraform init`, which downloads the AWS provider pinned in `infra/application/.terraform.lock.hcl`.
 
 | Command | Purpose |
 |---|---|
@@ -85,16 +91,16 @@ Needs Node.js 26.13.1 (`.nvmrc`) and `npm ci`; `make check-docs` also needs Pyth
 | `make test-unit` | Vitest unit tests (jsdom for `src/`, Node for `scripts/`) with a unit-only V8 coverage report in `coverage/` |
 | `make coverage-check` | Runs `make test-unit`, then fails unless line coverage of authored code under `src/` (generated types excluded) is strictly greater than 95% |
 | `make build` | Vite production build into `dist/`. The 200 KB gzipped JS budget is added in W18 |
+| `make test-integration` | Runs `make build`, then Playwright against the built site served by `vite preview` on one local origin, with `/v1/screener/*` mocked on that origin by route interception, on Chromium, WebKit and Firefox |
 | `make check-docs` | Runs the U-WEB-19 self-test (`scripts/test_check_docs.py`), then `scripts/check_docs.py`: relative links, backticked paths and the repository map in this file, `make` targets named in documents (and every Makefile target named here), and the decision-record index; each finding says how to fix it |
 | `make check-infra` | `terraform fmt -check`, a guard that no hosted zone or module is declared in `infra/application` (I-INF-04), `init -backend=false`, `validate` and the mocked `terraform test` of `infra/application`; no AWS credentials |
-| `make check` | Every real gate: `lint`, `test-unit`, `coverage-check`, `check-docs`, `build`, `check-infra` |
+| `make check` | Every real gate: `lint`, `test-unit`, `coverage-check`, `check-docs`, `build`, `test-integration`, `check-infra` |
 
-Stub targets. No target is a placeholder that succeeds. These two exist now so documents can name them, but each fails: its recipe prints "arrives in <PR>" and exits 1 (make exits non-zero), until that PR replaces it with the real command:
+Stub targets. No target is a placeholder that succeeds. This one exists now so documents can name it, but it fails: its recipe prints "arrives in <PR>" and exits 1 (make exits non-zero), until that PR replaces it with the real command:
 
 | Command | Arrives in |
 |---|---|
 | `make check-contracts` | W12b |
-| `make test-integration` | W16 |
 
 Rule: a stub target stays out of `make check` and has no CI stage. The PR that makes it real moves it into `make check`, adds its CI stage, and updates this table.
 
@@ -111,7 +117,7 @@ Breaking any of these is a blocking review finding.
 
 ## Tests and review
 
-Unit line coverage strictly greater than 95% of authored code under `src/`, unit tests only, with no new coverage exclusion. Unit tests use no network, real timers or browser. Each PR lists the test-case IDs it adds from `docs/engineering/testing-strategy.md`. Implementer and reviewer are separate agent passes; never claim a human approved something an agent reviewed.
+Unit line coverage strictly greater than 95% of authored code under `src/`, unit tests only, with no new coverage exclusion. Unit tests use no network, real timers or browser; Playwright tests (`tests/e2e`) never reach a real API. Each PR lists the test-case IDs it adds from `docs/engineering/testing-strategy.md`. Implementer and reviewer are separate agent passes; never claim a human approved something an agent reviewed.
 
 ## PR and release workflow
 

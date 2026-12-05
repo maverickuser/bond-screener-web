@@ -125,6 +125,11 @@ button:disabled {
   overflow-x: auto;
 }
 
+/* WebKit never reports a zero-height target inside a scrolling column as intersecting again. */
+.scroll-sentinel {
+  height: 1px;
+}
+
 .columns-menu,
 .info {
   position: relative;
