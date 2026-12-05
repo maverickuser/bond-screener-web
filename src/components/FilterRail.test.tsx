@@ -322,4 +322,11 @@ describe('U-WEB-18 FilterRail needs-data entries and info buttons', () => {
     ).toBeTruthy();
     expect(screen.getByRole('button', { name: 'About Payment default' })).toBeTruthy();
   });
+  it('is not a landmark itself: the layout or the drawer names its region (W16b)', () => {
+    renderRail();
+
+    expect(screen.queryByRole('complementary')).toBeNull();
+    expect(document.querySelector('aside')).toBeNull();
+    expect(document.querySelector('.filter-rail')).not.toBeNull();
+  });
 });

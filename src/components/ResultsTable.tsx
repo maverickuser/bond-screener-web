@@ -164,7 +164,7 @@ function BondRow({ bond, ctx }: { readonly bond: BondView; readonly ctx: RowCont
         onKeyDown={onActivate(toggle)}
       >
         {ctx.columns.map((id) => (
-          <td key={id}>
+          <td key={id} className={`col-${id}`}>
             {id === 'bond' ? <BondName bond={bond} /> : bondCellText(id, bond, ctx.asOfDate)}
           </td>
         ))}
@@ -276,7 +276,9 @@ function GroupRow(props: {
         onKeyDown={onActivate(toggle)}
       >
         {ctx.columns.map((id) => (
-          <td key={id}>{id === 'bond' ? name : groupCellText(id, group)}</td>
+          <td key={id} className={`col-${id}`}>
+            {id === 'bond' ? name : groupCellText(id, group)}
+          </td>
         ))}
       </tr>
       {body}
@@ -318,7 +320,7 @@ function HeaderCell({ id, props }: { readonly id: ColumnId; readonly props: Resu
   const sorted = key !== null && props.sort.key === key;
   const ariaSort = effectiveOrder(props.sort) === 'asc' ? 'ascending' : 'descending';
   return (
-    <th scope="col" aria-sort={sorted ? ariaSort : undefined}>
+    <th scope="col" className={`col-${id}`} aria-sort={sorted ? ariaSort : undefined}>
       {key === null ? (
         COLUMNS[id].header
       ) : (

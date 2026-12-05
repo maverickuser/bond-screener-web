@@ -1,6 +1,6 @@
-// U-WEB-20 (themes and fonts, AC-20): the stylesheet's light and dark palettes meet WCAG 2.1 AA
-// contrast, data-theme forces either, prefers-reduced-motion turns transitions and animations off,
-// and Inter is served from public/fonts as byte-identical copies of the pinned inter-ui release with
+// U-WEB-20 (themes, component styles and fonts, AC-19, AC-20): the stylesheet's light and dark
+// palettes meet WCAG 2.1 AA contrast, data-theme forces either, prefers-reduced-motion turns
+// transitions and animations off, the components are styled with palette tokens only, and Inter is served from public/fonts as byte-identical copies of the pinned inter-ui release with
 // its SIL Open Font License. The stylesheet is read as text: jsdom evaluates no media queries.
 import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
@@ -24,6 +24,24 @@ function block(selector) {
   }
   return match[1];
 }
+
+/**
+ * rulesFor returns the declarations of every top-level rule whose comma-separated selector list
+ * names `selector`, joined; it throws when there is none.
+ */
+function rulesFor(selector) {
+  const found = RULES.filter((rule) => rule.selectors.includes(selector)).map((rule) => rule.body);
+  if (found.length === 0) {
+    throw new Error(`styles.css has no rule naming ${selector}`);
+  }
+  return found.join('\n');
+}
+
+/** RULES are the stylesheet's plain rules (no at-rules), each with its selector list and body. */
+const RULES = [...CSS.matchAll(/(?:^|\n)([^@{}\s][^{}]*)\{([^{}]*)\}/g)].map(([, head, body]) => ({
+  selectors: head.split(',').map((part) => part.trim()),
+  body,
+}));
 
 /** PALETTE maps each colour token of :root to its light and dark hex values. */
 const PALETTE = Object.fromEntries(
@@ -56,6 +74,10 @@ const TEXT_PAIRS = [
   ['accent', 'bg'],
   ['accent', 'surface'],
   ['accent-text', 'accent'],
+  ['danger', 'bg'],
+  ['danger', 'surface'],
+  ['danger', 'danger-bg'],
+  ['warn-text', 'warn-bg'],
 ];
 
 /** UI_PAIRS are borders and focus rings against their backgrounds: AA needs 3:1 (WCAG 1.4.11). */
@@ -116,9 +138,78 @@ describe('palettes', () => {
     expect(block('body')).toContain('overflow-wrap: break-word;');
   });
 
+  it('gives every rule that sets both a text colour and a background a checked text pair', () => {
+    const checked = TEXT_PAIRS.map(([fg, bg]) => `${fg} on ${bg}`);
+    let pairs = 0;
+    for (const { selectors, body } of RULES) {
+      const fg = /(?:^|[\s;])color: var\(--([\w-]+)\)/.exec(body)?.[1];
+      const bg = /background: var\(--([\w-]+)\)/.exec(body)?.[1];
+      if (fg !== undefined && bg !== undefined) {
+        pairs += 1;
+        expect(checked, selectors.join(', ')).toContain(`${fg} on ${bg}`);
+      }
+    }
+    expect(pairs).toBeGreaterThanOrEqual(3);
+  });
+
   it('uses colours only through the palette tokens', () => {
     const outsideRoot = CSS.replace(block(':root'), '');
     expect(outsideRoot).not.toMatch(/#[0-9a-f]{3,8}\b|rgb\(|hsl\(|light-dark\(/i);
+  });
+});
+
+describe('component styles (W16b)', () => {
+  it('draws histogram bars at --bar-height, in-range bars in the accent', () => {
+    expect(rulesFor('.histogram')).toMatch(/display: flex;[\s\S]*align-items: flex-end;/);
+    expect(rulesFor('.histogram')).toMatch(/height: 3rem;/);
+    expect(rulesFor('.histogram-bar')).toContain('height: var(--bar-height, 0%);');
+    expect(rulesFor('.histogram-bar')).toContain('background: var(--border);');
+    expect(rulesFor('.histogram-bar-in')).toContain('background: var(--accent);');
+    expect(rulesFor('.histogram-label')).toContain('clip-path: inset(50%);');
+  });
+
+  it('shows pressed chips in the accent with their count, and dims zero-count chips with a checked pair', () => {
+    expect(rulesFor('.chips')).toContain('flex-wrap: wrap;');
+    expect(rulesFor(".chip[aria-pressed='true'] .chip-count")).toContain('color: inherit;');
+    expect(rulesFor('.chip-count')).toContain('color: var(--text-muted);');
+    expect(rulesFor('.chip-zero')).toContain('color: var(--text-muted);');
+    expect(rulesFor('.chip-zero')).not.toMatch(/opacity/);
+  });
+
+  it.each([
+    '.col-rating',
+    '.col-coupon',
+    '.col-maturity',
+    '.col-price',
+    '.col-volume',
+    '.col-income',
+    '.col-ratedOn',
+  ])('never wraps the rating and numeric cells of %s', (selector) => {
+    expect(rulesFor(selector)).toContain('white-space: nowrap;');
+  });
+
+  it('lets a wide table scroll inside the results column, and keeps the 1 px sentinel', () => {
+    expect(
+      block('.results-column')
+        .trim()
+        .split(/\s*\n\s*/),
+    ).toEqual(['flex: 1 1 auto;', 'min-width: 0;', 'overflow-x: auto;']);
+    expect(rulesFor('.results table')).toContain('width: 100%;');
+    expect(block('.scroll-sentinel').trim()).toBe('height: 1px;');
+  });
+
+  it('styles cards, the detail and the result states with palette pairs', () => {
+    expect(rulesFor('.bond-card')).toContain('border: 1px solid var(--border);');
+    expect(rulesFor('.bond-detail')).toContain('background: var(--surface);');
+    expect(rulesFor('.detail-default')).toContain('color: var(--danger);');
+    expect(rulesFor('.tag-default')).toMatch(
+      /background: var\(--danger-bg\);[\s\S]*color: var\(--danger\);/,
+    );
+    expect(rulesFor('.stale-banner')).toMatch(
+      /background: var\(--warn-bg\);[\s\S]*color: var\(--warn-text\);/,
+    );
+    expect(rulesFor('.list-error')).toContain('color: var(--danger);');
+    expect(rulesFor('.list-busy')).toContain('color: var(--text-muted);');
   });
 });
 
