@@ -1,8 +1,8 @@
 // I-WEB-12 (LLD 3.3, 3.4; AC-18): the column choice, compact rows, grouping and the volume period
 // are stored in the browser and survive a reload, outside the URL; Hide filters is not stored; a
 // corrupt store gives the defaults. The page's clock is fixed.
-import { expect, test, type Page } from '@playwright/test';
-import { callsSince, originOf } from './helpers';
+import { type Page } from '@playwright/test';
+import { callsSince, expect, originOf, test } from './helpers';
 import { openScreener } from './mockApi';
 
 /** INCOME_HEADER is the Income set's extra column. */
@@ -49,7 +49,47 @@ test('I-WEB-12: column choice, compact rows, grouping and the volume period surv
   await expect(page.getByRole('complementary', { name: 'Filters' })).toBeVisible();
   expect(new URL(page.url()).search).toBe('');
   expect(callsSince(traffic, before)).toEqual(['bonds groupBy=issuer&volumePeriod=3M', 'facets ']);
-  expect(traffic.foreign).toEqual([]);
+});
+
+test('I-WEB-12: the Risk set and a per-column checkbox change the columns without an API call, and the choice survives a reload', async ({
+  page,
+  baseURL,
+}) => {
+  const traffic = await openScreener(page, originOf(baseURL));
+  await expect(page.locator('.bond-row')).toHaveCount(50);
+  await page.getByRole('button', { name: 'Columns' }).click();
+  const menu = page.getByRole('dialog', { name: 'Columns' });
+
+  await menu.getByRole('button', { name: 'Risk' }).click();
+
+  const risk = [
+    'Bond',
+    'Rating',
+    'Coupon · pays',
+    'Matures',
+    'Price · face value',
+    /^Traded volume/,
+    'Security',
+    'Rated on · outlook',
+    'Issuer type',
+  ];
+  await expect(page.getByRole('columnheader')).toHaveText(risk);
+  await expect(menu.getByRole('button', { name: 'Risk' })).toHaveAttribute('aria-pressed', 'true');
+  await expect(menu.getByRole('checkbox', { name: 'Bond' })).toBeDisabled();
+
+  await menu.getByRole('checkbox', { name: 'Rated on · outlook' }).uncheck();
+
+  const chosen = risk.filter((header) => header !== 'Rated on · outlook');
+  await expect(page.getByRole('columnheader')).toHaveText(chosen);
+  await expect(menu.getByRole('button', { name: 'Risk' })).toHaveAttribute('aria-pressed', 'false');
+  await expect(page.locator('.bond-row').first().locator('td')).toHaveCount(chosen.length);
+  await menu.getByRole('button', { name: 'Done' }).click();
+  expect(traffic.calls).toHaveLength(2);
+
+  await page.reload();
+
+  await expect(page.getByRole('columnheader')).toHaveText(chosen);
+  expect(callsSince(traffic, 2)).toEqual(['bonds ', 'facets ']);
 });
 
 test('I-WEB-12: a corrupt stored preference gives the defaults', async ({ page, baseURL }) => {

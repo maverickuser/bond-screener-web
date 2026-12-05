@@ -2,8 +2,17 @@
 // facets, writes it to the URL and shows the answer's counts; the agency chips keep their note and
 // the facets' counts; a reload, a copied link and Back restore the filters. The page's clock is
 // fixed, or paused where a test needs separate history entries.
-import { expect, test, type Page } from '@playwright/test';
-import { callsSince, isinsOf, originOf, settle, shownIsins, urlSearch } from './helpers';
+import { type Page } from '@playwright/test';
+import {
+  callsSince,
+  expect,
+  isinsOf,
+  originOf,
+  settle,
+  shownIsins,
+  test,
+  urlSearch,
+} from './helpers';
 import { type ApiCall, FIXTURES, FIXED_NOW, type MockAnswer, openScreener } from './mockApi';
 
 /**
@@ -70,6 +79,20 @@ const CONTROLS: readonly Control[] = [
     param: 'couponMax=16&couponMin=0.25',
   },
   {
+    name: 'coupon maximum number input',
+    operate: async (page) => {
+      await page.getByRole('spinbutton', { name: 'Coupon rate maximum' }).fill('12');
+    },
+    param: 'couponMax=12&couponMin=0',
+  },
+  {
+    name: 'maturity minimum number input',
+    operate: async (page) => {
+      await page.getByRole('spinbutton', { name: 'Years to maturity minimum' }).fill('2');
+    },
+    param: 'maturityMaxYears=10&maturityMinYears=2',
+  },
+  {
     name: 'maturity maximum number input',
     operate: async (page) => {
       await page.getByRole('spinbutton', { name: 'Years to maturity maximum' }).fill('1');
@@ -109,7 +132,7 @@ const CONTROLS: readonly Control[] = [
 ];
 
 for (const control of CONTROLS) {
-  test(`I-WEB-03: the ${control.name} sends ${control.param.replace('&', ' and ')} to bonds and facets, writes it to the URL and shows the answer's rows and counts`, async ({
+  test(`I-WEB-03: the ${control.name} sends ${control.param.replaceAll('&', ' and ')} to bonds and facets, writes it to the URL and shows the answer's rows and counts`, async ({
     page,
     baseURL,
   }) => {
@@ -128,7 +151,6 @@ for (const control of CONTROLS) {
     await expect(page.getByRole('button', { name: 'AAA 2', exact: true })).toBeVisible();
     await expect(page.getByRole('list', { name: 'Active filters' })).toBeVisible();
     expect(callsSince(traffic, 2)).toEqual([`bonds ${control.param}`, `facets ${control.param}`]);
-    expect(traffic.foreign).toEqual([]);
   });
 }
 
@@ -158,7 +180,6 @@ test('I-WEB-03: the rated-by chips show the "counted under each" note and the fa
     'bonds ratingAgency=CRISIL',
     'facets ratingAgency=CRISIL',
   ]);
-  expect(traffic.foreign).toEqual([]);
 });
 
 test('I-WEB-03: typing in the issuer search sends only a facets call with issuerSearch and leaves the URL alone', async ({
@@ -178,7 +199,93 @@ test('I-WEB-03: typing in the issuer search sends only a facets call with issuer
   expect(callsSince(traffic, 2)).toEqual(['facets issuerSearch=Issuer+05']);
   expect(urlSearch(page)).toBe('');
   expect(await shownIsins(page)).toEqual(isinsOf(FIXTURES.bondsPage1));
-  expect(traffic.foreign).toEqual([]);
+});
+
+test('I-WEB-03: typing in the issuer search key by key sends one facets call, 250 ms after the last key', async ({
+  page,
+  baseURL,
+}) => {
+  const traffic = await openScreener(page, originOf(baseURL), FIXED_NOW, {
+    answer: filteredAnswer,
+    clock: 'paused',
+  });
+  await expect(page.locator('.bond-row')).toHaveCount(50);
+  const box = page.getByRole('searchbox', { name: 'Find an issuer' });
+
+  await box.pressSequentially('Issuer 05');
+
+  await expect(box).toHaveValue('Issuer 05');
+  await page.clock.runFor(249);
+  expect(callsSince(traffic, 2)).toEqual([]);
+  await page.clock.runFor(1);
+  await expect.poll(() => callsSince(traffic, 2)).toEqual(['facets issuerSearch=Issuer+05']);
+  await expect(
+    page.getByRole('button', { name: 'Example Issuer 051 Limited 1', exact: true }),
+  ).toBeVisible();
+  expect(callsSince(traffic, 2)).toEqual(['facets issuerSearch=Issuer+05']);
+});
+
+test('I-WEB-03: two issuer chips select both issuers, each change sending bonds and facets once', async ({
+  page,
+  baseURL,
+}) => {
+  const traffic = await openScreener(page, originOf(baseURL), FIXED_NOW, { clock: 'paused' });
+  await expect(page.locator('.bond-row')).toHaveCount(50);
+
+  await page.getByRole('button', { name: 'Example Issuer 001 Limited 1', exact: true }).click();
+  await settle(page);
+  await page.getByRole('button', { name: 'Example Issuer 002 Limited 1', exact: true }).click();
+  await settle(page);
+
+  const both = 'issuer=Example+Issuer+001+Limited&issuer=Example+Issuer+002+Limited';
+  await expect.poll(() => urlSearch(page)).toBe(both);
+  await expect
+    .poll(() => callsSince(traffic, 2))
+    .toEqual([
+      'bonds issuer=Example+Issuer+001+Limited',
+      'facets issuer=Example+Issuer+001+Limited',
+      `bonds ${both}`,
+      `facets ${both}`,
+    ]);
+  for (const name of ['Example Issuer 001 Limited 1', 'Example Issuer 002 Limited 1']) {
+    await expect(page.getByRole('button', { name, exact: true })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
+  }
+  await expect(
+    page.getByRole('button', { name: /^Remove Example Issuer 00[12] Limited$/ }),
+  ).toHaveCount(2);
+});
+
+test('I-WEB-03: picking an issuer from the search suggestions selects it and clears the text, sending only the issuer', async ({
+  page,
+  baseURL,
+}) => {
+  const traffic = await openScreener(page, originOf(baseURL), FIXED_NOW, { clock: 'paused' });
+  await expect(page.locator('.bond-row')).toHaveCount(50);
+  const search = page.getByRole('searchbox', {
+    name: 'Search issuer, ISIN, BSE code or bond name',
+  });
+
+  await search.fill('issuer 007');
+  const suggestions = page.getByRole('list', { name: 'Issuer suggestions' });
+  await expect(suggestions.getByRole('button')).toHaveText(['Example Issuer 007 Limited 1 bond']);
+  await suggestions.getByRole('button', { name: 'Example Issuer 007 Limited 1 bond' }).click();
+  await settle(page);
+
+  await expect(search).toHaveValue('');
+  await expect.poll(() => urlSearch(page)).toBe('issuer=Example+Issuer+007+Limited');
+  // The text and the pick fall in one debounce window: one query, without the cleared text.
+  await expect
+    .poll(() => callsSince(traffic, 2))
+    .toEqual([
+      'bonds issuer=Example+Issuer+007+Limited',
+      'facets issuer=Example+Issuer+007+Limited',
+    ]);
+  await expect(
+    page.getByRole('button', { name: 'Remove Example Issuer 007 Limited' }),
+  ).toBeVisible();
 });
 
 test('I-WEB-03: a reload restores the filters from the URL and sends them again', async ({
@@ -204,7 +311,6 @@ test('I-WEB-03: a reload restores the filters from the URL and sends them again'
   expect(await shownIsins(page)).toEqual(isinsOf(FIXTURES.bondsPage2));
   expect(urlSearch(page)).toBe('ratingGrade=AA');
   expect(callsSince(traffic, before)).toEqual(['bonds ratingGrade=AA', 'facets ratingGrade=AA']);
-  expect(traffic.foreign).toEqual([]);
 });
 
 test('I-WEB-03: a copied link opens the same view: its filters and sort are sent, shown and kept in the URL', async ({
@@ -231,7 +337,6 @@ test('I-WEB-03: a copied link opens the same view: its filters and sort are sent
     'bonds order=asc&ratingGrade=AA&sort=coupon',
     'facets ratingGrade=AA',
   ]);
-  expect(traffic.foreign).toEqual([]);
 });
 
 test('I-WEB-03: a copied link with unknown parameters and values sends only the valid filters', async ({
@@ -245,7 +350,6 @@ test('I-WEB-03: a copied link with unknown parameters and values sends only the 
 
   await expect(page.getByText('10 bonds match')).toBeVisible();
   expect(callsSince(traffic, 0)).toEqual(['bonds ratingGrade=AA', 'facets ratingGrade=AA']);
-  expect(traffic.foreign).toEqual([]);
 });
 
 test('I-WEB-03: Back and Forward return to the previous filters, each step sending bonds and facets once', async ({
@@ -304,5 +408,4 @@ test('I-WEB-03: Back and Forward return to the previous filters, each step sendi
   await expect
     .poll(() => callsSince(traffic, 10))
     .toEqual(['bonds ratingGrade=AA', 'facets ratingGrade=AA']);
-  expect(traffic.foreign).toEqual([]);
 });

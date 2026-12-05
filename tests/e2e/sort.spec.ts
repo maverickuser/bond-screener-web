@@ -3,8 +3,8 @@
 // only bonds; the volume-period select re-requests only bonds, relabels the Traded volume column and
 // shows the answer's volumes. The page's clock is fixed, or paused where a test needs separate
 // history entries.
-import { expect, test, type Page } from '@playwright/test';
-import { callsSince, originOf, settle, urlSearch } from './helpers';
+import { type Page } from '@playwright/test';
+import { callsSince, expect, originOf, settle, test, urlSearch } from './helpers';
 import { FIXED_NOW, FIXTURES, openScreener } from './mockApi';
 
 /** header returns the column header cell whose sort button has this exact name. */
@@ -43,7 +43,6 @@ for (const [label, key, column, ariaSort] of SORT_OPTIONS) {
     await expect.poll(() => callsSince(traffic, 2)).toEqual([`bonds sort=${key}`, 'bonds ']);
     await expect.poll(() => urlSearch(page)).toBe('');
     await expect(header(page, 'Rating')).toHaveAttribute('aria-sort', 'ascending');
-    expect(traffic.foreign).toEqual([]);
   });
 }
 
@@ -77,7 +76,6 @@ test('I-WEB-04: a column header sorts by its key with the default order, a secon
     .toEqual(['bonds sort=coupon', 'bonds order=asc&sort=coupon', 'bonds sort=issuer']);
   await expect(header(page, 'Bond')).toHaveAttribute('aria-sort', 'ascending');
   await expect(page.locator('th[aria-sort]')).toHaveCount(1);
-  expect(traffic.foreign).toEqual([]);
 });
 
 test('I-WEB-04: Back after a sort-only change restores the sort with only a bonds call', async ({
@@ -108,7 +106,6 @@ test('I-WEB-04: Back after a sort-only change restores the sort with only a bond
     'true',
   );
   expect(callsSince(traffic, 5)).toEqual(['bonds ratingGrade=AA']);
-  expect(traffic.foreign).toEqual([]);
 });
 
 /** PERIOD_3M is the answer for volumePeriod=3M: page 1 with each bond's 3-month volume. */
@@ -138,5 +135,4 @@ test('I-WEB-04: the volume-period select re-requests only bonds, relabels the Tr
   await expect(page.locator('.bond-row').nth(49).locator('td.col-volume')).toHaveText('1,049');
   expect(urlSearch(page)).toBe('');
   expect(callsSince(traffic, 2)).toEqual(['bonds volumePeriod=3M']);
-  expect(traffic.foreign).toEqual([]);
 });

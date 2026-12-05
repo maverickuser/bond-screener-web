@@ -68,7 +68,9 @@ src/
 tests/
   e2e/                    Playwright specs (I-WEB-*, one file per behaviour), mockApi.ts (the mocked
                           /v1/screener/* routes, held and replaced answers, the clock), helpers.ts
-                          (shared queries of the page and its traffic) and fixtures/ (mock API responses)
+                          (the `test` every spec uses, which fails on any request to another
+                          origin, and shared queries of the page and its traffic) and fixtures/
+                          (mock API responses)
 public/
   fonts/                  self-hosted Inter 4.1 (regular, semibold) copied from the pinned inter-ui
                           devDependency, with its licence OFL.txt (LLD 6)

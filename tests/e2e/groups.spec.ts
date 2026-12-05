@@ -2,8 +2,8 @@
 // shows group rows with the API's counts and ranges; a single-bond group is a plain bond row;
 // expanding a group by click, Enter or Space sends one bonds call with `group` and shows its bonds;
 // a list change collapses it. The page's clock is fixed.
-import { expect, test, type Page } from '@playwright/test';
-import { callsSince, isinsOf, originOf } from './helpers';
+import { type Page } from '@playwright/test';
+import { callsSince, expect, isinsOf, originOf, test } from './helpers';
 import { FIXTURES, openScreener, PAGED_GROUP_KEY } from './mockApi';
 
 /** GROUP_ISSUER is the issuer of the group whose expansion has two pages. */
@@ -47,7 +47,6 @@ test('I-WEB-05: Group by issuer sends only a bonds call with groupBy=issuer and 
   await expect(page.locator('.bond-row')).toHaveCount(50);
   await expect(page.locator('.group-row')).toHaveCount(0);
   expect(callsSince(traffic, 2)).toEqual(['bonds groupBy=issuer', 'bonds ']);
-  expect(traffic.foreign).toEqual([]);
 });
 
 for (const how of ['click', 'Enter', 'Space'] as const) {
@@ -84,7 +83,6 @@ for (const how of ['click', 'Enter', 'Space'] as const) {
     await expect(bank).toHaveAttribute('aria-expanded', 'false');
     await expect(page.locator('.group-row')).toHaveCount(2);
     expect(callsSince(traffic, 3)).toHaveLength(1);
-    expect(traffic.foreign).toEqual([]);
   });
 }
 
@@ -106,5 +104,4 @@ test('I-WEB-05: a sort change while grouped sends only a grouped bonds call and 
   await expect(page.locator('.bond-isin', { hasText: /^INE900G/ })).toHaveCount(0);
   await expect(page.locator('.group-row')).toHaveCount(2);
   expect(callsSince(traffic, 4)).toEqual(['bonds groupBy=issuer&sort=coupon']);
-  expect(traffic.foreign).toEqual([]);
 });

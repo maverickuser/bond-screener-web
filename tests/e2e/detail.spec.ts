@@ -2,8 +2,8 @@
 // the table and as a card, with no API call; a bond with a recorded default shows the "Default on
 // record" tag in the list and names the agency rating it D in the detail, whatever its lead rating;
 // a group row shows its default count. The page's clock is fixed.
-import { expect, test, type Locator, type Page } from '@playwright/test';
-import { originOf } from './helpers';
+import { type Locator, type Page } from '@playwright/test';
+import { expect, originOf, test } from './helpers';
 import { DEFAULT_ISIN, openScreener } from './mockApi';
 
 /** FIRST_ISIN is the first bond of page 1: ICRA rates it AA+, with no default on record. */
@@ -78,7 +78,6 @@ for (const how of ['click', 'Enter', 'Space'] as const) {
     await expect(row).toHaveAttribute('aria-expanded', 'false');
     await expect(page.locator('.bond-detail')).toHaveCount(0);
     expect(traffic.calls.map((call) => call.endpoint)).toEqual(['bonds', 'facets']);
-    expect(traffic.foreign).toEqual([]);
   });
 }
 

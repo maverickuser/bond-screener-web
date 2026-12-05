@@ -2,8 +2,7 @@
 // today in Asia/Kolkata shows the stale banner; a query nothing matches shows the empty state with
 // the facets' suggestions, highest first, and "Clear all filters". The page's clock is fixed at the
 // time each test names.
-import { expect, test } from '@playwright/test';
-import { callsSince, isinsOf, originOf, shownIsins, urlSearch } from './helpers';
+import { callsSince, expect, isinsOf, originOf, shownIsins, test, urlSearch } from './helpers';
 import { type ApiCall, FIXTURES, FIXED_NOW, type MockAnswer, openScreener } from './mockApi';
 
 // The fixtures' latest trade date is 27 Nov 2026. Today is the date in Asia/Kolkata (UTC+5:30).
@@ -17,7 +16,7 @@ for (const [now, banner] of [
     page,
     baseURL,
   }) => {
-    const traffic = await openScreener(page, originOf(baseURL), new Date(now));
+    await openScreener(page, originOf(baseURL), new Date(now));
     await expect(page.locator('.bond-row')).toHaveCount(50);
 
     const note = page.getByRole('note');
@@ -28,7 +27,6 @@ for (const [now, banner] of [
         `The latest trade in this data is dated 27 Nov 2026 (${banner} days ago). Prices are shown as recorded.`,
       );
     }
-    expect(traffic.foreign).toEqual([]);
   });
 }
 
@@ -72,7 +70,6 @@ test('I-WEB-08: no matches show the empty state with the facets suggestions, hig
     'Remove ‘Rating below BBB’ → 2 bonds',
     'Remove ‘Pays monthly’ → 1 bond',
   ]);
-  expect(traffic.foreign).toEqual([]);
 });
 
 test('I-WEB-08: "Clear all filters" in the empty state clears every filter and loads the unfiltered rows', async ({
@@ -94,5 +91,4 @@ test('I-WEB-08: "Clear all filters" in the empty state clears every filter and l
   await expect(page.getByRole('list', { name: 'Active filters' })).toHaveCount(0);
   await expect.poll(() => new URL(page.url()).search).toBe('');
   expect(callsSince(traffic, 2)).toEqual(['bonds ', 'facets ']);
-  expect(traffic.foreign).toEqual([]);
 });

@@ -1,7 +1,34 @@
-// Helpers shared by the Playwright specs: the site's origin, the rows on screen, and the requests
+// Helpers shared by the Playwright specs: the `test` every spec uses, which fails any test whose
+// page sent a request to another origin; the site's origin, the rows on screen, and the requests
 // the page sent, read from the mock's recorded traffic (tests/e2e/mockApi.ts).
-import type { Page } from '@playwright/test';
+import { test as base, expect, type Page, type Request } from '@playwright/test';
 import type { ApiCall, Traffic } from './mockApi';
+
+export { expect };
+
+/**
+ * test is Playwright's test with one automatic fixture: it records every request the page sends to
+ * an origin other than the site's (the mock aborts them) and, after the test body, fails the test
+ * unless there were none. Every spec imports this `test`, so no test can leave the check out.
+ */
+export const test = base.extend<{ sameOriginOnly: undefined }>({
+  sameOriginOnly: [
+    async ({ page, baseURL }, use) => {
+      const origin = originOf(baseURL);
+      const foreign: string[] = [];
+      const record = (request: Request): void => {
+        if (new URL(request.url()).origin !== origin) {
+          foreign.push(request.url());
+        }
+      };
+      page.on('request', record);
+      await use(undefined);
+      page.off('request', record);
+      expect(foreign, 'requests to other origins').toEqual([]);
+    },
+    { auto: true },
+  ],
+});
 
 /** DEBOUNCE_MS is the query lifecycle's and the URL writer's 250 ms window (LLD 4.1, 3.3). */
 export const DEBOUNCE_MS = 250;

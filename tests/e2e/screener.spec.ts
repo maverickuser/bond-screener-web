@@ -1,7 +1,7 @@
 // I-WEB-01 and I-WEB-02 (LLD 4.1, 4.2; AC-1, AC-3, AC-4): the built site against the mocked API on
 // Chromium, WebKit and Firefox, with the page's clock fixed so the layout never depends on the day.
-import { expect, test, type Locator, type Page } from '@playwright/test';
-import { isinsOf, originOf, shownIsins } from './helpers';
+import { type Locator, type Page } from '@playwright/test';
+import { expect, isinsOf, originOf, shownIsins, test } from './helpers';
 import {
   type ApiCall,
   FIXED_NOW,
@@ -29,7 +29,6 @@ test('I-WEB-01: the default load shows the first 50 rows in API order and the fa
 
   expect(traffic.calls.map((call) => call.endpoint)).toEqual(['bonds', 'facets']);
   expect(traffic.calls.map((call) => call.params.toString())).toEqual(['', '']);
-  expect(traffic.foreign).toEqual([]);
 });
 
 // The stale banner changes the layout above the rows, so infinite scroll runs with it hidden and
@@ -58,7 +57,6 @@ for (const [label, now, banner] of [
     const bonds = traffic.calls.filter((call) => call.endpoint === 'bonds');
     expect(bonds.map((call) => call.params.get('pageToken'))).toEqual([null, PAGE_2_TOKEN]);
     expect(traffic.calls.filter((call) => call.endpoint !== 'bonds')).toHaveLength(1);
-    expect(traffic.foreign).toEqual([]);
   });
 }
 
@@ -129,7 +127,6 @@ for (const [layout, width] of [
       GROUP_PAGE_2_TOKEN,
     ]);
     expect(traffic.calls.filter((call) => call.params.get('groupBy') === 'issuer')).toHaveLength(1);
-    expect(traffic.foreign).toEqual([]);
   });
 }
 
@@ -159,5 +156,4 @@ test('I-WEB-02: a failed group page shows the alert and Retry on the same focuse
   await expect(page.getByRole('alert')).toHaveCount(0);
   await page.waitForLoadState('networkidle');
   expect(traffic.calls.filter(isGroupPage2)).toHaveLength(2);
-  expect(traffic.foreign).toEqual([]);
 });
