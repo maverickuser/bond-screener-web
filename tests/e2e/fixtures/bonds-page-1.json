@@ -98,23 +98,32 @@
       "issuerName": "Example Issuer 003 Limited",
       "bseScripCode": "950003",
       "rating": {
-        "grade": "A",
-        "notch": "A+",
+        "grade": "AAA",
+        "notch": "AAA",
         "text": null,
-        "agency": "INDIA_RATINGS",
-        "agencyName": "India Ratings",
+        "agency": "CRISIL",
+        "agencyName": "CRISIL",
         "ratingDate": "2026-06-08",
         "outlook": "Stable"
       },
       "ratings": [
         {
-          "grade": "A",
-          "notch": "A+",
+          "grade": "AAA",
+          "notch": "AAA",
           "text": null,
-          "agency": "INDIA_RATINGS",
-          "agencyName": "India Ratings",
+          "agency": "CRISIL",
+          "agencyName": "CRISIL",
           "ratingDate": "2026-06-08",
           "outlook": "Stable"
+        },
+        {
+          "grade": "DEFAULT",
+          "notch": "D",
+          "text": null,
+          "agency": "ICRA",
+          "agencyName": "ICRA",
+          "ratingDate": "2026-10-01",
+          "outlook": null
         }
       ],
       "couponRate": {
@@ -136,7 +145,7 @@
       "backing": "UNSECURED",
       "repaymentPriority": "SENIOR",
       "issuerType": "GOVERNMENT_PSU",
-      "defaultOnRecord": false
+      "defaultOnRecord": true
     },
     {
       "isin": "INE004T07004",

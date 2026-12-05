@@ -2,7 +2,7 @@
 
 This file follows the open [AGENTS.md](https://github.com/agentsmd/agents.md) convention. It is the entry point for any coding agent or new contributor and links to detailed documents rather than repeating them.
 
-Only the toolchain, the quality gates, CI, a placeholder app shell, the domain (`src/domain`: filters, canonical query, sort, volume period, formatting, view types, presets, active tags, enum labels, columns, cell text, explanations, histogram bars, the stale rule, empty-state suggestions), the info button with its popover, the filter rail, the search box, the results header, the toolbar with its columns menu, the results table with its cards, row detail and paging states, the stale banner, empty state and list states, and the page layout with its filter drawer and footer (`src/components`), the app wiring that joins them to the state and API modules (`src/app`: the screener page, its hooks and injected browser dependencies), the site stylesheet with its light and dark palettes, component styles and self-hosted Inter (`src/app/styles.css`, `public/fonts`), the state module's URL codec, preferences storage, random source and query lifecycle (`src/state`), the API client (`src/api`: `HttpScreenerClient` and `withRetries`), the first Playwright tests on a mocked API (`tests/e2e`) and the Terraform root (never applied) are built; nothing is deployed. `docs/plans/implementation-status.md` records what is built, verified and deployed. Only claim a module, command or feature exists after inspecting the checkout.
+Only the toolchain, the quality gates, CI, a placeholder app shell, the domain (`src/domain`: filters, canonical query, sort, volume period, formatting, view types, presets, active tags, enum labels, columns, cell text, explanations, histogram bars, the stale rule, empty-state suggestions), the info button with its popover, the filter rail, the search box, the results header, the toolbar with its columns menu, the results table with its cards, row detail and paging states, the stale banner, empty state and list states, and the page layout with its filter drawer and footer (`src/components`), the app wiring that joins them to the state and API modules (`src/app`: the screener page, its hooks and injected browser dependencies), the site stylesheet with its light and dark palettes, component styles and self-hosted Inter (`src/app/styles.css`, `public/fonts`), the state module's URL codec, preferences storage, random source and query lifecycle (`src/state`), the API client (`src/api`: `HttpScreenerClient` and `withRetries`), the Playwright behaviour suite on a mocked API (`tests/e2e`: I-WEB-01 to I-WEB-09 and I-WEB-12) and the Terraform root (never applied) are built; nothing is deployed. `docs/plans/implementation-status.md` records what is built, verified and deployed. Only claim a module, command or feature exists after inspecting the checkout.
 
 ## Purpose
 
@@ -66,8 +66,11 @@ src/
                           site stylesheet: Inter, light and dark palettes, reduced motion, layout,
                           component styles)
 tests/
-  e2e/                    Playwright specs (I-WEB-*), mockApi.ts (the mocked /v1/screener/* routes)
-                          and fixtures/ (mock API responses)
+  e2e/                    Playwright specs (I-WEB-*, one file per behaviour), mockApi.ts (the mocked
+                          /v1/screener/* routes, held and replaced answers, the clock), helpers.ts
+                          (the `test` every spec uses, which fails on any request to another
+                          origin, and shared queries of the page and its traffic) and fixtures/
+                          (mock API responses)
 public/
   fonts/                  self-hosted Inter 4.1 (regular, semibold) copied from the pinned inter-ui
                           devDependency, with its licence OFL.txt (LLD 6)

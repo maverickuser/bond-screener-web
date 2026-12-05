@@ -1,0 +1,462 @@
+{
+  "latestTradeDate": "2026-11-27",
+  "asOfDate": "2026-11-28",
+  "totals": {
+    "matching": 10,
+    "ratedAOrBetter": 8,
+    "issuers": 10
+  },
+  "groups": {
+    "ratingGrade": [
+      {
+        "value": "AAA",
+        "count": 2
+      },
+      {
+        "value": "AA",
+        "count": 4
+      },
+      {
+        "value": "A",
+        "count": 2
+      },
+      {
+        "value": "BBB",
+        "count": 2
+      },
+      {
+        "value": "BELOW_BBB",
+        "count": 0
+      },
+      {
+        "value": "DEFAULT",
+        "count": 0
+      },
+      {
+        "value": "UNRATED",
+        "count": 0
+      }
+    ],
+    "ratingAgency": [
+      {
+        "value": "CRISIL",
+        "count": 7
+      },
+      {
+        "value": "ICRA",
+        "count": 6
+      },
+      {
+        "value": "INDIA_RATINGS",
+        "count": 4
+      },
+      {
+        "value": "CARE",
+        "count": 3
+      },
+      {
+        "value": "OTHER",
+        "count": 0
+      }
+    ],
+    "issuerType": [
+      {
+        "value": "GOVERNMENT_PSU",
+        "count": 5
+      },
+      {
+        "value": "NON_PSU",
+        "count": 5
+      },
+      {
+        "value": "NOT_KNOWN",
+        "count": 0
+      }
+    ],
+    "security": [
+      {
+        "value": "SECURED",
+        "count": 6
+      },
+      {
+        "value": "UNSECURED",
+        "count": 4
+      },
+      {
+        "value": "NOT_KNOWN",
+        "count": 0
+      }
+    ],
+    "seniority": [
+      {
+        "value": "SENIOR",
+        "count": 10
+      },
+      {
+        "value": "SUBORDINATED",
+        "count": 0
+      },
+      {
+        "value": "NOT_KNOWN",
+        "count": 0
+      }
+    ],
+    "interestFrequency": [
+      {
+        "value": "MONTHLY",
+        "count": 3
+      },
+      {
+        "value": "QUARTERLY",
+        "count": 2
+      },
+      {
+        "value": "HALF_YEARLY",
+        "count": 3
+      },
+      {
+        "value": "YEARLY",
+        "count": 2
+      },
+      {
+        "value": "AT_MATURITY",
+        "count": 0
+      },
+      {
+        "value": "OTHER",
+        "count": 0
+      }
+    ],
+    "structure": [
+      {
+        "value": "REGULAR",
+        "count": 10
+      },
+      {
+        "value": "ZERO_COUPON",
+        "count": 0
+      },
+      {
+        "value": "PART_REPAYMENT",
+        "count": 0
+      },
+      {
+        "value": "NOT_KNOWN",
+        "count": 0
+      }
+    ]
+  },
+  "issuers": [
+    {
+      "name": "Example Issuer 051 Limited",
+      "count": 1
+    },
+    {
+      "name": "Example Issuer 052 Limited",
+      "count": 1
+    },
+    {
+      "name": "Example Issuer 053 Limited",
+      "count": 1
+    },
+    {
+      "name": "Example Issuer 054 Limited",
+      "count": 1
+    },
+    {
+      "name": "Example Issuer 055 Limited",
+      "count": 1
+    },
+    {
+      "name": "Example Issuer 056 Limited",
+      "count": 1
+    },
+    {
+      "name": "Example Issuer 057 Limited",
+      "count": 1
+    },
+    {
+      "name": "Example Issuer 058 Limited",
+      "count": 1
+    },
+    {
+      "name": "Example Issuer 059 Limited",
+      "count": 1
+    },
+    {
+      "name": "Example Issuer 060 Limited",
+      "count": 1
+    }
+  ],
+  "couponHistogram": {
+    "bins": [
+      {
+        "from": 0,
+        "to": 0.5,
+        "count": 0
+      },
+      {
+        "from": 0.5,
+        "to": 1,
+        "count": 0
+      },
+      {
+        "from": 1,
+        "to": 1.5,
+        "count": 0
+      },
+      {
+        "from": 1.5,
+        "to": 2,
+        "count": 0
+      },
+      {
+        "from": 2,
+        "to": 2.5,
+        "count": 0
+      },
+      {
+        "from": 2.5,
+        "to": 3,
+        "count": 0
+      },
+      {
+        "from": 3,
+        "to": 3.5,
+        "count": 0
+      },
+      {
+        "from": 3.5,
+        "to": 4,
+        "count": 0
+      },
+      {
+        "from": 4,
+        "to": 4.5,
+        "count": 0
+      },
+      {
+        "from": 4.5,
+        "to": 5,
+        "count": 0
+      },
+      {
+        "from": 5,
+        "to": 5.5,
+        "count": 0
+      },
+      {
+        "from": 5.5,
+        "to": 6,
+        "count": 0
+      },
+      {
+        "from": 6,
+        "to": 6.5,
+        "count": 0
+      },
+      {
+        "from": 6.5,
+        "to": 7,
+        "count": 0
+      },
+      {
+        "from": 7,
+        "to": 7.5,
+        "count": 1
+      },
+      {
+        "from": 7.5,
+        "to": 8,
+        "count": 1
+      },
+      {
+        "from": 8,
+        "to": 8.5,
+        "count": 2
+      },
+      {
+        "from": 8.5,
+        "to": 9,
+        "count": 2
+      },
+      {
+        "from": 9,
+        "to": 9.5,
+        "count": 2
+      },
+      {
+        "from": 9.5,
+        "to": 10,
+        "count": 2
+      },
+      {
+        "from": 10,
+        "to": 10.5,
+        "count": 0
+      },
+      {
+        "from": 10.5,
+        "to": 11,
+        "count": 0
+      },
+      {
+        "from": 11,
+        "to": 11.5,
+        "count": 0
+      },
+      {
+        "from": 11.5,
+        "to": 12,
+        "count": 0
+      },
+      {
+        "from": 12,
+        "to": 12.5,
+        "count": 0
+      },
+      {
+        "from": 12.5,
+        "to": 13,
+        "count": 0
+      },
+      {
+        "from": 13,
+        "to": 13.5,
+        "count": 0
+      },
+      {
+        "from": 13.5,
+        "to": 14,
+        "count": 0
+      },
+      {
+        "from": 14,
+        "to": 14.5,
+        "count": 0
+      },
+      {
+        "from": 14.5,
+        "to": 15,
+        "count": 0
+      },
+      {
+        "from": 15,
+        "to": 15.5,
+        "count": 0
+      },
+      {
+        "from": 15.5,
+        "to": null,
+        "count": 0
+      }
+    ],
+    "unknownCount": 0
+  },
+  "maturityHistogram": {
+    "bins": [
+      {
+        "fromMonths": 0,
+        "toMonths": 6,
+        "count": 1
+      },
+      {
+        "fromMonths": 6,
+        "toMonths": 12,
+        "count": 0
+      },
+      {
+        "fromMonths": 12,
+        "toMonths": 18,
+        "count": 1
+      },
+      {
+        "fromMonths": 18,
+        "toMonths": 24,
+        "count": 0
+      },
+      {
+        "fromMonths": 24,
+        "toMonths": 30,
+        "count": 1
+      },
+      {
+        "fromMonths": 30,
+        "toMonths": 36,
+        "count": 0
+      },
+      {
+        "fromMonths": 36,
+        "toMonths": 42,
+        "count": 0
+      },
+      {
+        "fromMonths": 42,
+        "toMonths": 48,
+        "count": 2
+      },
+      {
+        "fromMonths": 48,
+        "toMonths": 54,
+        "count": 0
+      },
+      {
+        "fromMonths": 54,
+        "toMonths": 60,
+        "count": 2
+      },
+      {
+        "fromMonths": 60,
+        "toMonths": 66,
+        "count": 0
+      },
+      {
+        "fromMonths": 66,
+        "toMonths": 72,
+        "count": 1
+      },
+      {
+        "fromMonths": 72,
+        "toMonths": 78,
+        "count": 1
+      },
+      {
+        "fromMonths": 78,
+        "toMonths": 84,
+        "count": 0
+      },
+      {
+        "fromMonths": 84,
+        "toMonths": 90,
+        "count": 1
+      },
+      {
+        "fromMonths": 90,
+        "toMonths": 96,
+        "count": 0
+      },
+      {
+        "fromMonths": 96,
+        "toMonths": 102,
+        "count": 0
+      },
+      {
+        "fromMonths": 102,
+        "toMonths": 108,
+        "count": 0
+      },
+      {
+        "fromMonths": 108,
+        "toMonths": 114,
+        "count": 0
+      },
+      {
+        "fromMonths": 114,
+        "toMonths": null,
+        "count": 0
+      }
+    ],
+    "unknownCount": 0,
+    "maturedCount": 0
+  }
+}

@@ -63,7 +63,7 @@
       },
       "tradedVolume": 320,
       "issuerType": "NON_PSU",
-      "defaultOnRecordCount": 0,
+      "defaultOnRecordCount": 2,
       "bond": null
     },
     {

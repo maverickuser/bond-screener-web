@@ -1,6 +1,7 @@
 // I-WEB-01 and I-WEB-02 (LLD 4.1, 4.2; AC-1, AC-3, AC-4): the built site against the mocked API on
 // Chromium, WebKit and Firefox, with the page's clock fixed so the layout never depends on the day.
-import { expect, test, type Locator, type Page } from '@playwright/test';
+import { type Locator, type Page } from '@playwright/test';
+import { expect, isinsOf, originOf, shownIsins, test } from './helpers';
 import {
   type ApiCall,
   FIXED_NOW,
@@ -10,21 +11,6 @@ import {
   PAGE_2_TOKEN,
   PAGED_GROUP_KEY,
 } from './mockApi';
-
-/** isinsOf returns the ISINs of a fixture page, in the API's order. */
-function isinsOf(page: { readonly items: readonly { readonly isin: string }[] }): string[] {
-  return page.items.map((bond) => bond.isin);
-}
-
-/** shownIsins returns the ISINs of the rows on screen, in order. */
-function shownIsins(page: Page): Promise<string[]> {
-  return page.locator('.bond-row .bond-isin').allTextContents();
-}
-
-/** originOf returns the origin of the configured base URL. */
-function originOf(baseURL: string | undefined): string {
-  return new URL(baseURL ?? '').origin;
-}
 
 test('I-WEB-01: the default load shows the first 50 rows in API order and the facets counts with one bonds and one facets request', async ({
   page,
@@ -43,7 +29,6 @@ test('I-WEB-01: the default load shows the first 50 rows in API order and the fa
 
   expect(traffic.calls.map((call) => call.endpoint)).toEqual(['bonds', 'facets']);
   expect(traffic.calls.map((call) => call.params.toString())).toEqual(['', '']);
-  expect(traffic.foreign).toEqual([]);
 });
 
 // The stale banner changes the layout above the rows, so infinite scroll runs with it hidden and
@@ -72,7 +57,6 @@ for (const [label, now, banner] of [
     const bonds = traffic.calls.filter((call) => call.endpoint === 'bonds');
     expect(bonds.map((call) => call.params.get('pageToken'))).toEqual([null, PAGE_2_TOKEN]);
     expect(traffic.calls.filter((call) => call.endpoint !== 'bonds')).toHaveLength(1);
-    expect(traffic.foreign).toEqual([]);
   });
 }
 
@@ -143,7 +127,6 @@ for (const [layout, width] of [
       GROUP_PAGE_2_TOKEN,
     ]);
     expect(traffic.calls.filter((call) => call.params.get('groupBy') === 'issuer')).toHaveLength(1);
-    expect(traffic.foreign).toEqual([]);
   });
 }
 
@@ -173,5 +156,4 @@ test('I-WEB-02: a failed group page shows the alert and Retry on the same focuse
   await expect(page.getByRole('alert')).toHaveCount(0);
   await page.waitForLoadState('networkidle');
   expect(traffic.calls.filter(isGroupPage2)).toHaveLength(2);
-  expect(traffic.foreign).toEqual([]);
 });
