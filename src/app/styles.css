@@ -507,8 +507,8 @@ th.col-volume select {
 
 .bond-row:hover,
 .group-row:hover,
-.bond-row[aria-expanded='true'],
-.group-row[aria-expanded='true'] {
+.bond-row.expanded,
+.group-row.expanded {
   background: var(--surface);
 }
 
@@ -557,6 +557,8 @@ th.col-volume select {
   padding: 0.75rem;
 }
 
+/* A row's or card's disclosure button reads as the text it holds; the row or card is the target. */
+.row-toggle,
 .bond-card > button,
 .group-card > button {
   display: block;

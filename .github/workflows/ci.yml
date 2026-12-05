@@ -131,7 +131,7 @@ jobs:
       - name: Install the system libraries of the cached browsers
         if: steps.browsers.outputs.cache-hit == 'true'
         run: npx playwright install-deps chromium webkit firefox
-      - name: Playwright on the built site with the mocked API (Chromium, WebKit, Firefox)
+      - name: Playwright on the built site with the mocked API (Chromium, WebKit, Firefox, webkit-iphone)
         run: make test-integration
       - name: Keep the Playwright traces of a failed run
         if: failure()
@@ -156,7 +156,7 @@ jobs:
           cache: npm
           cache-dependency-path: package-lock.json
       - run: npm ci
-      - name: Vite production build
+      - name: Vite production build and the 200 KB gzipped JS budget
         run: make build
 
   # Terraform needs no Node dependencies, so this stage starts at once.

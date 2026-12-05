@@ -22,43 +22,52 @@ resource "aws_cloudfront_cache_policy" "site" {
   }
 }
 
-# The headers of LLD section 6. connect-src is 'self' only because the API is same-origin.
+# The headers of LLD section 6, read from site-headers.json: the same file sets the headers of
+# `vite preview` (vite.config.ts), so the Playwright suite (I-WEB-13) runs the built site under
+# exactly these headers. connect-src is 'self' only because the API is same-origin.
+locals {
+  site_headers = jsondecode(file("${path.module}/site-headers.json"))
+  site_hsts    = local.site_headers["Strict-Transport-Security"]
+}
+
 resource "aws_cloudfront_response_headers_policy" "site" {
   name    = "bond-screener-web-site"
   comment = "CSP and security headers of the site (LLD 6)"
 
   security_headers_config {
     content_security_policy {
-      content_security_policy = join("; ", [
-        "default-src 'self'",
-        "script-src 'self'",
-        "style-src 'self'",
-        "font-src 'self'",
-        "img-src 'self' data:",
-        "connect-src 'self'",
-        "object-src 'none'",
-        "base-uri 'none'",
-        "form-action 'none'",
-        "frame-ancestors 'none'",
-      ])
-      override = true
+      content_security_policy = local.site_headers["Content-Security-Policy"]
+      override                = true
     }
     strict_transport_security {
-      access_control_max_age_sec = 31536000
-      include_subdomains         = true
-      preload                    = false
+      access_control_max_age_sec = tonumber(regex("^max-age=([0-9]+)", local.site_hsts)[0])
+      include_subdomains         = strcontains(local.site_hsts, "; includeSubDomains")
+      preload                    = strcontains(local.site_hsts, "; preload")
       override                   = true
     }
     content_type_options {
       override = true
     }
     referrer_policy {
-      referrer_policy = "no-referrer"
+      referrer_policy = local.site_headers["Referrer-Policy"]
       override        = true
     }
     frame_options {
-      frame_option = "DENY"
+      frame_option = local.site_headers["X-Frame-Options"]
       override     = true
+    }
+  }
+
+  lifecycle {
+    # Every header in the file must be one this policy sends, written as CloudFront sends it, so
+    # the headers the tests serve cannot drift from production.
+    precondition {
+      condition = (
+        sort(keys(local.site_headers)) == sort(["Content-Security-Policy", "Strict-Transport-Security", "X-Content-Type-Options", "Referrer-Policy", "X-Frame-Options"]) &&
+        local.site_headers["X-Content-Type-Options"] == "nosniff" &&
+        can(regex("^max-age=[0-9]+(; includeSubDomains)?(; preload)?$", local.site_hsts))
+      )
+      error_message = "site-headers.json must hold exactly the five headers of LLD 6, with X-Content-Type-Options nosniff and HSTS as max-age=N[; includeSubDomains][; preload]."
     }
   }
 }

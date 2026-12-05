@@ -13,12 +13,14 @@ fmt:
 	$(BIN)/prettier --write --log-level warn .
 	$(TERRAFORM) fmt -recursive infra
 
-## lint: Prettier check, ESLint (module rules of LLD 2.1) and the TypeScript compiler.
+## lint: Prettier check, ESLint (module rules of LLD 2.1) and the TypeScript compiler (src/, config
+## files and scripts, and the Playwright specs with the DOM library).
 lint:
 	$(BIN)/prettier --check --log-level warn .
 	$(BIN)/eslint --max-warnings 0 .
 	$(BIN)/tsc --noEmit -p tsconfig.json
 	$(BIN)/tsc --noEmit -p tsconfig.node.json
+	$(BIN)/tsc --noEmit -p tsconfig.e2e.json
 
 ## test-unit: Vitest unit tests with a unit-only V8 coverage report in coverage/.
 test-unit:
@@ -28,9 +30,10 @@ test-unit:
 coverage-check: test-unit
 	node scripts/check_coverage.mjs coverage/coverage-summary.json
 
-## build: Vite production build into dist/.
+## build: Vite production build into dist/, then the 200 KB gzipped JS budget (LLD 7).
 build:
 	$(BIN)/vite build
+	node scripts/check_bundle.mjs dist
 
 ## check-docs: the U-WEB-19 self-test, then the documentation check (LLD 9.1, harness guide 7.1).
 check-docs:

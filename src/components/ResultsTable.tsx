@@ -2,15 +2,7 @@
 // traded-volume period select, or cards with labelled fields at 700 px or less; issuer group rows
 // that expand, with a "Show more bonds in <issuer>" button while a group has more pages; bond rows
 // that open their detail; and the infinite-scroll sentinel.
-import {
-  useEffect,
-  useEffectEvent,
-  useId,
-  useRef,
-  useState,
-  type KeyboardEvent,
-  type ReactNode,
-} from 'react';
+import { useEffect, useEffectEvent, useId, useRef, useState, type ReactNode } from 'react';
 import {
   bondCellText,
   groupCellText,
@@ -102,16 +94,6 @@ interface RowContext {
   readonly toggle: (isin: string) => void;
 }
 
-/** onActivate returns a keydown handler that runs `action` on Enter or Space on the row itself. */
-function onActivate(action: () => void) {
-  return (event: KeyboardEvent<HTMLElement>): void => {
-    if (event.target === event.currentTarget && (event.key === 'Enter' || event.key === ' ')) {
-      event.preventDefault();
-      action();
-    }
-  };
-}
-
 /** PeriodSelect renders the traded-volume period select (AC-12). */
 function PeriodSelect(props: Pick<ResultsTableProps, 'volumePeriod' | 'onVolumePeriodChange'>) {
   return (
@@ -144,7 +126,31 @@ function BondName({ bond }: { readonly bond: BondView }) {
   );
 }
 
-/** BondRow renders a bond as a focusable row, or a card, that opens and closes its detail. */
+/**
+ * RowToggle renders the disclosure button in a table row's first cell: the row's Tab stop, which
+ * carries its expanded state. It has no click handler of its own: its click, from a pointer or from
+ * Enter or Space, bubbles to the row, whose handler toggles once, as a click anywhere on the row does.
+ */
+function RowToggle(props: {
+  readonly expanded: boolean;
+  readonly controls?: string | undefined;
+  readonly focusRef?: ((element: HTMLElement | null) => void) | undefined;
+  readonly children: ReactNode;
+}) {
+  return (
+    <button
+      type="button"
+      className="row-toggle"
+      ref={props.focusRef}
+      aria-expanded={props.expanded}
+      aria-controls={props.controls}
+    >
+      {props.children}
+    </button>
+  );
+}
+
+/** BondRow renders a bond as a row, or a card, whose button opens and closes its detail. */
 function BondRow({
   bond,
   ctx,
@@ -152,7 +158,7 @@ function BondRow({
 }: {
   readonly bond: BondView;
   readonly ctx: RowContext;
-  /** focusRef receives the row's focusable element (the row, or the card's button). */
+  /** focusRef receives the row's focusable element: its button, or the card's button. */
   readonly focusRef?: ((element: HTMLElement | null) => void) | undefined;
 }) {
   const open = ctx.isOpen(bond.isin);
@@ -187,18 +193,16 @@ function BondRow({
   }
   return (
     <>
-      <tr
-        className="bond-row"
-        ref={focusRef}
-        tabIndex={0}
-        aria-expanded={open}
-        aria-controls={open ? detailId : undefined}
-        onClick={toggle}
-        onKeyDown={onActivate(toggle)}
-      >
+      <tr className={open ? 'bond-row expanded' : 'bond-row'} onClick={toggle}>
         {ctx.columns.map((id) => (
           <td key={id} className={`col-${id}`}>
-            {id === 'bond' ? <BondName bond={bond} /> : bondCellText(id, bond, ctx.asOfDate)}
+            {id === 'bond' ? (
+              <RowToggle expanded={open} controls={open ? detailId : undefined} focusRef={focusRef}>
+                <BondName bond={bond} />
+              </RowToggle>
+            ) : (
+              bondCellText(id, bond, ctx.asOfDate)
+            )}
           </td>
         ))}
       </tr>
@@ -357,8 +361,9 @@ function GroupBody(props: {
 }
 
 /**
- * GroupRow renders an issuer group as a focusable row, or a card, with its counts and aggregates;
- * a click, Enter or Space expands or collapses it. A single-bond group is a plain bond row.
+ * GroupRow renders an issuer group as a row, or a card, with its counts and aggregates; its button
+ * (Enter or Space) or a click anywhere on it expands or collapses it. A single-bond group is a plain
+ * bond row.
  */
 function GroupRow(props: {
   readonly group: IssuerGroupView;
@@ -421,16 +426,14 @@ function GroupRow(props: {
   }
   return (
     <>
-      <tr
-        className="group-row"
-        tabIndex={0}
-        aria-expanded={open}
-        onClick={toggle}
-        onKeyDown={onActivate(toggle)}
-      >
+      <tr className={open ? 'group-row expanded' : 'group-row'} onClick={toggle}>
         {ctx.columns.map((id) => (
           <td key={id} className={`col-${id}`}>
-            {id === 'bond' ? name : groupCellText(id, group)}
+            {id === 'bond' ? (
+              <RowToggle expanded={open}>{name}</RowToggle>
+            ) : (
+              groupCellText(id, group)
+            )}
           </td>
         ))}
       </tr>
@@ -494,7 +497,7 @@ function HeaderCell({ id, props }: { readonly id: ColumnId; readonly props: Resu
 /**
  * ResultsTable renders the list: a table whose sortable headers toggle the direction (the Traded
  * volume header also holds the period select), or cards with labelled fields and the period select
- * above them. Bond rows open their detail on click, Enter or Space; group rows expand through the
+ * above them. A bond row's first-cell button, or a click anywhere on the row, opens its detail; group rows expand through the
  * callbacks. While the page has a nextToken, a sentinel after the rows calls onLoadMore when it
  * comes within 400 px of the viewport; below the rows, a failed page shows "Could not load more"
  * with Retry, and a page retried after a busy answer "Busy, retrying". It renders the API's rows in
