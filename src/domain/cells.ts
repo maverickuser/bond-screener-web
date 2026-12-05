@@ -118,6 +118,30 @@ export function groupCounts(group: IssuerGroupView): readonly string[] {
 }
 
 /**
+ * groupMoreText labels an expanded group's next-page button: "Show 12 more in HDFC Bank Limited",
+ * where 12 is the API's bondCount for the group minus the `shown` rows the API returned for it. When
+ * that is not above 0 (the API's data changed between pages), it reads "Show more bonds in HDFC
+ * Bank Limited". The unnamed group reads "this group" for the issuer.
+ */
+export function groupMoreText(group: IssuerGroupView, shown: number): string {
+  const issuer = groupIssuerText(group);
+  const remaining = group.bondCount - shown;
+  return remaining > 0
+    ? `Show ${formatNumber(remaining)} more in ${issuer}`
+    : `Show more bonds in ${issuer}`;
+}
+
+/** groupMoreErrorText reads "Could not load more bonds in HDFC Bank Limited." after a group page failed. */
+export function groupMoreErrorText(group: IssuerGroupView): string {
+  return `Could not load more bonds in ${groupIssuerText(group)}.`;
+}
+
+/** groupIssuerText names a group's issuer in a sentence: its name, or "this group" when unnamed. */
+function groupIssuerText(group: IssuerGroupView): string {
+  return group.issuerName ?? 'this group';
+}
+
+/**
  * defaultNotes returns, for a bond with a default on record, one "ICRA rates this bond D" per
  * agency whose current rating has notch D, whatever the lead rating is; otherwise none.
  */

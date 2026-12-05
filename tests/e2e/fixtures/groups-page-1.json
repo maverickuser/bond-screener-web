@@ -1,0 +1,146 @@
+{
+  "latestTradeDate": "2026-11-27",
+  "asOfDate": "2026-11-28",
+  "volumePeriod": "1M",
+  "items": [],
+  "groups": [
+    {
+      "groupKey": "i.RXhhbXBsZSBHcm91cCBCYW5rIExpbWl0ZWQ",
+      "issuerName": "Example Group Bank Limited",
+      "bondCount": 53,
+      "bestRating": {
+        "grade": "AAA",
+        "notch": "AAA"
+      },
+      "worstRating": {
+        "grade": "A",
+        "notch": "A-"
+      },
+      "couponRange": {
+        "min": {
+          "value": 7.25,
+          "unit": "PERCENT"
+        },
+        "max": {
+          "value": 9.5,
+          "unit": "PERCENT"
+        }
+      },
+      "maturityRange": {
+        "earliest": "2027-01-15",
+        "latest": "2031-03-31"
+      },
+      "tradedVolume": 4210,
+      "issuerType": "NON_PSU",
+      "defaultOnRecordCount": 0,
+      "bond": null
+    },
+    {
+      "groupKey": "i.RXhhbXBsZSBGaW5hbmNlIExpbWl0ZWQ",
+      "issuerName": "Example Finance Limited",
+      "bondCount": 6,
+      "bestRating": {
+        "grade": "AAA",
+        "notch": "AAA"
+      },
+      "worstRating": {
+        "grade": "A",
+        "notch": "A-"
+      },
+      "couponRange": {
+        "min": {
+          "value": 7.25,
+          "unit": "PERCENT"
+        },
+        "max": {
+          "value": 9.5,
+          "unit": "PERCENT"
+        }
+      },
+      "maturityRange": {
+        "earliest": "2027-01-15",
+        "latest": "2031-03-31"
+      },
+      "tradedVolume": 320,
+      "issuerType": "NON_PSU",
+      "defaultOnRecordCount": 0,
+      "bond": null
+    },
+    {
+      "groupKey": "i.RXhhbXBsZSBTaW5nbGUgQm9uZCBMaW1pdGVk",
+      "issuerName": "Example Single Bond Limited",
+      "bondCount": 1,
+      "bestRating": {
+        "grade": "BBB",
+        "notch": "BBB"
+      },
+      "worstRating": {
+        "grade": "BBB",
+        "notch": "BBB"
+      },
+      "couponRange": {
+        "min": {
+          "value": 8.5,
+          "unit": "PERCENT"
+        },
+        "max": {
+          "value": 8.5,
+          "unit": "PERCENT"
+        }
+      },
+      "maturityRange": {
+        "earliest": "2033-01-15",
+        "latest": "2033-01-15"
+      },
+      "tradedVolume": 146,
+      "issuerType": "NON_PSU",
+      "defaultOnRecordCount": 0,
+      "bond": {
+        "isin": "INE901G07001",
+        "issuerName": "Example Single Bond Limited",
+        "bseScripCode": "950054",
+        "rating": {
+          "grade": "BBB",
+          "notch": "BBB",
+          "text": null,
+          "agency": "CARE",
+          "agencyName": "CARE",
+          "ratingDate": "2026-06-08",
+          "outlook": "Stable"
+        },
+        "ratings": [
+          {
+            "grade": "BBB",
+            "notch": "BBB",
+            "text": null,
+            "agency": "CARE",
+            "agencyName": "CARE",
+            "ratingDate": "2026-06-08",
+            "outlook": "Stable"
+          }
+        ],
+        "couponRate": {
+          "value": 8.5,
+          "unit": "PERCENT"
+        },
+        "incomePerLakhFaceValuePerYear": 8500,
+        "interestFrequency": "YEARLY",
+        "structure": "REGULAR",
+        "redemptionDate": "2033-01-15",
+        "matured": false,
+        "lastTrade": {
+          "tradeDate": "2026-11-27",
+          "closePrice": 100540,
+          "faceValue": 100000,
+          "tradedVolume": 5
+        },
+        "tradedVolume": 146,
+        "backing": "UNSECURED",
+        "repaymentPriority": "SENIOR",
+        "issuerType": "NON_PSU",
+        "defaultOnRecord": false
+      }
+    }
+  ],
+  "nextToken": null
+}

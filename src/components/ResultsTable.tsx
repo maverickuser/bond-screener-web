@@ -1,8 +1,23 @@
 // The results list (LLD 4.2, AC-3, AC-10 to AC-13, AC-19): a table with sortable headers and the
 // traded-volume period select, or cards with labelled fields at 700 px or less; issuer group rows
-// that expand; bond rows that open their detail; and the infinite-scroll sentinel.
-import { useEffect, useEffectEvent, useId, useRef, useState, type KeyboardEvent } from 'react';
-import { bondCellText, groupCellText, groupCounts } from '../domain/cells';
+// that expand, with a "Show N more in <issuer>" button while a group has more pages; bond rows
+// that open their detail; and the infinite-scroll sentinel.
+import {
+  useEffect,
+  useEffectEvent,
+  useId,
+  useRef,
+  useState,
+  type KeyboardEvent,
+  type ReactNode,
+} from 'react';
+import {
+  bondCellText,
+  groupCellText,
+  groupCounts,
+  groupMoreErrorText,
+  groupMoreText,
+} from '../domain/cells';
 import { columnSortKey, COLUMNS, shownColumns, type ColumnId } from '../domain/columns';
 import { effectiveOrder, toggleOrder, type ScreenerSort } from '../domain/sort';
 import type { BondPageView, BondView, IssuerGroupView } from '../domain/viewTypes';
@@ -34,16 +49,20 @@ export type ObserverFactory = (
 export const browserObserver: ObserverFactory = (onChange, options) =>
   new IntersectionObserver(onChange, options);
 
-/** ExpandedGroup is an expanded issuer group's state, as the query lifecycle's group slice holds it. */
-export interface ExpandedGroup {
-  readonly status: 'idle' | 'loading' | 'loaded' | 'error';
-  readonly data: BondPageView | null;
-}
-
 /** PagingStatus is the next-page call's state, as the query lifecycle's paging state holds it. */
 export interface PagingStatus {
   readonly status: 'idle' | 'loading' | 'error';
   readonly retrying: 'busy' | 'network' | null;
+}
+
+/**
+ * ExpandedGroup is an expanded issuer group's state, as the query lifecycle's group slice holds it:
+ * its bonds so far and the state of its next-page call.
+ */
+export interface ExpandedGroup {
+  readonly status: 'idle' | 'loading' | 'loaded' | 'error';
+  readonly data: BondPageView | null;
+  readonly paging: PagingStatus;
 }
 
 /** ResultsTableProps describe the loaded list, the display choices and the callbacks. */
@@ -63,6 +82,8 @@ export interface ResultsTableProps {
   /** onExpandGroup expands a group, and retries one that failed. */
   readonly onExpandGroup: (groupKey: string) => void;
   readonly onCollapseGroup: (groupKey: string) => void;
+  /** onLoadMoreInGroup asks for an expanded group's next page; it is also that page's Retry. */
+  readonly onLoadMoreInGroup: (groupKey: string) => void;
   /** onLoadMore asks for the next page; it is also the Retry after a page failed. */
   readonly onLoadMore: () => void;
   /** paging is the next-page call's state: busy while retried, or failed with an inline Retry. */
@@ -178,15 +199,103 @@ function BondRow({ bond, ctx }: { readonly bond: BondView; readonly ctx: RowCont
   );
 }
 
-/** GroupBody renders an expanded group's bonds, or its loading or error line with Retry. */
+/** GroupLine renders one line inside an expanded group: a list item in cards, else a full-width row. */
+function GroupLine(props: {
+  readonly ctx: RowContext;
+  readonly className: string;
+  readonly children: ReactNode;
+}) {
+  return props.ctx.cards ? (
+    <li className={props.className}>{props.children}</li>
+  ) : (
+    <tr className={props.className}>
+      <td colSpan={props.ctx.columns.length}>{props.children}</td>
+    </tr>
+  );
+}
+
+/**
+ * GroupMore renders, after a loaded group's rows, "Could not load more bonds in <issuer>." with
+ * Retry after its next page failed, otherwise while it has a nextToken the "Show N more in
+ * <issuer>" button (aria-disabled while that page loads, so focus stays on it) and "Busy, retrying"
+ * while that page is retried after a busy answer.
+ */
+function GroupMore(props: {
+  readonly view: IssuerGroupView;
+  readonly page: BondPageView;
+  readonly paging: PagingStatus;
+  readonly ctx: RowContext;
+  readonly onLoadMore: () => void;
+}) {
+  const { view, page, paging, ctx } = props;
+  if (paging.status === 'error') {
+    return (
+      <GroupLine ctx={ctx} className="paging-error">
+        <span role="alert">
+          {groupMoreErrorText(view)}{' '}
+          <button type="button" onClick={props.onLoadMore}>
+            Retry
+          </button>
+        </span>
+      </GroupLine>
+    );
+  }
+  if (page.nextToken === null) {
+    return null;
+  }
+  const loading = paging.status === 'loading';
+  return (
+    <GroupLine ctx={ctx} className="group-more">
+      <button
+        type="button"
+        aria-disabled={loading}
+        onClick={() => {
+          if (!loading) {
+            props.onLoadMore();
+          }
+        }}
+      >
+        {groupMoreText(view, page.items.length)}
+      </button>
+      {loading && paging.retrying === 'busy' && (
+        <>
+          {' '}
+          <span className="paging-busy" role="status">
+            {BUSY_RETRYING}
+          </span>
+        </>
+      )}
+    </GroupLine>
+  );
+}
+
+/**
+ * GroupBody renders an expanded group's bonds followed by its next-page line, or its loading or
+ * error line with Retry.
+ */
 function GroupBody(props: {
+  readonly view: IssuerGroupView;
   readonly group: ExpandedGroup;
   readonly ctx: RowContext;
   readonly onRetry: () => void;
+  readonly onLoadMore: () => void;
 }) {
   const { group, ctx } = props;
   if (group.status === 'loaded' && group.data !== null) {
-    return group.data.items.map((bond) => <BondRow key={bond.isin} bond={bond} ctx={ctx} />);
+    return (
+      <>
+        {group.data.items.map((bond) => (
+          <BondRow key={bond.isin} bond={bond} ctx={ctx} />
+        ))}
+        <GroupMore
+          view={props.view}
+          page={group.data}
+          paging={group.paging}
+          ctx={ctx}
+          onLoadMore={props.onLoadMore}
+        />
+      </>
+    );
   }
   const message =
     group.status === 'error' ? (
@@ -199,12 +308,10 @@ function GroupBody(props: {
     ) : (
       'Loading bonds…'
     );
-  return ctx.cards ? (
-    <li className="group-status">{message}</li>
-  ) : (
-    <tr className="group-status">
-      <td colSpan={ctx.columns.length}>{message}</td>
-    </tr>
+  return (
+    <GroupLine ctx={ctx} className="group-status">
+      {message}
+    </GroupLine>
   );
 }
 
@@ -218,6 +325,7 @@ function GroupRow(props: {
   readonly ctx: RowContext;
   readonly onExpand: (groupKey: string) => void;
   readonly onCollapse: (groupKey: string) => void;
+  readonly onLoadMore: (groupKey: string) => void;
 }) {
   const { group, expanded, ctx } = props;
   if (group.bond !== null) {
@@ -239,10 +347,14 @@ function GroupRow(props: {
   );
   const body = expanded !== undefined && (
     <GroupBody
+      view={group}
       group={expanded}
       ctx={ctx}
       onRetry={() => {
         props.onExpand(group.groupKey);
+      }}
+      onLoadMore={() => {
+        props.onLoadMore(group.groupKey);
       }}
     />
   );
@@ -405,6 +517,7 @@ export function ResultsTable(props: ResultsTableProps) {
             ctx={ctx}
             onExpand={props.onExpandGroup}
             onCollapse={props.onCollapseGroup}
+            onLoadMore={props.onLoadMoreInGroup}
           />
         ));
   const className = props.compact ? 'results compact' : 'results';

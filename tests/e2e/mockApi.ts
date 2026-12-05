@@ -6,12 +6,32 @@ import type { Page } from '@playwright/test';
 import bondsPage1 from './fixtures/bonds-page-1.json' with { type: 'json' };
 import bondsPage2 from './fixtures/bonds-page-2.json' with { type: 'json' };
 import facets from './fixtures/facets.json' with { type: 'json' };
+import groupPage1 from './fixtures/group-page-1.json' with { type: 'json' };
+import groupPage2 from './fixtures/group-page-2.json' with { type: 'json' };
+import groupsPage1 from './fixtures/groups-page-1.json' with { type: 'json' };
 
-/** FIXTURES are the mock API's bodies: two bonds pages joined by a token, and the facets. */
-export const FIXTURES = { bondsPage1, bondsPage2, facets } as const;
+/**
+ * FIXTURES are the mock API's bodies: two bonds pages joined by a token, the facets, one page of
+ * issuer groups (`groupBy=issuer`), and the two pages of its first group's expansion joined by a
+ * token. The grouped bodies are a small list of their own: the facets' counts do not describe them.
+ */
+export const FIXTURES = {
+  bondsPage1,
+  bondsPage2,
+  facets,
+  groupsPage1,
+  groupPage1,
+  groupPage2,
+} as const;
 
 /** PAGE_2_TOKEN is the first page's nextToken, which asks for the second page. */
 export const PAGE_2_TOKEN = bondsPage1.nextToken;
+
+/** PAGED_GROUP_KEY is the issuer group whose expansion has two pages. */
+export const PAGED_GROUP_KEY = groupsPage1.groups[0]?.groupKey ?? '';
+
+/** GROUP_PAGE_2_TOKEN is the expansion's first page's nextToken, which asks for its second page. */
+export const GROUP_PAGE_2_TOKEN = groupPage1.nextToken;
 
 /**
  * FIXED_NOW is the clock every test starts from: the day after the fixtures' latest trade date, so
@@ -37,7 +57,11 @@ const ENDPOINTS: Readonly<Record<string, ApiCall['endpoint']>> = {
   '/v1/screener/facets': 'facets',
 };
 
-/** bodyOf returns the fixture a call asks for, or null for an unknown endpoint or page token. */
+/**
+ * bodyOf returns the fixture a call asks for, or null for an unknown endpoint, group or page token:
+ * `group` with the paged group's key pages through its expansion, `groupBy=issuer` answers the
+ * groups page, and otherwise the bonds pages.
+ */
 function bodyOf(endpoint: ApiCall['endpoint'], params: URLSearchParams): unknown {
   if (endpoint === 'facets') {
     return facets;
@@ -46,6 +70,16 @@ function bodyOf(endpoint: ApiCall['endpoint'], params: URLSearchParams): unknown
     return null;
   }
   const token = params.get('pageToken');
+  const group = params.get('group');
+  if (group !== null) {
+    if (group !== PAGED_GROUP_KEY) {
+      return null;
+    }
+    return token === null ? groupPage1 : token === GROUP_PAGE_2_TOKEN ? groupPage2 : null;
+  }
+  if (params.get('groupBy') === 'issuer') {
+    return token === null ? groupsPage1 : null;
+  }
   if (token === null) {
     return bondsPage1;
   }

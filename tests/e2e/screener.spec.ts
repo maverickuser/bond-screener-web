@@ -1,7 +1,13 @@
 // I-WEB-01 and I-WEB-02 (LLD 4.1, 4.2; AC-1, AC-3, AC-4): the built site against the mocked API on
 // Chromium, WebKit and Firefox, with the page's clock fixed so the layout never depends on the day.
 import { expect, test, type Page } from '@playwright/test';
-import { FIXTURES, openScreener, PAGE_2_TOKEN } from './mockApi';
+import {
+  FIXTURES,
+  GROUP_PAGE_2_TOKEN,
+  openScreener,
+  PAGE_2_TOKEN,
+  PAGED_GROUP_KEY,
+} from './mockApi';
 
 /** isinsOf returns the ISINs of a fixture page, in the API's order. */
 function isinsOf(page: { readonly items: readonly { readonly isin: string }[] }): string[] {
@@ -64,6 +70,57 @@ for (const [label, now, banner] of [
     const bonds = traffic.calls.filter((call) => call.endpoint === 'bonds');
     expect(bonds.map((call) => call.params.get('pageToken'))).toEqual([null, PAGE_2_TOKEN]);
     expect(traffic.calls.filter((call) => call.endpoint !== 'bonds')).toHaveLength(1);
+    expect(traffic.foreign).toEqual([]);
+  });
+}
+
+// W16c: an expanded issuer group pages by a button rather than the sentinel, in the table and in
+// the cards layout, operated from the keyboard.
+for (const [layout, width] of [
+  ['table', 1280],
+  ['cards', 360],
+] as const) {
+  test(`I-WEB-02: "Show N more in <issuer>" requests the expanded group's next page with its token and appends it, rows always equal to the API (${layout})`, async ({
+    page,
+    baseURL,
+  }) => {
+    await page.setViewportSize({ width, height: 800 });
+    const traffic = await openScreener(page, originOf(baseURL));
+    await page.getByRole('button', { name: 'Group by issuer' }).click();
+    const [paged] = FIXTURES.groupsPage1.groups;
+    const issuer = paged?.issuerName ?? '';
+    const groupToggle =
+      layout === 'table'
+        ? page.locator('.group-row', { hasText: issuer })
+        : page.locator('.group-card > button', { hasText: issuer });
+    await groupToggle.focus();
+    await page.keyboard.press('Enter');
+    // The paged group's bonds; the single-bond group is a plain bond row of another issuer.
+    const groupIsins = page.locator('.bond-isin', { hasText: /^INE900G/ });
+    await expect(groupIsins).toHaveCount(50);
+
+    const more = page.getByRole('button', { name: `Show 3 more in ${issuer}` });
+    await more.focus();
+    await page.keyboard.press('Enter');
+    await expect(groupIsins).toHaveCount(53);
+    expect(await groupIsins.allTextContents()).toEqual([
+      ...isinsOf(FIXTURES.groupPage1),
+      ...isinsOf(FIXTURES.groupPage2),
+    ]);
+    await expect(page.locator('.bond-isin')).toHaveCount(54);
+    await expect(page.getByRole('button', { name: /^Show .* more/ })).toHaveCount(0);
+
+    await page.waitForLoadState('networkidle');
+    const groupCalls = traffic.calls.filter((call) => call.params.has('group'));
+    expect(groupCalls.map((call) => call.params.get('group'))).toEqual([
+      PAGED_GROUP_KEY,
+      PAGED_GROUP_KEY,
+    ]);
+    expect(groupCalls.map((call) => call.params.get('pageToken'))).toEqual([
+      null,
+      GROUP_PAGE_2_TOKEN,
+    ]);
+    expect(traffic.calls.filter((call) => call.params.get('groupBy') === 'issuer')).toHaveLength(1);
     expect(traffic.foreign).toEqual([]);
   });
 }

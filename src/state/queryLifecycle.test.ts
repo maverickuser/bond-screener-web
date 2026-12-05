@@ -796,3 +796,128 @@ describe('U-WEB-05: paging and group expansion', () => {
     expect(client.calls).toHaveLength(2);
   });
 });
+
+describe('U-WEB-05: paging inside an expanded group (W16c)', () => {
+  /** expanded loads a grouped list of `keys`, expands g1 and answers it with `first`. */
+  async function expanded(first: BondPageView, keys = ['g1']): Promise<void> {
+    await loaded(groupPage(keys), { ...INITIAL, grouped: true });
+    lifecycle.expand('g1');
+    client.last('bonds').resolve(first);
+    await settle();
+  }
+
+  /** groupIsins returns the ISINs g1 holds. */
+  function groupIsins(): string[] | undefined {
+    return lifecycle.getState().groups['g1']?.data?.items.map((r) => r.isin);
+  }
+
+  it("requests the group's next page with its token and appends the rows as the API sent them", async () => {
+    await expanded(page(['A', 'B'], 'gt1'));
+    expect(lifecycle.getState().groups['g1']?.paging).toEqual({
+      status: 'idle',
+      retrying: null,
+      error: null,
+    });
+    lifecycle.loadMoreInGroup('g1');
+    expect(client.last('bonds').request).toEqual({
+      filters: INITIAL.filters,
+      sort: INITIAL.sort,
+      volumePeriod: INITIAL.volumePeriod,
+      mode: { kind: 'group', groupKey: 'g1' },
+      pageToken: 'gt1',
+    });
+    expect(lifecycle.getState().groups['g1']).toMatchObject({
+      status: 'loaded',
+      paging: { status: 'loading', retrying: null },
+    });
+    client.last('bonds').resolve(page(['C', 'A2'], 'gt2'));
+    await settle();
+    expect(groupIsins()).toEqual(['A', 'B', 'C', 'A2']);
+    expect(lifecycle.getState().groups['g1']?.data?.nextToken).toBe('gt2');
+    expect(lifecycle.getState().groups['g1']?.paging.status).toBe('idle');
+    lifecycle.loadMoreInGroup('g1');
+    expect(client.last('bonds').request).toMatchObject({ pageToken: 'gt2' });
+    client.last('bonds').resolve(page(['D']));
+    await settle();
+    expect(groupIsins()).toEqual(['A', 'B', 'C', 'A2', 'D']);
+    expect(lifecycle.getState().groups['g1']?.data?.nextToken).toBeNull();
+    expect(lifecycle.getState().list.data?.groups?.map((g) => g.groupKey)).toEqual(['g1']);
+  });
+
+  it('sends only one call per group, and none without a nextToken or a loaded group', async () => {
+    await expanded(page(['A'], 'gt1'), ['g1', 'g2']);
+    lifecycle.loadMoreInGroup('g1');
+    lifecycle.loadMoreInGroup('g1');
+    lifecycle.loadMoreInGroup('g2');
+    lifecycle.loadMoreInGroup('unknown');
+    expect(client.kinds()).toEqual(['bonds', 'facets', 'bonds', 'bonds']);
+    client.last('bonds').resolve(page(['B']));
+    await settle();
+    lifecycle.loadMoreInGroup('g1');
+    lifecycle.expand('g2');
+    lifecycle.loadMoreInGroup('g2');
+    expect(client.calls).toHaveLength(5);
+  });
+
+  it('a busy or network page is retried with its state shown; a failure keeps the rows and Retry loads it', async () => {
+    await expanded(page(['A'], 'gt1'));
+    lifecycle.loadMoreInGroup('g1');
+    client.last('bonds').reject(new ApiError('network'));
+    await settle();
+    expect(lifecycle.getState().groups['g1']?.paging.retrying).toBe('network');
+    await settle(1_000);
+    client.last('bonds').reject(new ApiError('throttled', 429));
+    await settle();
+    expect(lifecycle.getState().groups['g1']?.paging).toEqual({
+      status: 'loading',
+      retrying: 'busy',
+      error: null,
+    });
+    for (const cap of [1_000, 2_000, 4_000]) {
+      await settle(cap);
+      client.last('bonds').reject(new ApiError('throttled', 429));
+      await settle();
+    }
+    expect(lifecycle.getState().groups['g1']).toMatchObject({
+      status: 'loaded',
+      paging: { status: 'error', retrying: null, error: { kind: 'throttled', status: 429 } },
+    });
+    expect(groupIsins()).toEqual(['A']);
+    expect(client.calls.filter((call) => call.kind === 'bonds')).toHaveLength(7);
+    lifecycle.loadMoreInGroup('g1');
+    expect(client.last('bonds').request).toMatchObject({ pageToken: 'gt1' });
+    client.last('bonds').resolve(page(['B']));
+    await settle();
+    expect(groupIsins()).toEqual(['A', 'B']);
+    expect(lifecycle.getState().groups['g1']?.paging.status).toBe('idle');
+  });
+
+  it('a list change aborts the group page call, collapses the group and drops its late page', async () => {
+    await expanded(page(['A'], 'gt1'));
+    lifecycle.loadMoreInGroup('g1');
+    const pageCall = client.last('bonds');
+    lifecycle.setFilters(filters('x'));
+    expect(pageCall.signal.aborted).toBe(true);
+    expect(lifecycle.getState().groups).toEqual({});
+    pageCall.resolve(page(['LATE']));
+    await settle();
+    expect(lifecycle.getState().groups).toEqual({});
+  });
+
+  it('collapse aborts the group page call and dispose stops further pages', async () => {
+    await expanded(page(['A'], 'gt1'));
+    lifecycle.loadMoreInGroup('g1');
+    const pageCall = client.last('bonds');
+    lifecycle.collapse('g1');
+    expect(pageCall.signal.aborted).toBe(true);
+    pageCall.reject(new ApiError('server', 500));
+    await settle();
+    expect(lifecycle.getState().groups).toEqual({});
+    lifecycle.expand('g1');
+    client.last('bonds').resolve(page(['A'], 'gt1'));
+    await settle();
+    lifecycle.dispose();
+    lifecycle.loadMoreInGroup('g1');
+    expect(client.calls).toHaveLength(5);
+  });
+});

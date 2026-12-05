@@ -88,6 +88,9 @@ function page(
   };
 }
 
+/** IDLE is the state of a group or list with no next-page call. */
+const IDLE = { status: 'idle', retrying: null } as const;
+
 /** FakeObserver records what the sentinel asked for and lets a test report intersections. */
 class FakeObserver {
   static created: FakeObserver[] = [];
@@ -118,6 +121,7 @@ function renderTable(props: Partial<ResultsTableProps> = {}) {
     onExpandGroup: vi.fn<(key: string) => void>(),
     onCollapseGroup: vi.fn<(key: string) => void>(),
     onLoadMore: vi.fn<() => void>(),
+    onLoadMoreInGroup: vi.fn<(key: string) => void>(),
   };
   const all: ResultsTableProps = {
     page: page([bond('INE000000001'), bond('INE000000002')]),
@@ -314,7 +318,7 @@ describe('U-WEB-14 ResultsTable group rows (AC-11)', () => {
     expect(fireEvent.keyDown(rowOf('Group b'), { key: 'Enter' })).toBe(false);
     expect(props.onExpandGroup.mock.calls).toEqual([['a'], ['b']]);
 
-    props.rerender({ groups: { a: { status: 'loading', data: null } } });
+    props.rerender({ groups: { a: { status: 'loading', data: null, paging: IDLE } } });
     expect(rowOf('Group a').getAttribute('aria-expanded')).toBe('true');
     expect(screen.getByText('Loading bonds…')).toBeTruthy();
     fireEvent.keyDown(rowOf('Group a'), { key: 'Enter' });
@@ -325,8 +329,8 @@ describe('U-WEB-14 ResultsTable group rows (AC-11)', () => {
     const props = renderTable({
       page: page([], [group('a'), group('b')]),
       groups: {
-        a: { status: 'loaded', data: page([bond('INE00000000A')]) },
-        b: { status: 'error', data: null },
+        a: { status: 'loaded', data: page([bond('INE00000000A')]), paging: IDLE },
+        b: { status: 'error', data: null, paging: IDLE },
       },
     });
 
@@ -394,8 +398,8 @@ describe('U-WEB-14 ResultsTable cards (AC-19)', () => {
       layout: 'cards',
       page: page([], [group('a', { defaultOnRecordCount: 1 }), group('b'), group('c')]),
       groups: {
-        a: { status: 'loaded', data: page([bond('INE00000000A')]) },
-        b: { status: 'loading', data: null },
+        a: { status: 'loaded', data: page([bond('INE00000000A')]), paging: IDLE },
+        b: { status: 'loading', data: null, paging: IDLE },
       },
     });
     const [first, second, third] = screen
@@ -494,6 +498,7 @@ describe('U-WEB-14 ResultsTable infinite scroll (AC-3)', () => {
         groups={{}}
         onExpandGroup={vi.fn()}
         onCollapseGroup={vi.fn()}
+        onLoadMoreInGroup={vi.fn()}
         onLoadMore={vi.fn()}
         paging={{ status: 'idle', retrying: null }}
       />,
@@ -541,5 +546,113 @@ describe('U-WEB-05 ResultsTable paging states (AC-16)', () => {
     renderTable({ layout: 'cards', paging: { status: 'error', retrying: null } });
 
     expect(screen.getByRole('alert').textContent).toBe('Could not load more. Retry');
+  });
+});
+
+describe('U-WEB-05 ResultsTable paging inside an expanded group (W16c)', () => {
+  /** expandedA renders group a (3 bonds, 1 shown) expanded with `nextToken` and `paging`. */
+  function expandedA(
+    nextToken: string | null,
+    paging: ResultsTableProps['paging'] = IDLE,
+    layout: ResultsTableProps['layout'] = 'table',
+  ) {
+    return renderTable({
+      layout,
+      page: page([], [group('a'), group('b')]),
+      groups: {
+        a: { status: 'loaded', data: page([bond('INE00000000A')], null, nextToken), paging },
+      },
+    });
+  }
+
+  it('shows "Show N more in <issuer>" after the group\'s rows, which asks for its next page', () => {
+    const props = expandedA('gt1');
+    const button = screen.getByRole('button', { name: 'Show 2 more in Group a' });
+
+    expect(button.tagName).toBe('BUTTON');
+    expect(button.getAttribute('type')).toBe('button');
+    expect(button.getAttribute('aria-disabled')).toBe('false');
+    const rows = screen.getAllByRole('row');
+    const at = rows.findIndex((row) => row.contains(button));
+    expect(rows[at - 1]?.textContent).toContain('INE00000000A');
+    expect(rows[at + 1]?.textContent).toContain('Group b');
+    expect(button.closest('td')?.colSpan).toBe(COLUMN_SET_COLUMNS.essentials.length);
+    button.focus();
+    expect(document.activeElement).toBe(button);
+    fireEvent.click(button);
+    expect(props.onLoadMoreInGroup.mock.calls).toEqual([['a']]);
+    expect(props.onLoadMore).not.toHaveBeenCalled();
+  });
+
+  it('shows no button without a nextToken, and "Show more bonds" when the count leaves none', () => {
+    const props = expandedA(null);
+    expect(screen.queryByRole('button', { name: /^Show/ })).toBeNull();
+
+    props.rerender({
+      groups: {
+        a: {
+          status: 'loaded',
+          data: page([bond('A1'), bond('A2'), bond('A3')], null, 'gt1'),
+          paging: IDLE,
+        },
+      },
+    });
+    expect(screen.getByRole('button', { name: 'Show more bonds in Group a' })).toBeTruthy();
+  });
+
+  it('keeps the button, disabled for a second call, while the page loads; "Busy, retrying" only when busy', () => {
+    const props = expandedA('gt1', { status: 'loading', retrying: 'network' });
+    const button = screen.getByRole('button', { name: 'Show 2 more in Group a' });
+
+    expect(button.getAttribute('aria-disabled')).toBe('true');
+    fireEvent.click(button);
+    expect(props.onLoadMoreInGroup).not.toHaveBeenCalled();
+    expect(screen.queryByRole('status')).toBeNull();
+
+    props.rerender({
+      groups: {
+        a: {
+          status: 'loaded',
+          data: page([bond('INE00000000A')], null, 'gt1'),
+          paging: { status: 'loading', retrying: 'busy' },
+        },
+      },
+    });
+    expect(screen.getByRole('status').textContent).toBe('Busy, retrying');
+  });
+
+  it("shows the group page's failure with Retry instead of the button", () => {
+    const props = expandedA('gt1', { status: 'error', retrying: null });
+
+    expect(screen.queryByRole('button', { name: /^Show/ })).toBeNull();
+    expect(screen.getByRole('alert').textContent).toBe(
+      'Could not load more bonds in Group a. Retry',
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
+    expect(props.onLoadMoreInGroup.mock.calls).toEqual([['a']]);
+    expect(props.onExpandGroup).not.toHaveBeenCalled();
+  });
+
+  it('puts the button and the failure in the group card, after its bonds', () => {
+    const props = expandedA('gt1', IDLE, 'cards');
+    const button = screen.getByRole('button', { name: 'Show 2 more in Group a' });
+    const item = button.closest('li') as HTMLElement;
+
+    expect(item.className).toBe('group-more');
+    expect(item.parentElement?.className).toBe('group-bonds');
+    expect(item.previousElementSibling?.textContent).toContain('INE00000000A');
+    fireEvent.click(button);
+    expect(props.onLoadMoreInGroup.mock.calls).toEqual([['a']]);
+
+    props.rerender({
+      groups: {
+        a: {
+          status: 'loaded',
+          data: page([bond('INE00000000A')], null, 'gt1'),
+          paging: { status: 'error', retrying: null },
+        },
+      },
+    });
+    expect(screen.getByRole('alert').closest('li')?.className).toBe('paging-error');
   });
 });

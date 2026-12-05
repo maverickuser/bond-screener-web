@@ -2,7 +2,8 @@
 // are sent (bonds page 1 and facets in parallel for a filter change, bonds only for sort, period and
 // grouping, facets only for issuer search). Superseded calls are aborted and their responses
 // discarded; 429/503 and network errors are retried through withRetries while the state says
-// "retrying"; paging and group expansion are one bonds call each. Framework-free: app subscribes.
+// "retrying"; paging, group expansion and each further page of a group are one bonds call each.
+// Framework-free: app subscribes.
 import { ApiError, type ApiErrorKind } from '../api/errors';
 import type { ScreenerClient } from '../api/client';
 import type { BondsMode, BondsRequest } from '../api/queries';
@@ -55,6 +56,11 @@ export interface PagingState {
   readonly error: Failure | null;
 }
 
+/** GroupSlice is an expanded issuer group: its bonds so far and the state of its next-page call. */
+export interface GroupSlice extends Slice<BondPageView> {
+  readonly paging: PagingState;
+}
+
 /** LifecycleState is the snapshot app renders. A new object on every change. */
 export interface LifecycleState {
   readonly inputs: QueryInputs;
@@ -62,8 +68,8 @@ export interface LifecycleState {
   readonly list: Slice<BondPageView>;
   readonly paging: PagingState;
   readonly facets: Slice<FacetsView>;
-  /** groups holds each expanded issuer group's bonds by groupKey. */
-  readonly groups: Readonly<Record<string, Slice<BondPageView>>>;
+  /** groups holds each expanded issuer group's bonds, and its next-page call, by groupKey. */
+  readonly groups: Readonly<Record<string, GroupSlice>>;
 }
 
 /** LifecycleDeps are the lifecycle's dependencies; tests pass a fake client and fake timers. */
@@ -92,6 +98,11 @@ export interface QueryLifecycle {
   retry(): void;
   /** expand loads one issuer group's bonds with one bonds call; again after an error, it retries. */
   expand(groupKey: string): void;
+  /**
+   * loadMoreInGroup requests a loaded group's next page with its nextToken when no call of that
+   * group runs, and appends its rows; it is also that page's Retry.
+   */
+  loadMoreInGroup(groupKey: string): void;
   collapse(groupKey: string): void;
   /** dispose cancels the debounce, aborts every call and drops the listeners; later commands do nothing. */
   dispose(): void;
@@ -369,7 +380,15 @@ export function createQueryLifecycle(deps: LifecycleDeps, initial: QueryInputs):
   };
 
   const setGroup = (groupKey: string, slice: Slice<BondPageView>): void => {
-    update({ groups: { ...state.groups, [groupKey]: slice } });
+    update({ groups: { ...state.groups, [groupKey]: { ...slice, paging: IDLE_PAGING } } });
+  };
+
+  /** patchGroup replaces an expanded group's slice with `next(group)`; a collapsed group is left out. */
+  const patchGroup = (groupKey: string, next: (group: GroupSlice) => GroupSlice): void => {
+    const group = state.groups[groupKey];
+    if (group !== undefined) {
+      update({ groups: { ...state.groups, [groupKey]: next(group) } });
+    }
   };
 
   const expand = (groupKey: string): void => {
@@ -389,6 +408,35 @@ export function createQueryLifecycle(deps: LifecycleDeps, initial: QueryInputs):
       (retrying) => setGroup(groupKey, { status: 'loading', retrying, data: null, error: null }),
       (data) => setGroup(groupKey, { status: 'loaded', retrying: null, data, error: null }),
       (error) => setGroup(groupKey, { status: 'error', retrying: null, data: null, error }),
+    );
+  };
+
+  /**
+   * loadMoreInGroup sends one bonds call with the group and its nextToken in the group's own slot,
+   * so collapsing it or a list change aborts it, and appends the page's rows to the group's.
+   */
+  const loadMoreInGroup = (groupKey: string): void => {
+    const group = state.groups[groupKey];
+    const token = group?.data?.nextToken;
+    if (group?.status !== 'loaded' || token == null || group.paging.status === 'loading') {
+      return;
+    }
+    const setPaging = (paging: PagingState): void => {
+      patchGroup(groupKey, (current) => ({ ...current, paging }));
+    };
+    setPaging({ status: 'loading', retrying: null, error: null });
+    const request = bondsRequest({ kind: 'group', groupKey }, token);
+    send(
+      `group:${groupKey}`,
+      (signal) => client.listBonds(request, signal),
+      (retrying) => setPaging({ status: 'loading', retrying, error: null }),
+      (next) => {
+        patchGroup(groupKey, (current) => {
+          const items = [...(current.data?.items ?? []), ...next.items];
+          return { ...current, data: { ...next, items }, paging: IDLE_PAGING };
+        });
+      },
+      (error) => setPaging({ status: 'error', retrying: null, error }),
     );
   };
 
@@ -433,6 +481,7 @@ export function createQueryLifecycle(deps: LifecycleDeps, initial: QueryInputs):
       }
     }),
     expand: live(expand),
+    loadMoreInGroup: live(loadMoreInGroup),
     collapse: live((groupKey: string) => {
       abort(`group:${groupKey}`);
       update({
