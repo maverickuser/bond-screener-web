@@ -1,0 +1,144 @@
+{
+  "latestTradeDate": "2026-11-27",
+  "asOfDate": "2026-11-28",
+  "volumePeriod": "1M",
+  "items": [
+    {
+      "isin": "INE900G07051",
+      "issuerName": "Example Group Bank Limited",
+      "bseScripCode": "960051",
+      "rating": {
+        "grade": "AA",
+        "notch": "AA+",
+        "text": null,
+        "agency": "INDIA_RATINGS",
+        "agencyName": "India Ratings",
+        "ratingDate": "2026-06-08",
+        "outlook": "Stable"
+      },
+      "ratings": [
+        {
+          "grade": "AA",
+          "notch": "AA+",
+          "text": null,
+          "agency": "INDIA_RATINGS",
+          "agencyName": "India Ratings",
+          "ratingDate": "2026-06-08",
+          "outlook": "Stable"
+        }
+      ],
+      "couponRate": {
+        "value": 7.75,
+        "unit": "PERCENT"
+      },
+      "incomePerLakhFaceValuePerYear": 7750,
+      "interestFrequency": "HALF_YEARLY",
+      "structure": "REGULAR",
+      "redemptionDate": "2030-07-15",
+      "matured": false,
+      "lastTrade": {
+        "tradeDate": "2026-11-27",
+        "closePrice": 100510,
+        "faceValue": 100000,
+        "tradedVolume": 2
+      },
+      "tradedVolume": 149,
+      "backing": "UNSECURED",
+      "repaymentPriority": "SENIOR",
+      "issuerType": "NON_PSU",
+      "defaultOnRecord": false
+    },
+    {
+      "isin": "INE900G07052",
+      "issuerName": "Example Group Bank Limited",
+      "bseScripCode": "960052",
+      "rating": {
+        "grade": "AA",
+        "notch": "AA",
+        "text": null,
+        "agency": "CRISIL",
+        "agencyName": "CRISIL",
+        "ratingDate": "2026-06-08",
+        "outlook": "Stable"
+      },
+      "ratings": [
+        {
+          "grade": "AA",
+          "notch": "AA",
+          "text": null,
+          "agency": "CRISIL",
+          "agencyName": "CRISIL",
+          "ratingDate": "2026-06-08",
+          "outlook": "Stable"
+        }
+      ],
+      "couponRate": {
+        "value": 8,
+        "unit": "PERCENT"
+      },
+      "incomePerLakhFaceValuePerYear": 8000,
+      "interestFrequency": "MONTHLY",
+      "structure": "REGULAR",
+      "redemptionDate": "2031-08-15",
+      "matured": false,
+      "lastTrade": {
+        "tradeDate": "2026-11-27",
+        "closePrice": 100520,
+        "faceValue": 100000,
+        "tradedVolume": 3
+      },
+      "tradedVolume": 148,
+      "backing": "SECURED",
+      "repaymentPriority": "SENIOR",
+      "issuerType": "NON_PSU",
+      "defaultOnRecord": false
+    },
+    {
+      "isin": "INE900G07053",
+      "issuerName": "Example Group Bank Limited",
+      "bseScripCode": "960053",
+      "rating": {
+        "grade": "A",
+        "notch": "A+",
+        "text": null,
+        "agency": "ICRA",
+        "agencyName": "ICRA",
+        "ratingDate": "2026-06-08",
+        "outlook": "Stable"
+      },
+      "ratings": [
+        {
+          "grade": "A",
+          "notch": "A+",
+          "text": null,
+          "agency": "ICRA",
+          "agencyName": "ICRA",
+          "ratingDate": "2026-06-08",
+          "outlook": "Stable"
+        }
+      ],
+      "couponRate": {
+        "value": 8.25,
+        "unit": "PERCENT"
+      },
+      "incomePerLakhFaceValuePerYear": 8250,
+      "interestFrequency": "QUARTERLY",
+      "structure": "REGULAR",
+      "redemptionDate": "2032-09-15",
+      "matured": false,
+      "lastTrade": {
+        "tradeDate": "2026-11-27",
+        "closePrice": 100530,
+        "faceValue": 100000,
+        "tradedVolume": 4
+      },
+      "tradedVolume": 147,
+      "backing": "SECURED",
+      "repaymentPriority": "SENIOR",
+      "issuerType": "NON_PSU",
+      "defaultOnRecord": false
+    }
+  ],
+  "groups": null,
+  "nextToken": null
+}

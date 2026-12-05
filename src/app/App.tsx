@@ -128,6 +128,7 @@ function Screener({ deps, lifecycle, landing }: ScreenerProps) {
         groups={groups}
         onExpandGroup={lifecycle.expand}
         onCollapseGroup={lifecycle.collapse}
+        onLoadMoreInGroup={lifecycle.loadMoreInGroup}
         onLoadMore={lifecycle.loadMore}
         paging={paging}
         createObserver={deps.createObserver}

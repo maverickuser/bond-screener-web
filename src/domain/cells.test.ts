@@ -7,6 +7,9 @@ import {
   defaultNotes,
   groupCellText,
   groupCounts,
+  groupMoreErrorText,
+  groupMoreRetryText,
+  groupMoreText,
   ratingText,
 } from './cells';
 import { COLUMN_IDS } from './columns';
@@ -165,5 +168,20 @@ describe('U-WEB-14 cell text', () => {
       'CARE Ratings rates this bond D',
     ]);
     expect(defaultNotes({ ...BOND, defaultOnRecord: false })).toEqual([]);
+  });
+});
+
+describe('U-WEB-05 group paging text (LLD 4.2)', () => {
+  it('names the issuer, or "this group", and shows no number', () => {
+    expect(groupMoreText(GROUP)).toBe('Show more bonds in Example Finance Limited');
+    expect(groupMoreText({ ...GROUP, issuerName: null })).toBe('Show more bonds in this group');
+    expect(groupMoreRetryText(GROUP)).toBe('Retry loading more bonds in Example Finance Limited');
+    expect(groupMoreRetryText({ ...GROUP, issuerName: null })).toBe(
+      'Retry loading more bonds in this group',
+    );
+    expect(groupMoreErrorText(GROUP)).toBe('Could not load more bonds in Example Finance Limited.');
+    expect(groupMoreErrorText({ ...GROUP, issuerName: null })).toBe(
+      'Could not load more bonds in this group.',
+    );
   });
 });

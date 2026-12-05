@@ -95,7 +95,8 @@ button[aria-pressed='true'] {
   color: var(--accent-text);
 }
 
-button:disabled {
+button:disabled,
+button[aria-disabled='true'] {
   cursor: not-allowed;
   color: var(--text-muted);
 }
