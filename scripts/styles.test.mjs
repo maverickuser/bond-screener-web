@@ -1,7 +1,8 @@
 // U-WEB-20 (themes, component styles and fonts, AC-19, AC-20): the stylesheet's light and dark
 // palettes meet WCAG 2.1 AA contrast, data-theme forces either, prefers-reduced-motion turns
-// transitions and animations off, the components are styled with palette tokens only, and Inter is served from public/fonts as byte-identical copies of the pinned inter-ui release with
-// its SIL Open Font License. The stylesheet is read as text: jsdom evaluates no media queries.
+// transitions and animations off, the components are styled with palette tokens only, and Inter
+// is served from public/fonts as byte-identical copies of the pinned inter-ui release with its SIL
+// Open Font License. The stylesheet is read as text: jsdom evaluates no media queries.
 import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
@@ -80,6 +81,26 @@ const TEXT_PAIRS = [
   ['warn-text', 'warn-bg'],
 ];
 
+/**
+ * BACKGROUNDS lists every rule (by its first selector) that paints a background token, with the
+ * text token read on it, or null for a graphic with no text. Text inherits --text unless the rule
+ * sets its own colour.
+ */
+const BACKGROUNDS = {
+  body: ['text', 'bg'],
+  button: ['text', 'bg'],
+  "button[aria-pressed='true']": ['accent-text', 'accent'],
+  '.columns-popup': ['text', 'surface'],
+  '.drawer-backdrop': [null, 'backdrop'],
+  '.filter-drawer': ['text', 'bg'],
+  '.histogram-bar-in': [null, 'accent'],
+  '.results thead th': ['text', 'surface'],
+  '.bond-row:hover': ['text', 'surface'],
+  '.bond-detail': ['text', 'surface'],
+  '.tag-default': ['danger', 'danger-bg'],
+  '.stale-banner': ['warn-text', 'warn-bg'],
+};
+
 /** UI_PAIRS are borders and focus rings against their backgrounds: AA needs 3:1 (WCAG 1.4.11). */
 const UI_PAIRS = [
   ['border', 'bg'],
@@ -138,18 +159,48 @@ describe('palettes', () => {
     expect(block('body')).toContain('overflow-wrap: break-word;');
   });
 
-  it('gives every rule that sets both a text colour and a background a checked text pair', () => {
+  it('paints every background token under a checked text pair or as a listed graphic', () => {
     const checked = TEXT_PAIRS.map(([fg, bg]) => `${fg} on ${bg}`);
-    let pairs = 0;
+    const painted = [];
     for (const { selectors, body } of RULES) {
-      const fg = /(?:^|[\s;])color: var\(--([\w-]+)\)/.exec(body)?.[1];
       const bg = /background: var\(--([\w-]+)\)/.exec(body)?.[1];
-      if (fg !== undefined && bg !== undefined) {
-        pairs += 1;
-        expect(checked, selectors.join(', ')).toContain(`${fg} on ${bg}`);
+      if (bg === undefined) {
+        continue;
+      }
+      const name = selectors[0] ?? '';
+      painted.push(name);
+      const listed = BACKGROUNDS[name];
+      expect(listed, `${name} paints --${bg} but is not in BACKGROUNDS`).toBeDefined();
+      const [fg, want] = listed ?? [];
+      expect(bg, name).toBe(want);
+      const declared = /(?:^|[\s;])color: var\(--([\w-]+)\)/.exec(body)?.[1];
+      if (fg === null) {
+        expect(declared, `${name} is a graphic and sets no text colour`).toBeUndefined();
+      } else {
+        expect(declared ?? fg, name).toBe(fg);
+        expect(checked, name).toContain(`${fg} on ${bg}`);
       }
     }
-    expect(pairs).toBeGreaterThanOrEqual(3);
+    expect(painted.sort()).toEqual(Object.keys(BACKGROUNDS).sort());
+  });
+
+  it('sets text colours only from checked foregrounds that read on both page backgrounds', () => {
+    const foregrounds = new Set(TEXT_PAIRS.map(([fg]) => fg));
+    const backgrounds = new Set([...TEXT_PAIRS.map(([, bg]) => bg), 'backdrop']);
+    const checked = TEXT_PAIRS.map(([fg, bg]) => `${fg} on ${bg}`);
+    for (const { selectors, body } of RULES) {
+      const name = selectors.join(', ');
+      for (const [, token] of body.matchAll(/(?:^|[\s;])color: var\(--([\w-]+)\)/g)) {
+        expect(foregrounds.has(token), `${name}: --${token} is no text colour`).toBe(true);
+        if (!/background: var\(/.test(body)) {
+          expect(checked, name).toContain(`${token} on bg`);
+          expect(checked, name).toContain(`${token} on surface`);
+        }
+      }
+      for (const [, token] of body.matchAll(/background: var\(--([\w-]+)\)/g)) {
+        expect(backgrounds.has(token), `${name}: --${token} is no background`).toBe(true);
+      }
+    }
   });
 
   it('uses colours only through the palette tokens', () => {
@@ -159,12 +210,15 @@ describe('palettes', () => {
 });
 
 describe('component styles (W16b)', () => {
-  it('draws histogram bars at --bar-height, in-range bars in the accent', () => {
+  it('draws histogram bars at --bar-height, hollow outside the range and filled inside it', () => {
     expect(rulesFor('.histogram')).toMatch(/display: flex;[\s\S]*align-items: flex-end;/);
     expect(rulesFor('.histogram')).toMatch(/height: 3rem;/);
     expect(rulesFor('.histogram-bar')).toContain('height: var(--bar-height, 0%);');
-    expect(rulesFor('.histogram-bar')).toContain('background: var(--border);');
+    expect(rulesFor('.histogram-bar')).toContain('background: transparent;');
+    expect(rulesFor('.histogram-bar')).toContain('box-shadow: inset 0 0 0 1px var(--border);');
     expect(rulesFor('.histogram-bar-in')).toContain('background: var(--accent);');
+    expect(rulesFor('.histogram-bar-in')).toContain('box-shadow: none;');
+    expect(rulesFor('.histogram-label')).toContain('position: absolute;');
     expect(rulesFor('.histogram-label')).toContain('clip-path: inset(50%);');
   });
 
@@ -173,19 +227,55 @@ describe('component styles (W16b)', () => {
     expect(rulesFor(".chip[aria-pressed='true'] .chip-count")).toContain('color: inherit;');
     expect(rulesFor('.chip-count')).toContain('color: var(--text-muted);');
     expect(rulesFor('.chip-zero')).toContain('color: var(--text-muted);');
+    expect(rulesFor('.chip-zero')).toContain('border-style: dashed;');
     expect(rulesFor('.chip-zero')).not.toMatch(/opacity/);
   });
 
-  it.each([
-    '.col-rating',
-    '.col-coupon',
-    '.col-maturity',
-    '.col-price',
-    '.col-volume',
-    '.col-income',
-    '.col-ratedOn',
-  ])('never wraps the rating and numeric cells of %s', (selector) => {
-    expect(rulesFor(selector)).toContain('white-space: nowrap;');
+  it.each(['.chip-group > legend', '.range-filter > legend'])(
+    'floats %s so the info button sits beside it, and clears the content after it',
+    (legend) => {
+      expect(rulesFor(legend)).toMatch(/float: left;\s*margin-right: 0\.375rem;/);
+      expect(rulesFor(`${legend} ~ :not(.info)`)).toContain('clear: both;');
+    },
+  );
+
+  it.each(['.match-summary', '.presets', '.active-tags ul', '.toolbar'])(
+    'lays %s out as a wrapping, centred row with a gap',
+    (selector) => {
+      const rule = rulesFor(selector);
+      expect(rule).toContain('display: flex;');
+      expect(rule).toContain('flex-wrap: wrap;');
+      expect(rule).toContain('align-items: center;');
+      expect(rule).toMatch(/gap: [\d.]+rem;/);
+    },
+  );
+
+  it('styles active tags as chips, the search box and its suggestions, and the info buttons', () => {
+    expect(rulesFor('.tag')).toMatch(/border: 1px solid var\(--border\);\s*border-radius: 999px;/);
+    expect(rulesFor('.search-box input')).toContain('min-width: min(24rem, 100%);');
+    expect(rulesFor('.search-suggestions')).toContain('list-style: none;');
+    expect(rulesFor('.search-suggestions')).toMatch(/gap: 0\.25rem;/);
+    expect(rulesFor('.info-button')).toContain('border-radius: 50%;');
+  });
+
+  it.each(['td.col-maturity', 'td.col-price', 'td.col-volume', 'td.col-income', 'td.col-ratedOn'])(
+    'never wraps the numeric cells %s',
+    (selector) => {
+      expect(rulesFor(selector)).toContain('white-space: nowrap;');
+    },
+  );
+
+  it('lets headers and the rating and coupon text wrap, stacking the volume header', () => {
+    for (const { selectors, body } of RULES) {
+      if (body.includes('white-space: nowrap;')) {
+        for (const selector of selectors) {
+          expect(selector, 'nowrap on a header or a text column').not.toMatch(
+            /^(?!\.detail-ratings).*\bth\b|col-rating|col-coupon/,
+          );
+        }
+      }
+    }
+    expect(rulesFor('th.col-volume select')).toContain('display: block;');
   });
 
   it('lets a wide table scroll inside the results column, and keeps the 1 px sentinel', () => {

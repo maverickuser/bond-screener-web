@@ -412,7 +412,9 @@ export function ResultsTable(props: ResultsTableProps) {
     <div className={className}>
       {ctx.cards ? (
         <>
-          <PeriodSelect {...props} />
+          <label className="period-select">
+            Traded volume <PeriodSelect {...props} />
+          </label>
           <ul className="result-cards">{rows}</ul>
         </>
       ) : (

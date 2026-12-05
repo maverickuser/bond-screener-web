@@ -370,6 +370,9 @@ describe('U-WEB-14 ResultsTable cards (AC-19)', () => {
       target: { value: '1D' },
     });
     expect(props.onVolumePeriodChange.mock.calls).toEqual([['1D']]);
+    const label = document.querySelector('label.period-select');
+    expect(label?.textContent?.startsWith('Traded volume ')).toBe(true);
+    expect(label?.querySelector('select')?.getAttribute('aria-label')).toBe('Traded volume period');
   });
 
   it('opens a card detail from its focusable button with aria-expanded', () => {
