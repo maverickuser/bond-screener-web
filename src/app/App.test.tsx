@@ -368,6 +368,42 @@ describe('App: infinite scroll (I-WEB-02, AC-3)', () => {
   });
 });
 
+describe('App: page parts from the lifecycle state (R7)', () => {
+  it('marks the results busy while the list loads, and not once it has loaded', async () => {
+    render(<App deps={deps} />);
+    await flush();
+    const results = screen.getByRole('region', { name: 'Results' });
+    expect(results.getAttribute('aria-busy')).toBe('true');
+    await answer('bonds', page(['A']));
+    expect(results.getAttribute('aria-busy')).toBe('false');
+  });
+
+  it('shows the stale banner from the facets date while the rows have not arrived', async () => {
+    deps = { ...deps, now: () => new Date('2026-12-10T06:00:00Z') };
+    render(<App deps={deps} />);
+    await flush();
+    await answer('facets', facets(2));
+
+    expect(screen.getByRole('note').textContent).toContain('(13 days ago)');
+  });
+
+  it('passes the match count to the layout: the drawer offers Show N bonds', async () => {
+    media[DRAWER_MEDIA_QUERY]?.set(true);
+    await loaded(page(['A']), 7);
+    fireEvent.click(screen.getByRole('button', { name: 'Filters' }));
+
+    expect(screen.getByRole('button', { name: 'Show 7 bonds' })).toBeTruthy();
+  });
+
+  it('hides the empty state while a new list loads', async () => {
+    await loaded(page([]), 0);
+    expect(screen.getByRole('heading', { name: 'No bonds match all of these' })).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Pays monthly' }));
+
+    expect(screen.queryByRole('heading', { name: 'No bonds match all of these' })).toBeNull();
+  });
+});
+
 describe('App: filters, sort and the URL (LLD 3.3)', () => {
   it('a filter change sends bonds and facets after the debounce and pushes the URL', async () => {
     await loaded();
@@ -419,6 +455,40 @@ describe('App: filters, sort and the URL (LLD 3.3)', () => {
     });
   });
 
+  it('Back sets only what changed: a sort-only step sends only bonds, an equal query nothing (R8)', async () => {
+    await loaded();
+    fireEvent.change(screen.getByRole('combobox', { name: 'Sort by' }), {
+      target: { value: 'coupon' },
+    });
+    await flush(QUERY_DEBOUNCE_MS);
+    await answer('bonds', page(['C']));
+    expect(client.kinds()).toEqual(['bonds', 'facets', 'bonds']);
+
+    act(() => {
+      history.current = '';
+      popListeners.forEach((listener) => listener());
+    });
+    await flush(QUERY_DEBOUNCE_MS);
+    expect(client.kinds()).toEqual(['bonds', 'facets', 'bonds', 'bonds']);
+    expect(client.last('bonds').request).toMatchObject({ sort: { key: 'rating' } });
+    await answer('bonds', page(['A']));
+
+    act(() => {
+      history.current = 'q=power&sort=rating';
+      popListeners.forEach((listener) => listener());
+    });
+    await flush(QUERY_DEBOUNCE_MS);
+    expect(client.kinds()).toEqual(['bonds', 'facets', 'bonds', 'bonds', 'bonds', 'facets']);
+
+    // A step to an entry with the same query in another form (a hash change) sends nothing.
+    act(() => {
+      history.current = 'sort=rating&q=power';
+      popListeners.forEach((listener) => listener());
+    });
+    await flush(QUERY_DEBOUNCE_MS);
+    expect(client.calls).toHaveLength(6);
+  });
+
   it('issuer search in the rail sends only a facets call with the text', async () => {
     await loaded();
     fireEvent.change(screen.getByRole('searchbox', { name: 'Find an issuer' }), {
@@ -428,6 +498,9 @@ describe('App: filters, sort and the URL (LLD 3.3)', () => {
 
     expect(client.kinds()).toEqual(['bonds', 'facets', 'facets']);
     expect(client.last('facets').request).toMatchObject({ issuerSearch: 'pow' });
+    expect(screen.getByRole<HTMLInputElement>('searchbox', { name: 'Find an issuer' }).value).toBe(
+      'pow',
+    );
   });
 });
 

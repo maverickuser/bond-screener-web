@@ -185,4 +185,14 @@ Stacks:
   - `src/app`: the screener page (`App.tsx`) joining the URL codec and writer, the preferences, the query lifecycle and the components; `hooks.ts` (lifecycle state and media queries through `useSyncExternalStore`); `deps.ts` (`AppDeps`, every browser global injected, and `browserDeps()`); `mountApp` takes the dependencies;
   - `make test-integration` (Playwright 1.65.1 on the built site served by `vite preview`, `/v1/screener/*` mocked on the same origin by route interception, Chromium, WebKit and Firefox) in `make check` and as CI stage 5; `tests/e2e` with the fixtures and the mocked routes;
   - Tests: I-WEB-01 and I-WEB-02 (`tests/e2e/screener.spec.ts`), the wiring's unit tests (`src/app/App.test.tsx`, `src/app/deps.test.ts`, `src/app/mountApp.test.tsx`), and the W13 review hand-offs R11 and R12 in `src/state/queryLifecycle.test.ts`.
-  - Hand-offs done: W10a R2 (facets only while loaded), W10a R3 (`list.data` and a stable observer factory, with the paging-error test), W10b (`narrow` and `layout="cards"` from the media queries), W13 R11 and R12. Not done, for lack of room within about 400 production lines: group paging and component styling (tech debt; follow-up task to be raised).
+  - Hand-offs done: W10a R2 (facets only while loaded), W10a R3 (`list.data` and a stable observer factory, with the paging-error test), W10b (`narrow` and `layout="cards"` from the media queries), W13 R11 and R12. Not done, for lack of room within about 400 production lines: group paging (task W16c) and component styling (task W16b), both tech debt until then.
+- 2026-12-05: W16 opened as PR #19. Review round 1 (on 3063726):
+  - R1 (blocking): CI failed I-WEB-02 on WebKit, because WebKit never again reported the zero-height sentinel inside the horizontally scrolling results column. The sentinel is now 1 px high, with a stylesheet test, and LLD 4.2 records why.
+  - R2: the Playwright tests fix the page clock, and I-WEB-02 also runs with the stale banner shown.
+  - R3: the verification is stated browser by browser.
+  - R4: traces of a failed run are uploaded.
+  - R5: the browsers are cached per Playwright version, and the job timeout is 30 minutes.
+  - R6: requests to other origins are aborted and asserted absent; unknown endpoints are labelled 'other'.
+  - R7: unit tests for the facets-date banner fallback, `matching`, `aria-busy`, the empty state while loading and `issuerSearch`.
+  - R8: Back sets only the filters or sort that changed.
+  - Group paging is task W16c and component styling is task W16b.

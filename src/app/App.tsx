@@ -12,8 +12,8 @@ import {
   ScreenerLayout,
 } from '../components/ScreenerLayout';
 import { Toolbar } from '../components/Toolbar';
-import type { ScreenerFilters } from '../domain/filters';
-import type { ScreenerSort } from '../domain/sort';
+import { emptyFilters, type ScreenerFilters } from '../domain/filters';
+import { DEFAULT_SORT, type ScreenerSort } from '../domain/sort';
 import { clearAll } from '../domain/tags';
 import type { BondPageView } from '../domain/viewTypes';
 import { loadPreferences, savePreferences, type Preferences } from '../state/preferences';
@@ -22,7 +22,7 @@ import {
   type QueryInputs,
   type QueryLifecycle,
 } from '../state/queryLifecycle';
-import { createUrlWriter, readFilters, type UrlWriter } from '../state/url';
+import { createUrlWriter, readFilters, writeFilters, type UrlWriter } from '../state/url';
 import type { AppDeps } from './deps';
 import { useLifecycleState, useMediaQuery } from './hooks';
 
@@ -67,14 +67,20 @@ function Screener({ deps, lifecycle, landing }: ScreenerProps) {
   const cards = useMediaQuery(deps.matchMedia, CARDS_MEDIA_QUERY);
   const { writer } = landing;
 
-  // Back and Forward restore that entry's filters and sort; the writer's window closes first, so the
-  // next change pushes a new entry. Unmounting closes it too.
+  // Back and Forward restore that entry's filters and sort, each only when it differs in canonical
+  // form, so a sort-only step sends only a bonds call; the writer's window closes first, so the next
+  // change pushes a new entry. Unmounting closes it too.
   useEffect(() => {
     const unsubscribe = deps.onPopState(() => {
       writer.settle();
       const { filters, sort } = readFilters(deps.history.query());
-      lifecycle.setFilters(filters);
-      lifecycle.setSort(sort);
+      const current = lifecycle.getState().inputs;
+      if (writeFilters(filters, DEFAULT_SORT) !== writeFilters(current.filters, DEFAULT_SORT)) {
+        lifecycle.setFilters(filters);
+      }
+      if (writeFilters(emptyFilters(), sort) !== writeFilters(emptyFilters(), current.sort)) {
+        lifecycle.setSort(sort);
+      }
     });
     return () => {
       unsubscribe();

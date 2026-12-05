@@ -1,6 +1,7 @@
 // The mocked screener API (LLD 9.1): route handlers that answer /v1/screener/bonds and
 // /v1/screener/facets on the page's own origin from the fixtures, and record every call, so a test
-// can assert exactly which requests the page sent. Nothing reaches a real API.
+// can assert exactly which requests the page sent. A request to any other origin is aborted and
+// recorded, so a test can assert there were none. Nothing reaches a real API.
 import type { Page } from '@playwright/test';
 import bondsPage1 from './fixtures/bonds-page-1.json' with { type: 'json' };
 import bondsPage2 from './fixtures/bonds-page-2.json' with { type: 'json' };
@@ -12,15 +13,38 @@ export const FIXTURES = { bondsPage1, bondsPage2, facets } as const;
 /** PAGE_2_TOKEN is the first page's nextToken, which asks for the second page. */
 export const PAGE_2_TOKEN = bondsPage1.nextToken;
 
-/** ApiCall is one request the page sent to the mocked API. */
+/**
+ * FIXED_NOW is the clock every test starts from: the day after the fixtures' latest trade date, so
+ * the stale banner is hidden whatever the wall clock says.
+ */
+export const FIXED_NOW = new Date('2026-11-28T06:00:00Z');
+
+/** ApiCall is one request the page sent to the mocked API; unknown endpoints are 'other'. */
 export interface ApiCall {
-  readonly endpoint: 'bonds' | 'facets';
-  readonly origin: string;
+  readonly endpoint: 'bonds' | 'facets' | 'other';
   readonly params: URLSearchParams;
 }
 
-/** bondsBody returns the bonds page a query asks for, or null for an unknown token. */
-function bondsBody(params: URLSearchParams): unknown {
+/** Traffic is what the page asked for: the mocked API calls and the URLs of other origins. */
+export interface Traffic {
+  readonly calls: ApiCall[];
+  readonly foreign: string[];
+}
+
+/** ENDPOINTS maps the mocked paths to their names. */
+const ENDPOINTS: Readonly<Record<string, ApiCall['endpoint']>> = {
+  '/v1/screener/bonds': 'bonds',
+  '/v1/screener/facets': 'facets',
+};
+
+/** bodyOf returns the fixture a call asks for, or null for an unknown endpoint or page token. */
+function bodyOf(endpoint: ApiCall['endpoint'], params: URLSearchParams): unknown {
+  if (endpoint === 'facets') {
+    return facets;
+  }
+  if (endpoint === 'other') {
+    return null;
+  }
   const token = params.get('pageToken');
   if (token === null) {
     return bondsPage1;
@@ -29,27 +53,41 @@ function bondsBody(params: URLSearchParams): unknown {
 }
 
 /**
- * mockScreenerApi routes the page's /v1/screener/* requests to the fixtures and returns the list it
- * records each call in. An unknown endpoint or page token is answered 400, so a wrong request fails
- * the test visibly instead of reaching the static server.
+ * mockScreenerApi routes the page's /v1/screener/* requests on `origin` to the fixtures, aborts
+ * every request to another origin, and returns the traffic it records. An unknown endpoint or page
+ * token is answered 400, so a wrong request fails the test visibly instead of reaching the static
+ * server.
  */
-export async function mockScreenerApi(page: Page): Promise<ApiCall[]> {
-  const calls: ApiCall[] = [];
-  await page.route('**/v1/screener/**', async (route) => {
+export async function mockScreenerApi(page: Page, origin: string): Promise<Traffic> {
+  const traffic: Traffic = { calls: [], foreign: [] };
+  await page.route(
+    (url) => url.origin !== origin,
+    async (route) => {
+      traffic.foreign.push(route.request().url());
+      await route.abort('blockedbyclient');
+    },
+  );
+  await page.route(`${origin}/v1/screener/**`, async (route) => {
     const url = new URL(route.request().url());
-    const endpoint = url.pathname === '/v1/screener/bonds' ? 'bonds' : 'facets';
-    calls.push({ endpoint, origin: url.origin, params: url.searchParams });
-    const body =
-      url.pathname === '/v1/screener/facets'
-        ? facets
-        : url.pathname === '/v1/screener/bonds'
-          ? bondsBody(url.searchParams)
-          : null;
+    const endpoint = ENDPOINTS[url.pathname] ?? 'other';
+    traffic.calls.push({ endpoint, params: url.searchParams });
+    const body = bodyOf(endpoint, url.searchParams);
     await route.fulfill(
       body === null
         ? { status: 400, contentType: 'application/problem+json', body: '{}' }
         : { status: 200, contentType: 'application/json', body: JSON.stringify(body) },
     );
   });
-  return calls;
+  return traffic;
+}
+
+/**
+ * openScreener fixes the page's clock at `now`, mocks the API on `origin` and opens the screener;
+ * it returns the recorded traffic.
+ */
+export async function openScreener(page: Page, origin: string, now = FIXED_NOW): Promise<Traffic> {
+  await page.clock.setFixedTime(now);
+  const traffic = await mockScreenerApi(page, origin);
+  await page.goto('/');
+  return traffic;
 }
