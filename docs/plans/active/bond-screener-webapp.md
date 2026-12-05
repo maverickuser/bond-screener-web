@@ -55,7 +55,9 @@ The task DAG for both repositories is in the lead plan and its `tasks.json` in d
 | W13 | bond-screener-web | SW3 | code | Query lifecycle: 250 ms debounce, abort and discard, parallel bonds+facets, paging, retry states | 240 | W12a | U-WEB-03, U-WEB-04, U-WEB-05 | reliability | `feat/bond-screener-webapp-query-lifecycle` | [#13](https://github.com/maverickuser/bond-screener-web/pull/13) | merged (6a01b8a) |
 | W14 | bond-screener-web | SW4 | infra | Terraform part 1: providers, site bucket with OAC and policy, ACM (us-east-1), distribution with the site behaviour and headers policy, Route 53 alias; make check-infra | 260 | W2 | I-INF-01, I-INF-04, I-INF-02, I-INF-03 | security, config | `feat/bond-screener-webapp-infra-site` | [#4](https://github.com/maverickuser/bond-screener-web/pull/4) | merged (0464c0b) |
 | W15 | bond-screener-web | SW4 | infra | Terraform part 2: /v1/screener/* behaviour to processing.kagent.app with the origin header from DPS's SSM parameter, screener cache and headers policies, error caching, CloudFront 5xx alarm | 170 | W14, D4 | I-INF-02, I-INF-03, I-INF-05 | security, alarms, runbook, performance | `feat/bond-screener-webapp-infra-screener` | [#6](https://github.com/maverickuser/bond-screener-web/pull/6) | merged (7c0782d) |
-| W16 | bond-screener-web | SW5 | code | App wiring: hooks joining state, api and components, main.tsx, mock API server and fixtures, make test-integration, first Playwright cases | 250 | W10b, W13 | I-WEB-01, I-WEB-02 | reliability | `feat/bond-screener-webapp-app-wiring` | - | committed |
+| W16 | bond-screener-web | SW5 | code | App wiring: hooks joining state, api and components, main.tsx, mock API server and fixtures, make test-integration, first Playwright cases | 250 | W10b, W13 | I-WEB-01, I-WEB-02 | reliability | `feat/bond-screener-webapp-app-wiring` | [#19](https://github.com/maverickuser/bond-screener-web/pull/19) | merged (d35a1a9) |
+| W16b | bond-screener-web | SW5 | code | Component styling (chips, histogram bars via --bar-height, table, cards, detail, result states) and one 'Filters' landmark | 250 | W16 | U-WEB-20 | - | `feat/bond-screener-webapp-component-styles` | [#20](https://github.com/maverickuser/bond-screener-web/pull/20) | in review |
+| W16c | bond-screener-web | SW5 | code | Paging inside an expanded issuer group: 'Show N more in <issuer>' button | - | W16 | - | - | - | - | planned |
 | W17 | bond-screener-web | SW5 | test | Playwright suite: filters and URL, sort and period, groups, row detail, errors and retries, stale and empty states, popovers, preferences | 0 | W16 | I-WEB-03, I-WEB-04, I-WEB-05, I-WEB-06, I-WEB-07, I-WEB-08, I-WEB-09, I-WEB-12 | reliability | `feat/bond-screener-webapp-e2e-behaviour` | - | planned |
 | W18 | bond-screener-web | SW5 | test | Playwright: responsive, accessibility, CSP and performance; JS bundle budget in make build | 40 | W17 | I-WEB-10, I-WEB-11, I-WEB-13, I-WEB-14 | performance, security | `feat/bond-screener-webapp-e2e-quality` | - | planned |
 | W12b | bond-screener-web | SW6 | contract | Contract: OpenAPI 1.1.0 copy from DPS main with provenance, generated types, sync script, make check-contracts, fixture validation | 120 | W16, D17 | C-WEB-01, C-WEB-02 | compatibility | `feat/bond-screener-webapp-contract-copy` | - | planned |
@@ -69,7 +71,7 @@ Stacks:
 | SW2 | W6, W7a, W7b, W8, W9a, W9, W10a, W10b | W5 merged |
 | SW3 | W11, W12a, W13 | W4 merged |
 | SW4 | W14, W15 | W2 merged; W15 also waits for data-processing-service D4 |
-| SW5 | W16, W17, W18 | W10b and W13 merged |
+| SW5 | W16, W16b, W16c, W17, W18 | W10b and W13 merged |
 | SW6 | W12b, W19 | W16 and data-processing-service D17 merged; W19 also waits for W18 and W15 |
 
 **Directories.** Each task adds its directories to the AGENTS.md map, which lists only what exists: W4 `src/domain`, W6 `src/components`, W11 `src/state`, W12a `src/api`, W12b `src/api/generated`, W14 `infra/application`, W16 `tests/e2e`.
@@ -196,3 +198,15 @@ Stacks:
   - R7: unit tests for the facets-date banner fallback, `matching`, `aria-busy`, the empty state while loading and `issuerSearch`.
   - R8: Back sets only the filters or sort that changed.
   - Group paging is task W16c and component styling is task W16b.
+- 2026-12-05: W16 merged as d35a1a9 (#19). The plan owner added W16b (component styling and one "Filters" landmark) and W16c (paging inside an expanded issuer group) to SW5, before W17.
+- 2026-12-05: W16b committed on `feat/bond-screener-webapp-component-styles`, on `main` d35a1a9. It adds:
+  - `src/app/styles.css`: styles for the rail's sections, chips (pressed and zero-count), ranges, histogram bars (`height: var(--bar-height)`), the table (numeric cells never wrap; a wide table scrolls inside `.results-column`), group rows, cards, the row detail, the default tag, the stale banner, the empty state and the list and paging states; tokens `--danger`, `--danger-bg`, `--warn-text` and `--warn-bg` in both palettes. The 1 px sentinel is unchanged.
+  - `FilterRail` renders a `div`, so the layout's aside is the page's only complementary landmark named "Filters"; table headers and cells carry `col-<id>` classes.
+  - Tests: U-WEB-20 extended (`scripts/styles.test.mjs`, `src/app/App.test.tsx`, `src/components/FilterRail.test.tsx`, `src/components/ResultsTable.test.tsx`). Closes the component-styling and nested-landmark tech debt.
+- 2026-12-05: W16b opened as PR #20. Review round 1 (on 5aca2d4):
+  - R1: the results header, toolbar, search box and info buttons are styled; the summary's parts are separated by a space and an `aria-hidden` "·"; the cards' period select has a visible "Traded volume" label.
+  - R2: chip-group and range legends float, so info buttons sit beside them.
+  - R3: nowrap applies to numeric `td` cells only; rating and coupon wrap; the Essentials table fits the 936 px column at 1280 px (LLD 4.2).
+  - R4: the contrast test lists every background with its text pair and checks every text colour.
+  - R5: out-of-range histogram bars are hollow, in-range bars filled.
+  - R6: documents corrected. R7: axe's `aria-conditional-attr` on table rows is tech debt owned by W18.

@@ -265,6 +265,16 @@ describe('U-WEB-14 ResultsTable bond rows', () => {
     expect(row.getAttribute('aria-expanded')).toBe('false');
   });
 
+  it('marks every header and cell with its column class, which the stylesheet keeps unwrapped (W16b)', () => {
+    renderTable({ page: page([], [group('a'), group('b', { bond: bond('INE000000003') })]) });
+    const classes = (cells: HTMLElement[]) => cells.map((cell) => cell.className);
+    const essentials = COLUMN_SET_COLUMNS.essentials.map((id) => `col-${id}`);
+
+    expect(classes(screen.getAllByRole('columnheader'))).toEqual(essentials);
+    expect(classes(within(rowOf('Group a')).getAllByRole('cell'))).toEqual(essentials);
+    expect(classes(within(rowOf('INE000000003')).getAllByRole('cell'))).toEqual(essentials);
+  });
+
   it('marks compact rows with a class', () => {
     const { rerender } = renderTable({ compact: true });
 
@@ -360,6 +370,9 @@ describe('U-WEB-14 ResultsTable cards (AC-19)', () => {
       target: { value: '1D' },
     });
     expect(props.onVolumePeriodChange.mock.calls).toEqual([['1D']]);
+    const label = document.querySelector('label.period-select');
+    expect(label?.textContent?.startsWith('Traded volume ')).toBe(true);
+    expect(label?.querySelector('select')?.getAttribute('aria-label')).toBe('Traded volume period');
   });
 
   it('opens a card detail from its focusable button with aria-expanded', () => {

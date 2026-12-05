@@ -395,6 +395,23 @@ describe('App: page parts from the lifecycle state (R7)', () => {
     expect(screen.getByRole('button', { name: 'Show 7 bonds' })).toBeTruthy();
   });
 
+  it('has exactly one complementary landmark named "Filters", and none in the drawer (W16b)', async () => {
+    await loaded();
+
+    const landmarks = screen.getAllByRole('complementary');
+    expect(landmarks.map((landmark) => landmark.getAttribute('aria-label'))).toEqual(['Filters']);
+    expect(landmarks[0]?.querySelector('.filter-rail')).not.toBeNull();
+
+    act(() => {
+      media[DRAWER_MEDIA_QUERY]?.set(true);
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Filters' }));
+    expect(screen.queryAllByRole('complementary')).toEqual([]);
+    expect(
+      screen.getByRole('dialog', { name: 'Filters' }).querySelector('.filter-rail'),
+    ).not.toBeNull();
+  });
+
   it('hides the empty state while a new list loads', async () => {
     await loaded(page([]), 0);
     expect(screen.getByRole('heading', { name: 'No bonds match all of these' })).toBeTruthy();

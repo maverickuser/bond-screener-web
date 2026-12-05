@@ -154,7 +154,8 @@ function FlagField({
 
 /**
  * FilterRail renders every filter of the screener. Each change calls onChange with the whole new
- * filter set; typing in the issuer search calls onIssuerSearchChange only.
+ * filter set; typing in the issuer search calls onIssuerSearchChange only. It is not a landmark:
+ * the layout's aside labelled "Filters", or the drawer's dialog, names the region it sits in.
  */
 export function FilterRail({
   filters,
@@ -204,7 +205,7 @@ export function FilterRail({
     );
   };
   return (
-    <aside className="filter-rail" aria-label="Filters">
+    <div className="filter-rail">
       <RailSection title="Credit rating" topic="rating">
         {chips('ratingGrade')}
         {chips('ratingAgency')}
@@ -257,6 +258,6 @@ export function FilterRail({
           ))}
         </ul>
       </RailSection>
-    </aside>
+    </div>
   );
 }

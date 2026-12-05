@@ -53,19 +53,25 @@ describe('U-WEB-09 ResultsHeader', () => {
     expect(document.querySelector('.match-count')?.textContent).toBe('12,345 bonds match');
     expect(document.querySelector('.match-rated')?.textContent).toBe('70% rated A or better');
     expect(document.querySelector('.match-issuers')?.textContent).toBe('412 issuers');
+    expect(summary()).toBe('12,345 bonds match · 70% rated A or better · 412 issuers');
+    const dots = [...document.querySelectorAll('.match-separator')];
+    expect(dots.map((dot) => [dot.textContent, dot.getAttribute('aria-hidden')])).toEqual([
+      ['·', 'true'],
+      ['·', 'true'],
+    ]);
   });
 
   it('leaves the percentage out when nothing matches', () => {
     renderHeader(emptyFilters(), facetsWith({ matching: 0, ratedAOrBetter: 0, issuers: 0 }));
 
     expect(document.querySelector('.match-rated')).toBeNull();
-    expect(summary()).toBe('0 bonds match0 issuers');
+    expect(summary()).toBe('0 bonds match · 0 issuers');
   });
 
   it('uses the singular for one bond and one issuer', () => {
     renderHeader(emptyFilters(), facetsWith({ matching: 1, ratedAOrBetter: 1, issuers: 1 }));
 
-    expect(summary()).toBe('1 bond match100% rated A or better1 issuer');
+    expect(summary()).toBe('1 bond match · 100% rated A or better · 1 issuer');
   });
 
   it('shows no summary before the first facets response, but keeps the live region', () => {
@@ -84,7 +90,7 @@ describe('U-WEB-09 ResultsHeader', () => {
       />,
     );
     expect(document.querySelector('.match-summary')).toBe(live);
-    expect(summary()).toBe('2 bonds match50% rated A or better1 issuer');
+    expect(summary()).toBe('2 bonds match · 50% rated A or better · 1 issuer');
   });
 
   it('presses the active preset and applies or clears a preset on click (AC-6)', () => {

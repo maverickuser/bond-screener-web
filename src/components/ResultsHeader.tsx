@@ -19,10 +19,21 @@ function counted(count: number, one: string, many: string): string {
   return `${formatNumber(count)} ${count === 1 ? one : many}`;
 }
 
+/** SEPARATOR divides the summary's parts: a space that is read, and a dot that is only seen. */
+const SEPARATOR = (
+  <>
+    {' '}
+    <span className="match-separator" aria-hidden="true">
+      ·
+    </span>{' '}
+  </>
+);
+
 /**
  * MatchSummary renders the facets totals: the match count, "% rated A or better" (left out when
  * nothing matches) and the issuer count. The percentage is the API's two counts' ratio, rounded.
  * The live region is always rendered, empty before the first facets, so the first summary is read.
+ * The parts are separated, so the announced text is not run together.
  */
 function MatchSummary({ totals }: { readonly totals: FacetsView['totals'] | null }) {
   const rated = totals === null ? null : formatRatedAOrBetter(totals);
@@ -31,7 +42,13 @@ function MatchSummary({ totals }: { readonly totals: FacetsView['totals'] | null
       {totals !== null && (
         <>
           <span className="match-count">{`${counted(totals.matching, 'bond', 'bonds')} match`}</span>
-          {rated !== null && <span className="match-rated">{`${rated} rated A or better`}</span>}
+          {rated !== null && (
+            <>
+              {SEPARATOR}
+              <span className="match-rated">{`${rated} rated A or better`}</span>
+            </>
+          )}
+          {SEPARATOR}
           <span className="match-issuers">{counted(totals.issuers, 'issuer', 'issuers')}</span>
         </>
       )}
