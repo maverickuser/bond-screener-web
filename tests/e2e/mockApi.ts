@@ -3,8 +3,11 @@
 // can assert exactly which requests the page sent. A request to any other origin is aborted and
 // recorded, so a test can assert there were none. Nothing reaches a real API.
 import type { Page } from '@playwright/test';
+import bondsEmpty from './fixtures/bonds-empty.json' with { type: 'json' };
 import bondsPage1 from './fixtures/bonds-page-1.json' with { type: 'json' };
 import bondsPage2 from './fixtures/bonds-page-2.json' with { type: 'json' };
+import facetsEmpty from './fixtures/facets-empty.json' with { type: 'json' };
+import facetsFiltered from './fixtures/facets-filtered.json' with { type: 'json' };
 import facets from './fixtures/facets.json' with { type: 'json' };
 import groupPage1 from './fixtures/group-page-1.json' with { type: 'json' };
 import groupPage2 from './fixtures/group-page-2.json' with { type: 'json' };
@@ -14,11 +17,20 @@ import groupsPage1 from './fixtures/groups-page-1.json' with { type: 'json' };
  * FIXTURES are the mock API's bodies: two bonds pages joined by a token, the facets, one page of
  * issuer groups (`groupBy=issuer`), and the two pages of its first group's expansion joined by a
  * token. The grouped bodies are a small list of their own: the facets' counts do not describe them.
+ * Page 1 holds one recorded default (`DEFAULT_ISIN`: CRISIL rates it AAA and ICRA D), and the second
+ * issuer group counts two. Tests answer with the others through `answer`: `facetsFiltered` describes
+ * a filtered query whose rows are `bondsPage2`, with agency counts that add up to more than its
+ * match count (a bond rated by several agencies is counted under each); `bondsEmpty` and
+ * `facetsEmpty` are a query nothing matches, whose groups count the bonds that match the other
+ * filters, for the empty state's suggestions.
  */
 export const FIXTURES = {
   bondsPage1,
   bondsPage2,
+  bondsEmpty,
   facets,
+  facetsFiltered,
+  facetsEmpty,
   groupsPage1,
   groupPage1,
   groupPage2,
@@ -29,6 +41,9 @@ export const PAGE_2_TOKEN = bondsPage1.nextToken;
 
 /** PAGED_GROUP_KEY is the issuer group whose expansion has two pages. */
 export const PAGED_GROUP_KEY = groupsPage1.groups[0]?.groupKey ?? '';
+
+/** DEFAULT_ISIN is page 1's bond with a recorded default: CRISIL rates it AAA and ICRA rates it D. */
+export const DEFAULT_ISIN = 'INE003T07003';
 
 /** GROUP_PAGE_2_TOKEN is the expansion's first page's nextToken, which asks for its second page. */
 export const GROUP_PAGE_2_TOKEN = groupPage1.nextToken;
@@ -86,16 +101,97 @@ function bodyOf(endpoint: ApiCall['endpoint'], params: URLSearchParams): unknown
   return token === PAGE_2_TOKEN ? bondsPage2 : null;
 }
 
-/** MockOptions change the mock's answers: `failOnce` answers the first call it matches with 500. */
+/**
+ * MockAnswer replaces a fixture answer: an error status, another body (answered 200), or a network
+ * failure (the request is aborted, so `fetch` rejects with a TypeError).
+ */
+export type MockAnswer =
+  { readonly status: number } | { readonly body: unknown } | { readonly network: true };
+
+/**
+ * MockOptions change the mock's answers: `failOnce` answers the first call it matches with 500;
+ * `answer` answers a call it returns an answer for, and leaves the others to the fixtures.
+ */
 export interface MockOptions {
   readonly failOnce?: (call: ApiCall) => boolean;
+  readonly answer?: (call: ApiCall) => MockAnswer | undefined | Promise<MockAnswer | undefined>;
+}
+
+/**
+ * answerInTurn returns an `answer` that gives the calls `match` accepts the `answers` in turn, one
+ * per call, and leaves every later call to the fixtures; for example a 429, a 429, then the fixture.
+ */
+export function answerInTurn(
+  match: (call: ApiCall) => boolean,
+  answers: readonly MockAnswer[],
+): (call: ApiCall) => MockAnswer | undefined {
+  let next = 0;
+  return (call) => {
+    if (!match(call) || next >= answers.length) {
+      return undefined;
+    }
+    next += 1;
+    return answers[next - 1];
+  };
+}
+
+/** HeldAnswers answer calls only when the test releases them, one release per call. */
+export interface HeldAnswers {
+  readonly answer: (call: ApiCall) => Promise<MockAnswer | undefined>;
+  /** release lets the oldest held call (or the next one to arrive) be answered. */
+  release(): void;
+}
+
+/**
+ * heldInTurn holds every call `match` accepts until the test releases it, then gives it the next of
+ * `answers`, or the fixture once they are used up. A test whose clock is paused can then advance
+ * the clock while the next call is held, knowing no further retry can be sent meanwhile.
+ */
+export function heldInTurn(
+  match: (call: ApiCall) => boolean,
+  answers: readonly MockAnswer[],
+): HeldAnswers {
+  const waiting: (() => void)[] = [];
+  let credits = 0;
+  let next = 0;
+  return {
+    answer: async (call) => {
+      if (!match(call)) {
+        return undefined;
+      }
+      const turn = next;
+      next += 1;
+      if (credits > 0) {
+        credits -= 1;
+      } else {
+        await new Promise<void>((resolve) => {
+          waiting.push(resolve);
+        });
+      }
+      return answers[turn];
+    },
+    release: () => {
+      const resolve = waiting.shift();
+      if (resolve === undefined) {
+        credits += 1;
+      } else {
+        resolve();
+      }
+    },
+  };
+}
+
+/** isFirstPage matches a bonds call for a list's first page: no page token and no group. */
+export function isFirstPage(call: ApiCall): boolean {
+  return call.endpoint === 'bonds' && !call.params.has('pageToken') && !call.params.has('group');
 }
 
 /**
  * mockScreenerApi routes the page's /v1/screener/* requests on `origin` to the fixtures, aborts
  * every request to another origin, and returns the traffic it records. An unknown endpoint or page
  * token is answered 400, so a wrong request fails the test visibly instead of reaching the static
- * server. With `options.failOnce`, the first matching call is answered 500 instead.
+ * server. With `options.failOnce`, the first matching call is answered 500 instead, and a call
+ * `options.answer` answers gets that answer.
  */
 export async function mockScreenerApi(
   page: Page,
@@ -121,6 +217,25 @@ export async function mockScreenerApi(
       await route.fulfill({ status: 500, contentType: 'application/problem+json', body: '{}' });
       return;
     }
+    const answer = await options.answer?.(call);
+    if (answer !== undefined) {
+      if ('network' in answer) {
+        await route.abort('failed');
+      } else if ('status' in answer) {
+        await route.fulfill({
+          status: answer.status,
+          contentType: 'application/problem+json',
+          body: '{}',
+        });
+      } else {
+        await route.fulfill({
+          status: 200,
+          contentType: 'application/json',
+          body: JSON.stringify(answer.body),
+        });
+      }
+      return;
+    }
     const body = bodyOf(endpoint, url.searchParams);
     await route.fulfill(
       body === null
@@ -131,18 +246,39 @@ export async function mockScreenerApi(
   return traffic;
 }
 
+/** INSTALL_LEAD_MS is how far before `now` a paused clock is installed. */
+const INSTALL_LEAD_MS = 60_000;
+
 /**
- * openScreener fixes the page's clock at `now`, mocks the API on `origin` with `options` and opens
- * the screener; it returns the recorded traffic.
+ * OpenOptions add to the mock's options the path to open (a shared link, `/` by default) and the
+ * clock: 'fixed' keeps the date at `now` while timers run, 'paused' also stops the timers at `now`,
+ * so the 250 ms debounce, the URL writer's window and the retry waits run only when the test
+ * advances the clock (`page.clock.runFor`).
+ */
+export interface OpenOptions extends MockOptions {
+  readonly path?: string;
+  readonly clock?: 'fixed' | 'paused';
+}
+
+/**
+ * openScreener fixes the page's clock at `now` (or pauses it there), mocks the API on `origin` with
+ * `options` and opens the screener at `options.path`; it returns the recorded traffic.
  */
 export async function openScreener(
   page: Page,
   origin: string,
   now = FIXED_NOW,
-  options: MockOptions = {},
+  options: OpenOptions = {},
 ): Promise<Traffic> {
-  await page.clock.setFixedTime(now);
+  if (options.clock === 'paused') {
+    // The installed clock runs until it is paused, so it starts a minute early: pausing at `now`
+    // must never be a step into the past, whatever the time between the two calls.
+    await page.clock.install({ time: new Date(now.getTime() - INSTALL_LEAD_MS) });
+    await page.clock.pauseAt(now);
+  } else {
+    await page.clock.setFixedTime(now);
+  }
   const traffic = await mockScreenerApi(page, origin, options);
-  await page.goto('/');
+  await page.goto(options.path ?? '/');
   return traffic;
 }

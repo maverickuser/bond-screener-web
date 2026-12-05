@@ -1,6 +1,7 @@
 // I-WEB-01 and I-WEB-02 (LLD 4.1, 4.2; AC-1, AC-3, AC-4): the built site against the mocked API on
 // Chromium, WebKit and Firefox, with the page's clock fixed so the layout never depends on the day.
 import { expect, test, type Locator, type Page } from '@playwright/test';
+import { isinsOf, originOf, shownIsins } from './helpers';
 import {
   type ApiCall,
   FIXED_NOW,
@@ -10,21 +11,6 @@ import {
   PAGE_2_TOKEN,
   PAGED_GROUP_KEY,
 } from './mockApi';
-
-/** isinsOf returns the ISINs of a fixture page, in the API's order. */
-function isinsOf(page: { readonly items: readonly { readonly isin: string }[] }): string[] {
-  return page.items.map((bond) => bond.isin);
-}
-
-/** shownIsins returns the ISINs of the rows on screen, in order. */
-function shownIsins(page: Page): Promise<string[]> {
-  return page.locator('.bond-row .bond-isin').allTextContents();
-}
-
-/** originOf returns the origin of the configured base URL. */
-function originOf(baseURL: string | undefined): string {
-  return new URL(baseURL ?? '').origin;
-}
 
 test('I-WEB-01: the default load shows the first 50 rows in API order and the facets counts with one bonds and one facets request', async ({
   page,
