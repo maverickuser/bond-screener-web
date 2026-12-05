@@ -1,4 +1,5 @@
-// I-WEB-06 (LLD 4.2; AC-13): a bond row opens and closes its detail by click, Enter and Space, in
+// I-WEB-06 (LLD 4.2; AC-13): a bond row opens and closes its detail by a click on the row, or Enter
+// and Space on its first-cell button, in
 // the table and as a card, with no API call; a bond with a recorded default shows the "Default on
 // record" tag in the list and names the agency rating it D in the detail, whatever its lead rating;
 // a group row shows its default count. The page's clock is fixed.
@@ -20,6 +21,11 @@ function rowOf(page: Page, isin: string): Locator {
   return page.locator('.bond-row', { hasText: isin });
 }
 
+/** toggleOf returns the disclosure button in the first cell of an ISIN's bond row. */
+function toggleOf(page: Page, isin: string): Locator {
+  return rowOf(page, isin).locator('td').first().getByRole('button');
+}
+
 for (const how of ['click', 'Enter', 'Space'] as const) {
   test(`I-WEB-06: ${how} on a bond row opens its detail with the AC-13 fields and ${how} again closes it, with no API call`, async ({
     page,
@@ -27,21 +33,22 @@ for (const how of ['click', 'Enter', 'Space'] as const) {
   }) => {
     const traffic = await openScreener(page, originOf(baseURL));
     const row = rowOf(page, FIRST_ISIN);
-    await expect(row).toHaveAttribute('aria-expanded', 'false');
+    const toggle = toggleOf(page, FIRST_ISIN);
+    await expect(toggle).toHaveAttribute('aria-expanded', 'false');
     /** operate opens or closes the detail the test's way. */
     const operate = async (): Promise<void> => {
       if (how === 'click') {
         await row.click();
       } else {
-        await row.focus();
+        await toggle.focus();
         await page.keyboard.press(how === 'Enter' ? 'Enter' : ' ');
       }
     };
 
     await operate();
 
-    await expect(row).toHaveAttribute('aria-expanded', 'true');
-    const detailId = (await row.getAttribute('aria-controls')) ?? '';
+    await expect(toggle).toHaveAttribute('aria-expanded', 'true');
+    const detailId = (await toggle.getAttribute('aria-controls')) ?? '';
     const detail = page.locator(`[id="${detailId}"]`);
     await expect(detail).toBeVisible();
     for (const [label, value] of [
@@ -70,12 +77,12 @@ for (const how of ['click', 'Enter', 'Space'] as const) {
     ).toBeVisible();
     await expect(detail).not.toContainText('Default on record');
     if (how !== 'click') {
-      await expect(row).toBeFocused();
+      await expect(toggle).toBeFocused();
     }
 
     await operate();
 
-    await expect(row).toHaveAttribute('aria-expanded', 'false');
+    await expect(toggle).toHaveAttribute('aria-expanded', 'false');
     await expect(page.locator('.bond-detail')).toHaveCount(0);
     expect(traffic.calls.map((call) => call.endpoint)).toEqual(['bonds', 'facets']);
   });
@@ -93,7 +100,7 @@ test('I-WEB-06: several details may be open at once, each closed on its own', as
   await rowOf(page, FIRST_ISIN).click();
 
   await expect(page.locator('.bond-detail')).toHaveCount(1);
-  await expect(rowOf(page, DEFAULT_ISIN)).toHaveAttribute('aria-expanded', 'true');
+  await expect(toggleOf(page, DEFAULT_ISIN)).toHaveAttribute('aria-expanded', 'true');
 });
 
 test('I-WEB-06: a bond with a recorded default shows the tag in the list and names the agency rating it D in the detail, though its lead rating is AAA', async ({

@@ -29,7 +29,7 @@ test('I-WEB-05: Group by issuer sends only a bonds call with groupBy=issuer and 
     'true',
   );
   const bank = page.locator('.group-row', { hasText: GROUP_ISSUER });
-  await expect(bank).toHaveAttribute('aria-expanded', 'false');
+  await expect(bank.locator('.row-toggle')).toHaveAttribute('aria-expanded', 'false');
   await expect(bank.locator('td.col-bond')).toHaveText(`${GROUP_ISSUER} 53 bonds`);
   await expect(bank.locator('td.col-rating')).toHaveText('AAA to A-');
   await expect(bank.locator('td.col-coupon')).toHaveText('7.25% to 9.5%');
@@ -57,12 +57,13 @@ for (const how of ['click', 'Enter', 'Space'] as const) {
     const traffic = await openScreener(page, originOf(baseURL));
     await groupBy(page);
     const bank = page.locator('.group-row', { hasText: GROUP_ISSUER });
+    const toggle = bank.locator('td').first().getByRole('button');
     /** operate expands or collapses the group the test's way. */
     const operate = async (): Promise<void> => {
       if (how === 'click') {
         await bank.click();
       } else {
-        await bank.focus();
+        await toggle.focus();
         await page.keyboard.press(how === 'Enter' ? 'Enter' : ' ');
       }
     };
@@ -72,7 +73,7 @@ for (const how of ['click', 'Enter', 'Space'] as const) {
 
     await expect(groupIsins).toHaveCount(50);
     expect(await groupIsins.allTextContents()).toEqual(isinsOf(FIXTURES.groupPage1));
-    await expect(bank).toHaveAttribute('aria-expanded', 'true');
+    await expect(toggle).toHaveAttribute('aria-expanded', 'true');
     expect(callsSince(traffic, 3)).toEqual([
       `bonds ${new URLSearchParams({ group: PAGED_GROUP_KEY }).toString()}`,
     ]);
@@ -80,7 +81,7 @@ for (const how of ['click', 'Enter', 'Space'] as const) {
     await operate();
 
     await expect(groupIsins).toHaveCount(0);
-    await expect(bank).toHaveAttribute('aria-expanded', 'false');
+    await expect(toggle).toHaveAttribute('aria-expanded', 'false');
     await expect(page.locator('.group-row')).toHaveCount(2);
     expect(callsSince(traffic, 3)).toHaveLength(1);
   });
@@ -94,13 +95,13 @@ test('I-WEB-05: a sort change while grouped sends only a grouped bonds call and 
   await groupBy(page);
   const bank = page.locator('.group-row', { hasText: GROUP_ISSUER });
   await bank.click();
-  await expect(bank).toHaveAttribute('aria-expanded', 'true');
+  await expect(bank.locator('.row-toggle')).toHaveAttribute('aria-expanded', 'true');
   await expect(page.locator('.bond-isin', { hasText: /^INE900G/ })).toHaveCount(50);
 
   await page.getByLabel('Sort by').selectOption({ label: 'Coupon high to low' });
 
   await expect.poll(() => callsSince(traffic, 4)).toEqual(['bonds groupBy=issuer&sort=coupon']);
-  await expect(bank).toHaveAttribute('aria-expanded', 'false');
+  await expect(bank.locator('.row-toggle')).toHaveAttribute('aria-expanded', 'false');
   await expect(page.locator('.bond-isin', { hasText: /^INE900G/ })).toHaveCount(0);
   await expect(page.locator('.group-row')).toHaveCount(2);
   expect(callsSince(traffic, 4)).toEqual(['bonds groupBy=issuer&sort=coupon']);

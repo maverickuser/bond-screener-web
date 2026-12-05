@@ -1,10 +1,8 @@
-/// <reference lib="dom" />
 // I-WEB-13 (LLD 6): the built site, served with the production headers, reports no CSP violation
 // and sends every request to its own origin, the API calls included (connect-src 'self'). The
 // headers come from infra/application/site-headers.json, the file the CloudFront response-headers
 // policy reads, through `vite preview` (vite.config.ts); this spec checks they arrive unchanged.
 // The page's clock is fixed.
-// The DOM library types the callbacks that run in the page (page.evaluate).
 import { type Page, type Request } from '@playwright/test';
 import siteHeaders from '../../infra/application/site-headers.json' with { type: 'json' };
 import { expect, originOf, test } from './helpers';

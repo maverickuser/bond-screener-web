@@ -1,9 +1,7 @@
-/// <reference lib="dom" />
 // I-WEB-14 (LLD 7): the built JS is at most 200 KB gzipped (scripts/check_bundle.mjs, which also
 // fails `make build`), and First Contentful Paint of the built site is below 2 s under the LLD's
 // network throttling: CDP emulation of 4 Mbit/s down, 1.5 Mbit/s up and a 150 ms round trip, on
 // Chromium only (CDP is Chromium's). Lab only: real-user p75 is not measured (tech debt).
-// The DOM library types the callbacks that run in the page (page.evaluate).
 import { checkBundle } from '../../scripts/check_bundle.mjs';
 import { expect, originOf, test } from './helpers';
 import { openScreener } from './mockApi';

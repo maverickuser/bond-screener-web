@@ -36,6 +36,7 @@ vite.config.ts            Vite build, the preview server's production headers, a
 playwright.config.ts      Playwright on the built site (vite preview, with the production headers) in
                           Chromium, WebKit and Firefox, and the responsive spec on a WebKit iPhone
 tsconfig.json             strict TypeScript for src/; tsconfig.node.json for config files, scripts and tests/
+                          (Node only); tsconfig.e2e.json for tests/e2e (Node and the DOM library)
 index.html                Vite entry page; links src/app/styles.css
 docs/                     specs/ (LLD), decisions/, plans/, engineering/; map in docs/README.md
 scripts/                  check_coverage.mjs (coverage gate) and tests, check_bundle.mjs (the 200 KB
@@ -95,7 +96,7 @@ Needs Node.js 26.13.1 (`.nvmrc`) and `npm ci`; `make test-integration` also need
 | Command | Purpose |
 |---|---|
 | `make fmt` | Prettier write on authored code; `terraform fmt` on `infra/` |
-| `make lint` | Prettier check, ESLint with the module rules of LLD 2.1 (zero warnings), `tsc --noEmit` for `src/` and for config files and scripts |
+| `make lint` | Prettier check, ESLint with the module rules of LLD 2.1 (zero warnings), `tsc --noEmit` for `src/`, for config files and scripts, and for the Playwright specs (`tsconfig.e2e.json`) |
 | `make test-unit` | Vitest unit tests (jsdom for `src/`, Node for `scripts/`) with a unit-only V8 coverage report in `coverage/` |
 | `make coverage-check` | Runs `make test-unit`, then fails unless line coverage of authored code under `src/` (generated types excluded) is strictly greater than 95% |
 | `make build` | Vite production build into `dist/`, then `scripts/check_bundle.mjs`, which fails above 200 KB (200,000 bytes) of gzipped JS |

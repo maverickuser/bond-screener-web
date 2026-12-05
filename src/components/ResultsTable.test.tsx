@@ -1,5 +1,5 @@
-// U-WEB-14 (list): sortable headers with aria-sort and the period select, bond rows that open their
-// detail by click, Enter or Space, issuer group rows that expand, cards with labelled fields, and the
+// U-WEB-14 (list): sortable headers with aria-sort and the period select, bond rows whose first-cell
+// button (or a click on the row) opens their detail, issuer group rows that expand, cards with labelled fields, and the
 // infinite-scroll sentinel (LLD 4.2, AC-3, AC-10 to AC-13, AC-19).
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -156,15 +156,24 @@ function header(name: string): HTMLElement {
   return found;
 }
 
-/** rowOf returns the focusable row whose text contains `text`. */
+/** rowOf returns the bond or group row whose text contains `text`. */
 function rowOf(text: string): HTMLElement {
   const found = screen
     .getAllByRole('row')
-    .find((row) => row.tabIndex === 0 && row.textContent?.includes(text) === true);
+    .find(
+      (row) =>
+        /\b(bond|group)-row\b/.test(row.className) && row.textContent?.includes(text) === true,
+    );
   if (found === undefined) {
     throw new Error(`no row ${text}`);
   }
   return found;
+}
+
+/** toggleOf returns the disclosure button in the first cell of the row whose text contains `text`. */
+function toggleOf(text: string): HTMLElement {
+  const cell = within(rowOf(text)).getAllByRole('cell')[0] as HTMLElement;
+  return within(cell).getByRole('button');
 }
 
 describe('U-WEB-14 ResultsTable headers', () => {
@@ -241,32 +250,42 @@ describe('U-WEB-14 ResultsTable bond rows', () => {
     expect(within(rowOf('INE000000009')).getByText('Default on record')).toBeTruthy();
   });
 
-  it('opens and closes the detail by click, Enter and Space, with aria-expanded (AC-13, AC-19)', () => {
+  it('opens and closes the detail from the first-cell button, with aria-expanded and aria-controls (AC-13, AC-19)', () => {
     renderTable();
-    const row = rowOf('INE000000001');
+    const toggle = toggleOf('INE000000001');
 
-    expect(row.tabIndex).toBe(0);
-    expect(row.getAttribute('aria-expanded')).toBe('false');
-    fireEvent.click(row);
-    expect(row.getAttribute('aria-expanded')).toBe('true');
-    const detailId = row.getAttribute('aria-controls') ?? '';
+    // A native button (so Enter and Space click it) named by the bond, holding the row's state.
+    expect(toggle.tagName).toBe('BUTTON');
+    expect(toggle.getAttribute('type')).toBe('button');
+    expect(toggle.textContent).toBe('Issuer INE000000001 INE000000001');
+    expect(toggle.getAttribute('aria-expanded')).toBe('false');
+    expect(toggle.hasAttribute('aria-controls')).toBe(false);
+    fireEvent.click(toggle);
+    expect(toggle.getAttribute('aria-expanded')).toBe('true');
+    const detailId = toggle.getAttribute('aria-controls') ?? '';
     expect(document.getElementById(detailId)?.textContent).toContain('ISIN');
-    expect(fireEvent.keyDown(row, { key: 'Enter' })).toBe(false);
-    expect(row.getAttribute('aria-expanded')).toBe('false');
+    expect(rowOf('INE000000001').className).toBe('bond-row expanded');
+    // The button's click bubbles to the row, which toggles once: a second click closes it.
+    fireEvent.click(toggle);
+    expect(toggle.getAttribute('aria-expanded')).toBe('false');
     expect(document.getElementById(detailId)).toBeNull();
-    expect(fireEvent.keyDown(row, { key: ' ' })).toBe(false);
-    expect(row.getAttribute('aria-expanded')).toBe('true');
-    expect(rowOf('INE000000002').getAttribute('aria-expanded')).toBe('false');
+    expect(rowOf('INE000000001').className).toBe('bond-row');
+    expect(toggleOf('INE000000002').getAttribute('aria-expanded')).toBe('false');
   });
 
-  it('ignores other keys, and keys aimed at an element inside the row', () => {
+  it('opens the detail on a click anywhere on the row, and keeps native table semantics (W18)', () => {
     renderTable();
     const row = rowOf('INE000000001');
 
-    expect(fireEvent.keyDown(row, { key: 'a' })).toBe(true);
-    fireEvent.keyDown(within(row).getAllByRole('cell')[1] as HTMLElement, { key: 'Enter' });
-
-    expect(row.getAttribute('aria-expanded')).toBe('false');
+    fireEvent.click(within(row).getAllByRole('cell')[2] as HTMLElement);
+    expect(toggleOf('INE000000001').getAttribute('aria-expanded')).toBe('true');
+    // No ARIA state or Tab stop on the row: axe allows aria-expanded only on the button.
+    expect(row.closest('table')?.hasAttribute('role')).toBe(false);
+    expect(screen.queryByRole('treegrid')).toBeNull();
+    for (const name of ['role', 'tabindex', 'aria-expanded', 'aria-controls', 'aria-level']) {
+      expect(row.hasAttribute(name)).toBe(false);
+    }
+    expect(within(row).getAllByRole('button')).toHaveLength(1);
   });
 
   it('marks every header and cell with its column class, which the stylesheet keeps unwrapped (W16b)', () => {
@@ -294,6 +313,7 @@ describe('U-WEB-14 ResultsTable group rows (AC-11)', () => {
       page: page([], [group('a', { defaultOnRecordCount: 2 }), group('b')]),
     });
 
+    expect(toggleOf('Group a').textContent).toBe('Group a 3 bonds 2 with a default on record');
     expect(
       within(rowOf('Group a'))
         .getAllByRole('cell')
@@ -309,20 +329,24 @@ describe('U-WEB-14 ResultsTable group rows (AC-11)', () => {
     expect(rowOf('Group b').textContent).not.toContain('default on record');
   });
 
-  it('expands on click or Enter and collapses an expanded group', () => {
+  it('expands by its button or a click on the row, once per click, and collapses an expanded group', () => {
     const props = renderTable({ page: page([], [group('a'), group('b')]) });
 
-    expect(rowOf('Group a').getAttribute('aria-expanded')).toBe('false');
-    expect(rowOf('Group a').tabIndex).toBe(0);
-    fireEvent.click(rowOf('Group a'));
-    expect(fireEvent.keyDown(rowOf('Group b'), { key: 'Enter' })).toBe(false);
+    expect(toggleOf('Group a').getAttribute('aria-expanded')).toBe('false');
+    expect(toggleOf('Group a').tagName).toBe('BUTTON');
+    expect(rowOf('Group a').hasAttribute('tabindex')).toBe(false);
+    expect(rowOf('Group a').hasAttribute('aria-expanded')).toBe(false);
+    fireEvent.click(toggleOf('Group a'));
+    fireEvent.click(within(rowOf('Group b')).getAllByRole('cell')[1] as HTMLElement);
     expect(props.onExpandGroup.mock.calls).toEqual([['a'], ['b']]);
 
     props.rerender({ groups: { a: { status: 'loading', data: null, paging: IDLE } } });
-    expect(rowOf('Group a').getAttribute('aria-expanded')).toBe('true');
+    expect(toggleOf('Group a').getAttribute('aria-expanded')).toBe('true');
+    expect(rowOf('Group a').className).toBe('group-row expanded');
     expect(screen.getByText('Loading bonds…')).toBeTruthy();
-    fireEvent.keyDown(rowOf('Group a'), { key: 'Enter' });
+    fireEvent.click(toggleOf('Group a'));
     expect(props.onCollapseGroup.mock.calls).toEqual([['a']]);
+    expect(props.onExpandGroup).toHaveBeenCalledTimes(2);
   });
 
   it("shows an expanded group's bonds, and Retry after its call failed", () => {
@@ -334,48 +358,18 @@ describe('U-WEB-14 ResultsTable group rows (AC-11)', () => {
       },
     });
 
-    expect(rowOf('INE00000000A').getAttribute('aria-expanded')).toBe('false');
+    expect(toggleOf('INE00000000A').getAttribute('aria-expanded')).toBe('false');
     expect(screen.getByText(/Could not load this issuer/)).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
     expect(props.onExpandGroup.mock.calls).toEqual([['b']]);
-  });
-
-  it('is a treegrid whose rows carry aria-expanded and their level, so axe allows the state (W18)', () => {
-    renderTable({
-      page: page([], [group('a'), group('b')]),
-      groups: {
-        a: { status: 'loaded', data: page([bond('INE00000000A')], null, 'gt1'), paging: IDLE },
-        b: { status: 'loading', data: null, paging: IDLE },
-      },
-    });
-    const level = (row: HTMLElement) => row.getAttribute('aria-level');
-
-    // aria-expanded is allowed on a row only inside a treegrid (axe aria-conditional-attr).
-    expect(screen.getByRole('treegrid').tagName).toBe('TABLE');
-    expect(screen.queryByRole('table')).toBeNull();
-    expect(level(rowOf('Group a'))).toBe('1');
-    expect(rowOf('Group a').getAttribute('aria-expanded')).toBe('true');
-    expect(level(rowOf('INE00000000A'))).toBe('2');
-    expect(rowOf('INE00000000A').getAttribute('aria-expanded')).toBe('false');
-    const line = (text: string) => screen.getByText(text).closest('tr') as HTMLElement;
-    expect(level(line('Show more bonds in Group a'))).toBe('2');
-    expect(level(line('Loading bonds…'))).toBe('2');
-    expect(level(rowOf('Group b'))).toBe('1');
-  });
-
-  it('gives the rows of an ungrouped list level 1', () => {
-    renderTable();
-
-    expect(rowOf('INE000000001').getAttribute('aria-level')).toBe('1');
-    expect(rowOf('INE000000002').getAttribute('aria-level')).toBe('1');
   });
 
   it('shows a single-bond group as a plain bond row', () => {
     renderTable({ page: page([], [group('solo', { bondCount: 1, bond: bond('INE00000SOLO') })]) });
 
     expect(screen.queryByText('Group solo')).toBeNull();
-    fireEvent.click(rowOf('INE00000SOLO'));
-    expect(rowOf('INE00000SOLO').getAttribute('aria-expanded')).toBe('true');
+    fireEvent.click(toggleOf('INE00000SOLO'));
+    expect(toggleOf('INE00000SOLO').getAttribute('aria-expanded')).toBe('true');
   });
 });
 
@@ -384,7 +378,7 @@ describe('U-WEB-14 ResultsTable cards (AC-19)', () => {
     const props = renderTable({ layout: 'cards', columns: COLUMN_SET_COLUMNS.income });
     const cards = screen.getAllByRole('listitem');
 
-    expect(screen.queryByRole('treegrid')).toBeNull();
+    expect(screen.queryByRole('table')).toBeNull();
     expect(cards).toHaveLength(2);
     const card = cards[0] as HTMLElement;
     expect(
@@ -547,7 +541,7 @@ describe('U-WEB-05 ResultsTable paging states (AC-16)', () => {
     const line = screen.getByRole('alert');
 
     expect(line.textContent).toBe('Could not load more. Retry');
-    expect(screen.getByRole('treegrid').compareDocumentPosition(line)).toBe(
+    expect(screen.getByRole('table').compareDocumentPosition(line)).toBe(
       Node.DOCUMENT_POSITION_FOLLOWING,
     );
     expect(screen.getByText('Issuer INE000000001')).toBeTruthy();
@@ -692,7 +686,7 @@ describe('U-WEB-05 ResultsTable paging inside an expanded group (W16c)', () => {
 
     props.rerender({ groups: groupState(['INE00000000A', 'INE00000000B', 'INE00000000C'], null) });
     expect(screen.queryByRole('button', { name: /more bonds/ })).toBeNull();
-    expect(document.activeElement).toBe(rowOf('INE00000000B'));
+    expect(document.activeElement).toBe(toggleOf('INE00000000B'));
   });
 
   it('moves no focus when a page with more arrives, even if the click did not focus the button (R3)', () => {
@@ -706,10 +700,10 @@ describe('U-WEB-05 ResultsTable paging inside an expanded group (W16c)', () => {
   it('leaves focus alone when it moved elsewhere before the last page arrived (R3)', () => {
     const props = expandedA('gt1');
     fireEvent.click(screen.getByRole('button', { name: 'Show more bonds in Group a' }));
-    rowOf('Group b').focus();
+    toggleOf('Group b').focus();
 
     props.rerender({ groups: groupState(['INE00000000A', 'INE00000000B'], null) });
-    expect(document.activeElement).toBe(rowOf('Group b'));
+    expect(document.activeElement).toBe(toggleOf('Group b'));
   });
 
   it('puts the button and the failure in the group card, after its bonds, and focuses the first new card', () => {

@@ -17,5 +17,8 @@
     "noEmit": true,
     "types": ["node"]
   },
-  "include": ["vite.config.ts", "playwright.config.ts", "eslint.config.js", "scripts", "tests"]
+  "include": ["vite.config.ts", "playwright.config.ts", "eslint.config.js", "scripts", "tests"],
+  // The Playwright specs run code in the page, so they need the DOM library: tsconfig.e2e.json
+  // checks them, and the config files and scripts here stay without DOM types.
+  "exclude": ["tests/e2e"]
 }

@@ -1,0 +1,11 @@
+{
+  // The Playwright specs (tests/e2e): Node for the test runner, and the DOM library for the
+  // callbacks they run in the page (page.evaluate, addInitScript). Config files and scripts are
+  // checked by tsconfig.node.json, without DOM types.
+  "extends": "./tsconfig.node.json",
+  "compilerOptions": {
+    "lib": ["ES2023", "DOM"]
+  },
+  "include": ["tests/e2e"],
+  "exclude": []
+}

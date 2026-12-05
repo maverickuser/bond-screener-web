@@ -1,15 +1,14 @@
-/// <reference lib="dom" />
 // I-WEB-11 (LLD 4.2 Themes, Keyboard and semantics, Footer; AC-20): axe-core finds no violation,
 // colour contrast included, in the light and the dark theme, across the page's states (the table
-// with an open detail, an expanded issuer group with its "Show more bonds" row, the cards, the
-// drawer, a popover, the columns menu, the error, empty and stale states); Tab reaches every control
-// of the wide page and of the narrow page and its drawer, and the controls work from the keyboard;
-// the footer says "Not investment advice." The page's clock is fixed. No axe rule is disabled.
-// The DOM library types the callbacks that run in the page (page.evaluate).
+// with an open detail, an expanded issuer group with its "Show more bonds" row, a group's loading
+// and error lines, the cards, the drawer, a popover, the columns menu, the error, empty and stale
+// states); Tab reaches every control of the wide page and of the narrow page and its drawer, with a
+// group expanded too, and the controls work from the keyboard; the footer says "Not investment
+// advice." The page's clock is fixed. No axe rule is disabled.
 import AxeBuilder from '@axe-core/playwright';
 import { type Page } from '@playwright/test';
 import { expect, originOf, test } from './helpers';
-import { FIXTURES, isFirstPage, openScreener, type OpenOptions } from './mockApi';
+import { FIXTURES, heldInTurn, isFirstPage, openScreener, type OpenOptions } from './mockApi';
 
 /** THEMES are the two palettes, chosen as the system setting picks them (prefers-color-scheme). */
 const THEMES = ['light', 'dark'] as const;
@@ -43,12 +42,12 @@ for (const theme of THEMES) {
   }) => {
     await open(page, baseURL, theme);
     await expect(page.locator('.bond-row')).toHaveCount(50);
-    await page.locator('.bond-row').first().click();
+    await page.locator('.bond-row .row-toggle').first().click();
     await expect(page.locator('.detail-row')).toHaveCount(1);
     expect(await axeViolations(page)).toEqual([]);
 
     await page.getByRole('button', { name: 'Group by issuer' }).click();
-    await page.locator('.group-row').first().click();
+    await page.locator('.group-row .row-toggle').first().click();
     await expect(page.locator('.group-more button')).toBeVisible();
     expect(await axeViolations(page)).toEqual([]);
 
@@ -81,7 +80,18 @@ for (const theme of THEMES) {
     expect(await axeViolations(page)).toEqual([]);
 
     await page.getByRole('button', { name: 'Filters', exact: true }).click();
-    await expect(page.getByRole('dialog', { name: 'Filters' })).toBeVisible();
+    // Located without its accessible name: in Playwright's Firefox, reading a dialog's
+    // `ariaLabelledByElements` from Playwright's isolated world (getByRole with a name) and then from
+    // the page (axe) crashes the page. axe's aria-dialog-name checks the drawer's name instead.
+    const drawer = page.locator('.filter-drawer[role="dialog"]');
+    await expect(drawer).toBeVisible();
+    // Its name is "Filters", read from attributes and text only: aria-labelledby names the id of a
+    // visible element whose text is "Filters".
+    const titleId = (await drawer.getAttribute('aria-labelledby')) ?? '';
+    expect(titleId).toMatch(/^\S+$/);
+    const title = page.locator(`[id="${titleId}"]`);
+    await expect(title).toBeVisible();
+    await expect(title).toHaveText('Filters', { useInnerText: true });
     expect(await axeViolations(page)).toEqual([]);
   });
 
@@ -110,13 +120,55 @@ for (const theme of THEMES) {
   });
 }
 
+test("I-WEB-11: axe finds no violation on an expanded group's loading line and its error line with Retry", async ({
+  page,
+  baseURL,
+}) => {
+  const isGroupCall = (call: { readonly params: URLSearchParams }): boolean =>
+    call.params.has('group');
+  const held = heldInTurn(isGroupCall, [{ status: 500 }]);
+  await open(page, baseURL, 'light', { answer: held.answer });
+  await page.getByRole('button', { name: 'Group by issuer' }).click();
+  await page.locator('.group-row .row-toggle').first().click();
+
+  await expect(page.getByText('Loading bonds…')).toBeVisible();
+  expect(await axeViolations(page)).toEqual([]);
+
+  held.release();
+  const line = page.locator('.group-status');
+  await expect(line).toHaveText("Could not load this issuer's bonds. Retry");
+  await expect(line.getByRole('button', { name: 'Retry' })).toBeVisible();
+  expect(await axeViolations(page)).toEqual([]);
+});
+
 /**
  * TABBABLE selects the elements that must be Tab stops, before visibility and inertness: every
- * enabled native control and link, whatever its tabindex (so a control taken out of the Tab order
- * is reported), the bond and group rows (LLD 4.2), and anything else given a tabindex of 0 or more.
+ * enabled native control and link, whatever its tabindex (so a control taken out of the Tab order,
+ * such as a row's button or "Show more bonds", is reported), and anything else given a tabindex of
+ * 0 or more.
  */
 const TABBABLE =
-  'a[href], button:not(:disabled), input:not(:disabled), select:not(:disabled), textarea:not(:disabled), .bond-row, .group-row, [tabindex]:not([tabindex="-1"])';
+  'a[href], button:not(:disabled), input:not(:disabled), select:not(:disabled), textarea:not(:disabled), [tabindex]:not([tabindex="-1"])';
+
+/**
+ * restartWalk removes the marks of an earlier Tab walk and focuses the page's first visible control,
+ * marked as reached, so the next walk covers the page from the top: browsers resume Tab from where
+ * focus was, and Firefox does not come back from the browser's own controls after the last one.
+ */
+async function restartWalk(page: Page): Promise<void> {
+  await page.evaluate((selector) => {
+    for (const element of document.querySelectorAll<HTMLElement>('[data-reached]')) {
+      delete element.dataset['reached'];
+    }
+    const first = [...document.querySelectorAll<HTMLElement>(selector)].find(
+      (element) => element.closest('[inert]') === null && element.getClientRects().length > 0,
+    );
+    first?.focus();
+    if (first !== undefined) {
+      first.dataset['reached'] = 'yes';
+    }
+  }, TABBABLE);
+}
 
 /**
  * tabKey returns the key that moves focus to every control: Tab, except in WebKit on macOS, where
@@ -128,27 +180,31 @@ function tabKey(browserName: string): string {
 }
 
 /**
- * tabThrough presses `key` until focus comes back to an element it already reached (the drawer wraps)
- * or leaves the page, marking each focused element with `data-reached`; it returns how many stops.
+ * tabThrough presses `key` until focus comes back to an element it already reached, so the walk has
+ * gone all the way round (focus leaves the page after the last control and Tab brings it back to the
+ * first; the drawer wraps), marking each focused element with `data-reached`. Focus on the body, as
+ * it is between two rounds, is passed through, at most twice in a row. It returns how many stops.
  */
 async function tabThrough(page: Page, key: string, limit = 400): Promise<number> {
   let stops = 0;
-  for (; stops < limit; stops += 1) {
+  let idle = 0;
+  for (; stops < limit && idle < 3; stops += 1) {
     await page.keyboard.press(key);
-    const fresh = await page.evaluate(() => {
+    const state = await page.evaluate(() => {
       const focused = document.activeElement;
       if (!(focused instanceof HTMLElement) || focused === document.body) {
-        return false;
+        return 'none';
       }
       if (focused.dataset['reached'] === 'yes') {
-        return false;
+        return 'seen';
       }
       focused.dataset['reached'] = 'yes';
-      return true;
+      return 'new';
     });
-    if (!fresh) {
+    if (state === 'seen') {
       break;
     }
+    idle = state === 'none' ? idle + 1 : 0;
   }
   return stops;
 }
@@ -201,22 +257,32 @@ test('I-WEB-11: Tab reaches every control of the wide page, and a bond row and a
   const stops = await tabThrough(page, tabKey(browserName));
   expect(stops).toBeGreaterThan(30);
   expect(await unreached(page, 'body')).toEqual([]);
+  await expect(page.locator('.bond-row .row-toggle[data-reached="yes"]')).toHaveCount(5);
 
-  const row = page.locator('.bond-row').first();
-  await row.focus();
+  const toggle = page.locator('.bond-row .row-toggle').first();
+  await toggle.focus();
   await page.keyboard.press('Enter');
-  await expect(row).toHaveAttribute('aria-expanded', 'true');
+  await expect(toggle).toHaveAttribute('aria-expanded', 'true');
   await page.keyboard.press(' ');
-  await expect(row).toHaveAttribute('aria-expanded', 'false');
+  await expect(toggle).toHaveAttribute('aria-expanded', 'false');
 
   await page.getByRole('button', { name: 'Group by issuer' }).focus();
   await page.keyboard.press('Enter');
-  const group = page.locator('.group-row').first();
+  const group = page.locator('.group-row .row-toggle').first();
   await group.focus();
   await page.keyboard.press(' ');
   await expect(group).toHaveAttribute('aria-expanded', 'true');
-  await expect(page.locator('.group-more button')).toBeVisible();
-  await page.locator('.group-more button').focus();
+  const more = page.locator('.group-more button');
+  await expect(more).toBeVisible();
+
+  // With the group expanded, Tab reaches its button, its bonds' buttons and "Show more bonds".
+  await restartWalk(page);
+  await tabThrough(page, tabKey(browserName));
+  expect(await unreached(page, 'body')).toEqual([]);
+  await expect(more).toHaveAttribute('data-reached', 'yes');
+  await expect(group).toHaveAttribute('data-reached', 'yes');
+
+  await more.focus();
   await page.keyboard.press('Enter');
   await expect(page.locator('.group-more')).toHaveCount(0);
 });
@@ -248,6 +314,19 @@ test('I-WEB-11: at 360 px Tab reaches every control of the page, and of the draw
   await page.keyboard.press('Escape');
   await expect(drawer).toHaveCount(0);
   await expect(filters).toBeFocused();
+
+  // Grouped cards with a group expanded: its button, its bonds' card buttons and "Show more bonds".
+  await page.getByRole('button', { name: 'Group by issuer' }).click();
+  const group = page.locator('.group-card > button').first();
+  await group.focus();
+  await page.keyboard.press('Enter');
+  const more = page.locator('.group-more button');
+  await expect(more).toBeVisible();
+  await restartWalk(page);
+  await tabThrough(page, tabKey(browserName));
+  expect(await unreached(page, 'body')).toEqual([]);
+  await expect(more).toHaveAttribute('data-reached', 'yes');
+  await expect(group).toHaveAttribute('data-reached', 'yes');
 });
 
 test('I-WEB-11: the footer says "Not investment advice." with its data note', async ({

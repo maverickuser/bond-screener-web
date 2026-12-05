@@ -13,12 +13,14 @@ fmt:
 	$(BIN)/prettier --write --log-level warn .
 	$(TERRAFORM) fmt -recursive infra
 
-## lint: Prettier check, ESLint (module rules of LLD 2.1) and the TypeScript compiler.
+## lint: Prettier check, ESLint (module rules of LLD 2.1) and the TypeScript compiler (src/, config
+## files and scripts, and the Playwright specs with the DOM library).
 lint:
 	$(BIN)/prettier --check --log-level warn .
 	$(BIN)/eslint --max-warnings 0 .
 	$(BIN)/tsc --noEmit -p tsconfig.json
 	$(BIN)/tsc --noEmit -p tsconfig.node.json
+	$(BIN)/tsc --noEmit -p tsconfig.e2e.json
 
 ## test-unit: Vitest unit tests with a unit-only V8 coverage report in coverage/.
 test-unit:

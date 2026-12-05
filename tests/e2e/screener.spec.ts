@@ -82,7 +82,7 @@ async function expandPagedGroup(page: Page, layout: 'table' | 'cards'): Promise<
   await page.getByRole('button', { name: 'Group by issuer' }).click();
   const groupToggle =
     layout === 'table'
-      ? page.locator('.group-row', { hasText: GROUP_ISSUER })
+      ? page.locator('.group-row', { hasText: GROUP_ISSUER }).locator('.row-toggle')
       : page.locator('.group-card > button', { hasText: GROUP_ISSUER });
   await groupToggle.focus();
   await page.keyboard.press('Enter');
@@ -113,7 +113,7 @@ for (const [layout, width] of [
     ]);
     await expect(page.locator('.bond-isin')).toHaveCount(54);
     await expect(page.getByRole('button', { name: /more bonds/ })).toHaveCount(0);
-    // Focus moves to the first appended row (or card button) when the last page arrives.
+    // Focus moves to the first appended row's button (or card button) when the last page arrives.
     await expect(page.locator(':focus')).toContainText(isinsOf(FIXTURES.groupPage2)[0] ?? '-');
 
     await page.waitForLoadState('networkidle');

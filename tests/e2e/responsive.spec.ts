@@ -1,9 +1,7 @@
-/// <reference lib="dom" />
 // I-WEB-10 (LLD 4.2 Responsive; AC-19): rows are cards at 700 px and a table above it; the filters
 // open as a drawer at 900 px, whose "Show N bonds" uses the facets total, and sit in the rail above
 // it; at 360 px the page never scrolls horizontally. Runs on Chromium, WebKit (desktop and the
 // `webkit-iphone` project's iPhone profile) and Firefox, with the page's clock fixed.
-// The DOM library types the callbacks that run in the page (page.evaluate).
 import { type Page } from '@playwright/test';
 import { expect, originOf, test } from './helpers';
 import { FIXTURES, openScreener } from './mockApi';
@@ -36,13 +34,13 @@ test('I-WEB-10: at 700 px rows are cards with labelled fields, and at 701 px a t
   await openScreener(page, originOf(baseURL));
 
   await expect(page.locator('.bond-card')).toHaveCount(FIXTURES.bondsPage1.items.length);
-  await expect(page.getByRole('treegrid')).toHaveCount(0);
+  await expect(page.locator('.results > table')).toHaveCount(0);
   const first = page.locator('.bond-card').first();
   await expect(first.locator('dt').first()).toBeVisible();
   await expect(first.getByRole('button')).toHaveAttribute('aria-expanded', 'false');
 
   await page.setViewportSize({ width: 701, height: HEIGHT });
-  await expect(page.getByRole('treegrid')).toBeVisible();
+  await expect(page.locator('.results > table')).toBeVisible();
   await expect(page.locator('.bond-card')).toHaveCount(0);
 });
 
