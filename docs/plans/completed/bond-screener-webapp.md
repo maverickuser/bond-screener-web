@@ -5,8 +5,8 @@ Status: completed in W19 (the last task); moved from `docs/plans/active/` to `do
 Goal: the public, read-only bond screener at `https://bonds.kagent.app`, as a static thin client of data-processing-service's screener API. Decision records: [0001](../../decisions/0001-static-thin-client-on-s3-cloudfront.md), [0002](../../decisions/0002-deploy-inactive-until-oidc-role.md).
 
 - Lead HLD (authoritative across repositories): <https://github.com/maverickuser/data-processing-service/blob/main/docs/specs/bond-screener-webapp-hld.md>
-- Requirement (authoritative for scope): <https://github.com/maverickuser/data-processing-service/blob/main/docs/plans/active/bond-screener-webapp/requirement.md>
-- Lead plan, with the gates and the task DAG: <https://github.com/maverickuser/data-processing-service/blob/main/docs/plans/active/bond-screener-webapp.md>
+- Requirement (authoritative for scope): <https://github.com/maverickuser/data-processing-service/blob/main/docs/plans/completed/bond-screener-webapp/requirement.md>
+- Lead plan, with the gates and the task DAG: <https://github.com/maverickuser/data-processing-service/blob/main/docs/plans/completed/bond-screener-webapp.md>
 - This repository's design: [bond-screener-web-lld.md](../../specs/bond-screener-web-lld.md); tests: [testing-strategy.md](../../engineering/testing-strategy.md)
 
 ## Gates
@@ -35,7 +35,7 @@ In merge order (lead HLD section 8). No merge deploys: CI only, and `deploy.yml`
 
 ## Tasks
 
-The task DAG for both repositories is in the lead plan and its `tasks.json` in data-processing-service (`docs/plans/active/bond-screener-webapp/tasks.json`). These are this repository's tasks. A dependency on a task in another stack, or on a data-processing-service task (D4, D17), means that task is merged first.
+The task DAG for both repositories is in the lead plan and its `tasks.json` in data-processing-service (`docs/plans/completed/bond-screener-webapp/tasks.json`). These are this repository's tasks. A dependency on a task in another stack, or on a data-processing-service task (D4, D17), means that task is merged first.
 
 | Task | Repository | Stack | Type | Title | Prod lines | Depends on | Test IDs | NFR | Branch | PR | State |
 |---|---|---|---|---|---|---|---|---|---|---|---|
