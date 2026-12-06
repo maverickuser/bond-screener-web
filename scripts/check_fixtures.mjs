@@ -47,29 +47,6 @@ const OPENAPI_FIELDS = [
   'externalDocs',
 ];
 
-/**
- * PROVIDER_YAML_DEFECTS are stray keys that YAML parses out of an unquoted comma in a flow-style
- * description of the copy (`description: Matching bonds rated AAA, AA or A.` on
- * ScreenerFacets.totals.ratedAOrBetter), each with a null value. They are not keywords, and Ajv cannot
- * register such names, so withoutDefects drops them; Ajv stays strict for every other unknown
- * keyword. Remove an entry when data-processing-service fixes its source (tech debt).
- */
-const PROVIDER_YAML_DEFECTS = ['AA or A.'];
-
-/** withoutDefects removes, in place, every null-valued key of `node` named in PROVIDER_YAML_DEFECTS. */
-function withoutDefects(node) {
-  if (node !== null && typeof node === 'object') {
-    for (const [key, value] of Object.entries(node)) {
-      if (value === null && PROVIDER_YAML_DEFECTS.includes(key)) {
-        delete node[key];
-      } else {
-        withoutDefects(value);
-      }
-    }
-  }
-  return node;
-}
-
 /** pointerPart escapes one JSON-pointer token (RFC 6901). */
 function pointerPart(token) {
   return token.replaceAll('~', '~0').replaceAll('/', '~1');
@@ -108,7 +85,7 @@ export function responsePointer(document, operationId, status) {
  * `openapiFile` and returns one message per problem; an empty list means every fixture is valid.
  */
 export function checkFixtures(openapiFile, fixturesDir) {
-  const document = withoutDefects(parse(readFileSync(openapiFile, 'utf8')));
+  const document = parse(readFileSync(openapiFile, 'utf8'));
   const ajv = new Ajv2020({ allErrors: true, strict: true });
   ajv.addVocabulary(OPENAPI_FIELDS);
   addFormats(ajv);

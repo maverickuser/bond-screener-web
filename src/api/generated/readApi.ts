@@ -291,7 +291,7 @@ export interface components {
             readonly redemptionDate: string | null;
             /** @description NSDL instrument issuePrice. */
             readonly originalFaceValue: number | null;
-            /** @description NSDL instrument totalIssueSize */
+            /** @description NSDL instrument totalIssueSize, in crore rupees. */
             readonly totalIssueSize: number | null;
             /** @description NSDL instrument seniorityRepayment. */
             readonly seniorityRepayment: string | null;
@@ -482,7 +482,7 @@ export interface components {
             readonly asOfDate: string;
             readonly totals: {
                 readonly matching: number;
-                /** @description Matching bonds rated AAA */
+                /** @description Matching bonds rated AAA, AA or A. */
                 readonly ratedAOrBetter: number;
                 /** @description Distinct issuer names among matching bonds. */
                 readonly issuers: number;

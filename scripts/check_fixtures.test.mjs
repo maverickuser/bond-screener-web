@@ -103,6 +103,17 @@ describe('C-WEB-02: checkFixtures', () => {
     ]);
   });
 
+  it('stays strict: a stray key in a response schema, as an unquoted comma in YAML makes, is an error', async () => {
+    const quoted = "description: 'Matching bonds rated AAA, AA or A.'";
+    const copy = await readFile(COPY, 'utf8');
+    expect(copy).toContain(quoted);
+    const stray = join(root, 'stray-key.yaml');
+    await writeFile(stray, copy.replace(quoted, 'description: Matching bonds rated AAA, AA or A.'));
+    expect(() => checkFixtures(stray, FIXTURES)).toThrow(
+      'strict mode: unknown keyword: "AA or A."',
+    );
+  });
+
   it('rejects an empty fixtures directory', async () => {
     const dir = join(root, 'empty');
     await mkdir(dir);
