@@ -5,6 +5,8 @@
 BIN := node_modules/.bin
 TERRAFORM ?= terraform
 INFRA_DIR := infra/application
+# DPS_DIR: an optional data-processing-service checkout for check-contracts (CI has none).
+DPS_DIR ?=
 
 .PHONY: fmt lint test-unit coverage-check build check check-docs check-contracts test-integration check-infra
 
@@ -69,11 +71,12 @@ check-infra:
 test-integration: build
 	$(BIN)/playwright test
 
-## check: every real gate. The stub target below joins it in the PR that makes it real.
-check: lint test-unit coverage-check check-docs build test-integration check-infra
-
-# Stub target: it fails until the PR named in its message replaces it with the real command,
-# moves it into `check` and adds its CI stage (AGENTS.md, "Local command contract").
+## check-contracts: the OpenAPI copy against its recorded SHA-256 (and, with DPS_DIR set to a
+## data-processing-service checkout, against the recorded commit's file), the generated types against
+## the copy, and every Playwright fixture against the copy's response schemas (LLD 5, C-WEB-01/02).
 check-contracts:
-	@echo "make check-contracts arrives in W12b (the OpenAPI copy); there is no contract to check yet." >&2
-	@exit 1
+	scripts/sync_dps_openapi.sh --check $(DPS_DIR)
+	node scripts/check_fixtures.mjs
+
+## check: every real gate.
+check: lint test-unit coverage-check check-contracts check-docs build test-integration check-infra

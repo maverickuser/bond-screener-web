@@ -42,8 +42,8 @@ Rules: one behaviour per test, names are sentences, prefer the hand-written fake
 
 | ID | Case | LLD |
 |---|---|---|
-| C-WEB-01 | The OpenAPI copy equals the file at the commit recorded in `data-processing-service-copies.md`; regenerated types equal the committed ones | 5 |
-| C-WEB-02 | Every mock fixture validates against the copy's response schema for its operation and status | 5 |
+| C-WEB-01 | The OpenAPI copy equals the file at the commit recorded in `data-processing-service-copies.md` (offline by its recorded SHA-256; byte for byte against a data-processing-service checkout when one is given); regenerated types equal the committed ones; the view types and the client's return types equal the generated types (`scripts/sync_dps_openapi.test.mjs`, `src/api/contract.test.ts`) | 5 |
+| C-WEB-02 | Every mock fixture validates against the copy's response schema for its operation and status; a fixture whose name maps to no operation, or any entry that is not a lowercase `*.json` file, fails; an unresolvable response schema is reported as "no schema" (`scripts/check_fixtures.test.mjs`) | 5 |
 
 ## Integration (Playwright, mocked API)
 
