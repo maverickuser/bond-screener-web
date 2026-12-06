@@ -266,4 +266,5 @@ Stacks:
   - R4: concurrency group per ref, still never cancelled.
   - R5: I-INF-06 asserts no secrets are passed to the called `ci.yml` and `--expected-bucket-owner` on every state-bucket call.
   - R6: the Terraform outputs are assigned before they are echoed, so a failed read fails the step.
-  I-INF-06 runs the state-bucket and Terraform steps against fake commands. Size 318 production lines.
+  I-INF-06 runs the state-bucket and Terraform steps against fake commands (34 tests). Size 318 production lines.
+- 2026-12-06: W19 review round 2: approve (clean) at dc87f5f; R7 fail-closed test fakes applied in f9de481 (tests only): `aws` and `terraform` fail closed (exit 97) in every step test unless a test names its own fake, with no AWS configuration or credentials reachable. I-INF-06 has 35 tests.
