@@ -27,5 +27,5 @@ What a merge triggers, and any configuration, infrastructure or contract change.
 ## Documents updated
 
 - [ ] `docs/plans/implementation-status.md`
-- [ ] `docs/plans/active/bond-screener-webapp.md` task row and progress log
+- [ ] The plan's task row and progress log (`docs/plans/active/`), if the change has a plan
 - [ ] LLD, test catalogue, AGENTS.md, tech debt, if affected
