@@ -21,7 +21,7 @@ concurrency:
   cancel-in-progress: true
 
 # Each stage starts only when the stages it needs have passed.
-# The contracts check (W12b, in stage 4) is added by the PR that makes its `make` target real.
+# Stage 4 runs the contracts check (W12b) and then the documentation check.
 # Integration (stage 5) and contracts and docs both start after the unit tests; infrastructure
 # (stage 7) needs no earlier stage, so it runs in parallel; `ci passed` waits for every stage.
 #
@@ -92,8 +92,17 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      # check-docs needs only the Python standard library, so no npm ci; 3.9 is the minimum it
-      # supports (AGENTS.md). W12b adds setup-node, npm ci and make check-contracts to this stage.
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+          cache-dependency-path: package-lock.json
+      - run: npm ci
+      # Offline: CI has no data-processing-service checkout, so the copy is checked against the
+      # SHA-256 recorded in docs/specs/data-processing-service-copies.md (LLD 5).
+      - name: OpenAPI copy, generated types and fixtures (C-WEB-01, C-WEB-02)
+        run: make check-contracts
+      # check-docs needs only the Python standard library; 3.9 is the minimum it supports (AGENTS.md).
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: '3.9'

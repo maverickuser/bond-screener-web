@@ -43,7 +43,7 @@ Toolchain, every version pinned (exact versions; actions by commit SHA):
 - Vitest with jsdom and V8 coverage; Testing Library.
 - Playwright (Chromium, WebKit, Firefox) with `@axe-core/playwright` (4.14.1, W18).
 - ESLint with `eslint-plugin-import`; Prettier.
-- `openapi-typescript` for generated types; Ajv for fixture validation.
+- `openapi-typescript` (7.13.0) for generated types; Ajv (8.20.0, with `ajv-formats` 3.0.1 and the `yaml` 2.9.1 parser) for fixture validation (W12b). `openapi-typescript` declares a peer range of TypeScript 5 only; a `package.json` `overrides` entry resolves it to the pinned TypeScript 6 (the generated file type-checks under it).
 - Terraform 1.16.4 (the version data-processing-service pins).
 
 Runtime dependencies are React and React DOM only.
@@ -305,10 +305,10 @@ group paging --failure after retries--> group loaded with "Could not load more b
 
 ## 5. Contract consumption
 
-- **OpenAPI copy** (W12b). `docs/specs/data-processing-service-read-openapi.yaml` is a byte-for-byte copy of data-processing-service's read OpenAPI at a recorded commit of its merged `origin/main` (1.1.0 or later). `docs/specs/data-processing-service-copies.md` records the source commit. `scripts/sync_dps_openapi.sh` copies it; `--check` fails when the copy differs from the recorded commit's file (harness §13). The copy is added by W12b, after data-processing-service's routes PR (D17) has merged, not by the API client PR (W12a).
-- **Generated types** (W12b). `src/api/generated/` is generated from the copy by `openapi-typescript`. `make check-contracts` regenerates and fails on drift.
-- **View-type check** (W12b). A type-level test asserts that the W4 domain view types and the W12a client's return types match the generated types; `tsc --noEmit` fails on drift, and W12b fixes any it finds.
-- **Fixtures** (W12b). Every Playwright mock fixture under `tests/e2e/fixtures/` is validated by Ajv against the copy's response schemas in `make check-contracts`, so the mocked API cannot drift from the provider.
+- **OpenAPI copy** (W12b). `docs/specs/data-processing-service-read-openapi.yaml` is a byte-for-byte copy of data-processing-service's read OpenAPI at a recorded commit of its merged `origin/main` (1.1.0 or later). `docs/specs/data-processing-service-copies.md` records the source commit (full SHA) and the copy's SHA-256. `scripts/sync_dps_openapi.sh DPS_CHECKOUT` copies it with `git show origin/main:<path>` (never the working tree; the caller fetches first), rewrites both record lines and regenerates the types (harness §13). `--check` changes nothing and fails on drift. Without a checkout (CI, which cannot read the private data-processing-service repository) it fails when the copy's SHA-256 differs from the recorded one. With a checkout (`make check-contracts DPS_DIR=<checkout>`) it also fails when the recorded commit is not on the checkout's `origin/main` or the copy differs byte for byte from that commit's file, and it notes, without failing, a newer file on `origin/main` (re-sync in a `docs/` PR). The copy was added by W12b at data-processing-service `0621982` (PR #113), after its routes PR (D17) merged. Prettier ignores the copy.
+- **Generated types** (W12b). `src/api/generated/readApi.ts` is generated from the copy by `openapi-typescript --immutable` (readonly types, like the view types). `make check-contracts` regenerates it in memory (`--check`) and fails on drift. Prettier ignores it; ESLint and `tsc` check it; coverage excludes it, and it is not counted as production lines.
+- **View-type check** (W12b). `src/api/contract.test.ts` asserts with `expectTypeOf(...).toEqualTypeOf(...)` that the API enums, the W4 view types and the W12a client's return types equal the generated schemas and the 200 bodies of `listScreenerBonds` and `getScreenerFacets`; `tsc --noEmit` (`make lint`) fails on drift. W12b found none.
+- **Fixtures** (W12b). `scripts/check_fixtures.mjs`, run by `make check-contracts`, validates every `*.json` under `tests/e2e/fixtures/` with Ajv (JSON Schema 2020-12, strict, `format` checked) against the copy's response schema for its operation and status. A fixture's name gives both: `bonds-`, `groups-` and `group-` are `listScreenerBonds` 200 bodies, `facets` `getScreenerFacets` 200 bodies; a fixture matching no prefix fails. The bodies specs derive from fixtures inline and the mock's problem bodies (`{}`) are not validated (tech debt). The copy has an unquoted comma in a flow-style description (`ScreenerFacets.totals.ratedAOrBetter`), which YAML parses as a stray null-valued key `AA or A.`; the validator drops that named key and stays strict for every other unknown keyword, until data-processing-service fixes its source (tech debt).
 
 ## 6. Security and data
 
@@ -420,12 +420,12 @@ Permissions, least privilege, scoped to this repository's resources where the se
 | `make coverage-check` | Fails unless unit line coverage of authored code under `src/` (generated types excluded) is strictly greater than 95% | Node |
 | `make test-integration` | Builds the site and runs Playwright against it, serving the build with the production headers of section 6 and the mocked `/v1/screener/*` from one local origin, on Chromium, WebKit and Firefox, and the responsive spec (I-WEB-10) also on WebKit with an iPhone 15 profile | Node, Playwright browsers |
 | `make build` | Vite production build into `dist/`, then the 200 KB gzipped JS budget (`scripts/check_bundle.mjs`, section 7) | Node |
-| `make check-contracts` | OpenAPI copy `--check`, generated-type drift, fixture validation | Node |
+| `make check-contracts` | `scripts/sync_dps_openapi.sh --check` (the copy against its recorded SHA-256, and against the recorded commit's file when `DPS_DIR` names a data-processing-service checkout; the generated types against the copy), then `scripts/check_fixtures.mjs` (section 5) | Node; `DPS_DIR` optional |
 | `make check-docs` | `scripts/test_check_docs.py` (U-WEB-19) then `scripts/check_docs.py`, both with `python3 -I` and the standard library only: relative links (resolved case-sensitively against the visible files; a leading `/` is the repository root and a link leaving it fails), backticked paths in AGENTS.md, the AGENTS.md repository map (every listed path exists; every top-level directory and `src/*` module is listed), `make` targets named in documents (completed plans skipped) and every Makefile target named in AGENTS.md, and the decision-record index (the harness §7.1 checks); fenced code blocks, code spans (for links) and footnotes are skipped, only code spans starting with `make ` are commands, and each finding says how to fix it | Python 3.9 or later (CI pins 3.9) |
 | `make check-infra` | `terraform fmt -check`, the zone guard (no `aws_route53_zone` resource in HCL, no `aws_route53_zone` key at all in `*.tf.json`, and no module; section 8), `init -backend=false`, `validate`, mocked `terraform test` | Terraform 1.16.4, no credentials |
 | `make check` | Every target above except `fmt` | All of the above |
 
-No target is a placeholder that succeeds. The bootstrap PR (W2) defines every target. Those with nothing to check until a later PR are stubs that fail: each exits 1 with "arrives in <PR>". There is now one: `check-contracts` (until the OpenAPI copy, W12b). The bootstrap had four; `check-docs` became real in W3, `check-infra` in W14 and `test-integration` in W16. A stub target is left out of `make check` and has no CI stage until its PR replaces it with the real command. That PR adds the CI stage and moves the target into `make check`. AGENTS.md states this rule and lists the targets; `make check-docs` fails when a document names a target the Makefile lacks.
+No target is a placeholder that succeeds. The bootstrap PR (W2) defines every target. Those with nothing to check until a later PR were stubs that failed: each exited 1 with "arrives in <PR>". None remains: the bootstrap had four; `check-docs` became real in W3, `check-infra` in W14, `test-integration` in W16 and `check-contracts` in W12b. A stub target is left out of `make check` and has no CI stage until its PR replaces it with the real command. That PR adds the CI stage and moves the target into `make check`. AGENTS.md states this rule and lists the targets; `make check-docs` fails when a document names a target the Makefile lacks.
 
 ### 9.2 `ci.yml`
 
@@ -435,7 +435,7 @@ No target is a placeholder that succeeds. The bootstrap PR (W2) defines every ta
   1. install (`npm ci`, cached by lockfile);
   2. lint;
   3. unit tests and coverage;
-  4. contracts and docs (`make check-docs` from W3; `make check-contracts` joins it in W12b);
+  4. contracts and docs (`make check-contracts` from W12b, with `npm ci`, then `make check-docs` from W3);
   5. integration (Playwright, browsers installed by `npx playwright install --with-deps chromium webkit firefox` at the pinned version; from W16, after the unit tests, in parallel with stage 4);
   6. build (budget);
   7. infrastructure checks;

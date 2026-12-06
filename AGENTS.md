@@ -2,7 +2,7 @@
 
 This file follows the open [AGENTS.md](https://github.com/agentsmd/agents.md) convention. It is the entry point for any coding agent or new contributor and links to detailed documents rather than repeating them.
 
-Only the toolchain, the quality gates, CI, a placeholder app shell, the domain (`src/domain`: filters, canonical query, sort, volume period, formatting, view types, presets, active tags, enum labels, columns, cell text, explanations, histogram bars, the stale rule, empty-state suggestions), the info button with its popover, the filter rail, the search box, the results header, the toolbar with its columns menu, the results table with its cards, row detail and paging states, the stale banner, empty state and list states, and the page layout with its filter drawer and footer (`src/components`), the app wiring that joins them to the state and API modules (`src/app`: the screener page, its hooks and injected browser dependencies), the site stylesheet with its light and dark palettes, component styles and self-hosted Inter (`src/app/styles.css`, `public/fonts`), the state module's URL codec, preferences storage, random source and query lifecycle (`src/state`), the API client (`src/api`: `HttpScreenerClient` and `withRetries`), the Playwright suite on a mocked API under the production headers (`tests/e2e`: I-WEB-01 to I-WEB-14: behaviour, responsive layout, accessibility with axe-core, CSP and first paint), the JS budget in `make build` (`scripts/check_bundle.mjs`) and the Terraform root (never applied) are built; nothing is deployed. `docs/plans/implementation-status.md` records what is built, verified and deployed. Only claim a module, command or feature exists after inspecting the checkout.
+Only the toolchain, the quality gates, CI, a placeholder app shell, the domain (`src/domain`: filters, canonical query, sort, volume period, formatting, view types, presets, active tags, enum labels, columns, cell text, explanations, histogram bars, the stale rule, empty-state suggestions), the info button with its popover, the filter rail, the search box, the results header, the toolbar with its columns menu, the results table with its cards, row detail and paging states, the stale banner, empty state and list states, and the page layout with its filter drawer and footer (`src/components`), the app wiring that joins them to the state and API modules (`src/app`: the screener page, its hooks and injected browser dependencies), the site stylesheet with its light and dark palettes, component styles and self-hosted Inter (`src/app/styles.css`, `public/fonts`), the state module's URL codec, preferences storage, random source and query lifecycle (`src/state`), the API client (`src/api`: `HttpScreenerClient` and `withRetries`), the Playwright suite on a mocked API under the production headers (`tests/e2e`: I-WEB-01 to I-WEB-14: behaviour, responsive layout, accessibility with axe-core, CSP and first paint), the JS budget in `make build` (`scripts/check_bundle.mjs`), the contract checks (`make check-contracts`: the read OpenAPI copy of data-processing-service with its provenance, the types generated from it in `src/api/generated`, and Ajv validation of the Playwright fixtures) and the Terraform root (never applied) are built; nothing is deployed. `docs/plans/implementation-status.md` records what is built, verified and deployed. Only claim a module, command or feature exists after inspecting the checkout.
 
 ## Purpose
 
@@ -38,12 +38,16 @@ playwright.config.ts      Playwright on the built site (vite preview, with the p
 tsconfig.json             strict TypeScript for src/; tsconfig.node.json for config files, scripts and tests/
                           (Node only); tsconfig.e2e.json for tests/e2e (Node and the DOM library)
 index.html                Vite entry page; links src/app/styles.css
-docs/                     specs/ (LLD), decisions/, plans/, engineering/; map in docs/README.md
+docs/                     specs/ (LLD; data-processing-service-read-openapi.yaml, a byte-for-byte copy,
+                          and data-processing-service-copies.md, its provenance), decisions/, plans/,
+                          engineering/; map in docs/README.md
 scripts/                  check_coverage.mjs (coverage gate) and tests, check_bundle.mjs (the 200 KB
                           gzipped JS budget, LLD 7) and tests, module_rules.test.mjs (U-WEB-16),
                           check_docs.py (documentation check) and test_check_docs.py (U-WEB-19),
                           no_yield_labels.test.mjs (U-WEB-12 guard over src/ and index.html),
-                          styles.test.mjs (U-WEB-20: palettes, contrast, components, motion, fonts)
+                          styles.test.mjs (U-WEB-20: palettes, contrast, components, motion, fonts),
+                          sync_dps_openapi.sh (copy and --check of the OpenAPI copy) and
+                          check_fixtures.mjs (Ajv over tests/e2e/fixtures), each with tests (C-WEB-01, C-WEB-02)
 src/
   domain/                 pure TypeScript: API enums, filters, canonicalQuery, sort, volume period,
                           format, the view types of rows, groups and facets, presets, active tags,
@@ -52,7 +56,10 @@ src/
                           rule (staleness.ts) and the empty-state suggestions (suggestions.ts)
   api/                    client.ts (ScreenerClient and HttpScreenerClient, the only fetch caller), queries.ts
                           (canonical bonds and facets paths), shape.ts (response shape checks), errors.ts
-                          (ApiError kinds), retries.ts (withRetries); generated/ arrives in W12b
+                          (ApiError kinds), retries.ts (withRetries), contract.test.ts (C-WEB-01: view
+                          types equal the generated types)
+  api/generated/          readApi.ts, generated from the OpenAPI copy by openapi-typescript; never edit it
+                          (re-sync instead); excluded from Prettier, coverage and the line count
   state/                  url.ts (URL codec and history writer), preferences.ts (bs-prefs storage),
                           random.ts (the random source), queryLifecycle.ts (debounce, abort, paging,
                           retry states)
@@ -87,7 +94,7 @@ infra/
   pull_request_template.md
 ```
 
-Later PRs add their directories here, each with its row. `make check-docs` fails while a directory is missing from this map or the map names one that is gone, so this file names only paths that exist.
+Later PRs add their directories here, each with its row (W12b added `src/api/generated`). `make check-docs` fails while a directory is missing from this map or the map names one that is gone, so this file names only paths that exist.
 
 ## Local command contract
 
@@ -103,15 +110,10 @@ Needs Node.js 26.13.1 (`.nvmrc`) and `npm ci`; `make test-integration` also need
 | `make test-integration` | Runs `make build`, then Playwright against the built site served by `vite preview` on one local origin with the production headers of `infra/application/site-headers.json`, with `/v1/screener/*` mocked on that origin by route interception, on Chromium, WebKit and Firefox (and the responsive spec on a WebKit iPhone profile) |
 | `make check-docs` | Runs the U-WEB-19 self-test (`scripts/test_check_docs.py`), then `scripts/check_docs.py`: relative links, backticked paths and the repository map in this file, `make` targets named in documents (and every Makefile target named here), and the decision-record index; each finding says how to fix it |
 | `make check-infra` | `terraform fmt -check`, a guard that no hosted zone or module is declared in `infra/application` (I-INF-04), `init -backend=false`, `validate` and the mocked `terraform test` of `infra/application`; no AWS credentials |
-| `make check` | Every real gate: `lint`, `test-unit`, `coverage-check`, `check-docs`, `build`, `test-integration`, `check-infra` |
+| `make check-contracts` | `scripts/sync_dps_openapi.sh --check`: the OpenAPI copy against the SHA-256 recorded in `docs/specs/data-processing-service-copies.md` (offline; with `DPS_DIR=<data-processing-service checkout>` also byte for byte against the recorded commit's file) and `src/api/generated` against the copy; then `scripts/check_fixtures.mjs`: every Playwright fixture against the copy's response schema (C-WEB-01, C-WEB-02) |
+| `make check` | Every real gate: `lint`, `test-unit`, `coverage-check`, `check-contracts`, `check-docs`, `build`, `test-integration`, `check-infra` |
 
-Stub targets. No target is a placeholder that succeeds. This one exists now so documents can name it, but it fails: its recipe prints "arrives in <PR>" and exits 1 (make exits non-zero), until that PR replaces it with the real command:
-
-| Command | Arrives in |
-|---|---|
-| `make check-contracts` | W12b |
-
-Rule: a stub target stays out of `make check` and has no CI stage. The PR that makes it real moves it into `make check`, adds its CI stage, and updates this table.
+Stub targets. No target is a placeholder that succeeds, and none is a stub now (`make check-contracts`, the last, became real in W12b). Rule for any future stub: its recipe prints "arrives in <PR>" and exits 1, it stays out of `make check` and has no CI stage, and the PR that makes it real moves it into `make check` and adds its CI stage.
 
 ## Implementation invariants
 

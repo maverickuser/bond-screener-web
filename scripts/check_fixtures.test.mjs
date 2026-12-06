@@ -1,0 +1,174 @@
+// C-WEB-02: every Playwright mock fixture validates against the OpenAPI copy's response schema for
+// its operation and status (scripts/check_fixtures.mjs, LLD 5).
+import { execFile } from 'node:child_process';
+import { copyFile, mkdir, mkdtemp, readFile, readdir, rm, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { promisify } from 'node:util';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { parse } from 'yaml';
+import { FIXTURES_DIR, OPENAPI_COPY, checkFixtures, responsePointer } from './check_fixtures.mjs';
+
+const run = promisify(execFile);
+const ROOT = join(import.meta.dirname, '..');
+const SCRIPT = join(import.meta.dirname, 'check_fixtures.mjs');
+const COPY = join(ROOT, OPENAPI_COPY);
+const FIXTURES = join(ROOT, FIXTURES_DIR);
+
+let root;
+let count = 0;
+
+/**
+ * fixturesWith copies the real fixtures into a new directory, applies `change` to the named one's
+ * parsed body (or writes extra files from `extra`), and returns the directory.
+ * @param {{ name?: string, change?: (body: any) => void, extra?: Record<string, unknown> }} options
+ */
+async function fixturesWith({ name, change = () => {}, extra = {} } = {}) {
+  count += 1;
+  const dir = join(root, `fixtures-${count}`);
+  await mkdir(dir);
+  for (const file of await readdir(FIXTURES)) {
+    await copyFile(join(FIXTURES, file), join(dir, file));
+  }
+  if (name !== undefined) {
+    const body = JSON.parse(await readFile(join(dir, name), 'utf8'));
+    change(body);
+    await writeFile(join(dir, name), JSON.stringify(body));
+  }
+  for (const [file, body] of Object.entries(extra)) {
+    await writeFile(join(dir, file), JSON.stringify(body));
+  }
+  return dir;
+}
+
+beforeAll(async () => {
+  root = await mkdtemp(join(tmpdir(), 'check-fixtures-'));
+});
+
+afterAll(async () => {
+  await rm(root, { recursive: true, force: true });
+});
+
+describe('C-WEB-02: checkFixtures', () => {
+  it('accepts every committed fixture', () => {
+    expect(checkFixtures(COPY, FIXTURES)).toEqual([]);
+  });
+
+  it('rejects a bonds fixture with a renamed required field, naming the file, operation and path', async () => {
+    const dir = await fixturesWith({
+      name: 'bonds-page-1.json',
+      change: (body) => {
+        body.items[0].issuer_name = body.items[0].issuerName;
+        delete body.items[0].issuerName;
+      },
+    });
+    expect(checkFixtures(COPY, dir)).toEqual([
+      "bonds-page-1.json (listScreenerBonds 200): /items/0 must have required property 'issuerName'",
+    ]);
+  });
+
+  it('rejects a value outside an enum, a wrong type and a malformed date', async () => {
+    const dir = await fixturesWith({
+      name: 'groups-page-1.json',
+      change: (body) => {
+        body.volumePeriod = '2W';
+        body.groups[0].bondCount = '3';
+        body.asOfDate = '27/11/2026';
+      },
+    });
+    const problems = checkFixtures(COPY, dir).join('\n');
+    expect(problems).toContain(
+      'groups-page-1.json (listScreenerBonds 200): /volumePeriod must be equal to one of the allowed values',
+    );
+    expect(problems).toContain('/groups/0/bondCount must be integer');
+    expect(problems).toContain('/asOfDate must match format "date"');
+  });
+
+  it('checks facets fixtures against the facets schema, including its fixed group sizes', async () => {
+    const dir = await fixturesWith({
+      name: 'facets-filtered.json',
+      change: (body) => {
+        body.groups.ratingGrade.pop();
+      },
+    });
+    expect(checkFixtures(COPY, dir)).toEqual([
+      'facets-filtered.json (getScreenerFacets 200): /groups/ratingGrade must NOT have fewer than 7 items',
+    ]);
+  });
+
+  it('rejects a fixture whose name maps to no operation', async () => {
+    const dir = await fixturesWith({ extra: { 'problem-500.json': { type: 'about:blank' } } });
+    expect(checkFixtures(COPY, dir)).toEqual([
+      'problem-500.json: no operation for this name; add its prefix to FIXTURE_OPERATIONS',
+    ]);
+  });
+
+  it('rejects an empty fixtures directory', async () => {
+    const dir = join(root, 'empty');
+    await mkdir(dir);
+    expect(checkFixtures(COPY, dir)).toEqual([`${dir} has no fixtures to validate`]);
+  });
+});
+
+describe('responsePointer', () => {
+  const document = parse(
+    [
+      'paths:',
+      '  /a/b:',
+      '    get:',
+      '      operationId: getAB',
+      '      responses:',
+      "        '200': { content: { application/json: { schema: { type: object } } } }",
+      "        '500': { $ref: '#/components/responses/Failure' }",
+      "        '204': { description: none }",
+      'components:',
+      '  responses:',
+      '    Failure: { content: { application/problem+json: { schema: { type: object } } } }',
+    ].join('\n'),
+  );
+
+  it('points at an inline JSON body schema, escaping the path', () => {
+    expect(responsePointer(document, 'getAB', '200')).toBe(
+      '#/paths/~1a~1b/get/responses/200/content/application~1json/schema',
+    );
+  });
+
+  it('follows a $ref to a shared response and accepts problem+json', () => {
+    expect(responsePointer(document, 'getAB', '500')).toBe(
+      '#/components/responses/Failure/content/application~1problem+json/schema',
+    );
+  });
+
+  it('throws for a status without a JSON body, an unknown status and an unknown operation', () => {
+    expect(() => responsePointer(document, 'getAB', '204')).toThrow(
+      'getAB has no JSON body for status 204',
+    );
+    expect(() => responsePointer(document, 'getAB', '404')).toThrow(
+      'getAB has no JSON body for status 404',
+    );
+    expect(() => responsePointer(document, 'getCD', '200')).toThrow(
+      'the copy has no operation getCD',
+    );
+  });
+});
+
+describe('check_fixtures.mjs', () => {
+  it('exits 0 on the committed fixtures', async () => {
+    const { stdout } = await run('node', [SCRIPT], { cwd: ROOT });
+    expect(stdout).toContain('Every fixture in tests/e2e/fixtures matches');
+  });
+
+  it('exits 1 and lists the problems when a fixture drifts', async () => {
+    const dir = await fixturesWith({
+      name: 'bonds-empty.json',
+      change: (body) => {
+        delete body.nextToken;
+      },
+    });
+    const failure = await run('node', [SCRIPT, COPY, dir]).catch((error) => error);
+    expect(failure.code).toBe(1);
+    expect(failure.stderr).toContain(
+      "bonds-empty.json (listScreenerBonds 200): / must have required property 'nextToken'",
+    );
+  });
+});
