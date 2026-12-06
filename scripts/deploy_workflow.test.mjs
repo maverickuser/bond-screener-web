@@ -75,10 +75,13 @@ async function runGate(role, zone, ref = 'refs/heads/main') {
 
 /**
  * runStep runs the deploy step whose script matches `pattern` with fake commands first on the PATH;
- * each fake is a shell script body that sees its arguments as "$@" and logs them. It resolves to the
- * exit code, the output, the fakes' calls (one line each) and the GITHUB_ENV file.
+ * each fake is a shell script body that sees its arguments as "$@" and logs them. `aws` and
+ * `terraform` always fail closed (FAIL_CLOSED) unless the test names its own fake, and no AWS
+ * configuration, credentials or instance metadata are reachable, so a step can never reach AWS. It
+ * resolves to the exit code, the output, the fakes' calls (one line each) and the GITHUB_ENV file.
  */
-async function runStep(pattern, fakes, env = {}) {
+async function runStep(pattern, ownFakes, env = {}) {
+  const fakes = { aws: FAIL_CLOSED, terraform: FAIL_CLOSED, ...ownFakes };
   count += 1;
   const dir = join(root, `step-${count}`);
   await mkdir(dir);
@@ -94,7 +97,15 @@ async function runStep(pattern, fakes, env = {}) {
     await chmod(join(dir, name), 0o755);
   }
   const options = {
-    env: { PATH: `${dir}:${process.env.PATH}`, GITHUB_ENV: githubEnv, ...deploy.env, ...env },
+    env: {
+      PATH: `${dir}:${process.env.PATH}`,
+      GITHUB_ENV: githubEnv,
+      ...deploy.env,
+      ...env,
+      AWS_CONFIG_FILE: '/dev/null',
+      AWS_SHARED_CREDENTIALS_FILE: '/dev/null',
+      AWS_EC2_METADATA_DISABLED: 'true',
+    },
   };
   const script = steps('deploy')[stepIndex(pattern)].run;
   let result;
@@ -110,6 +121,9 @@ async function runStep(pattern, fakes, env = {}) {
     githubEnv: await readFile(githubEnv, 'utf8'),
   };
 }
+
+/** FAIL_CLOSED is the default `aws` and `terraform` of runStep: any call a test did not expect fails. */
+const FAIL_CLOSED = 'echo "unexpected $0 $*" >&2; exit 97';
 
 /** fakeAws answers head-bucket with `head` ('ok', '404' or '403') and every other call with success. */
 function fakeAws(head) {
@@ -304,6 +318,13 @@ describe('the deploy steps', () => {
     expect(result.stdout).toContain('::error::The state bucket is inaccessible');
     expect(result.stdout).toContain('(403) when calling the HeadBucket operation: Forbidden');
     expect(result.calls.map((call) => call.split(' ')[2])).toEqual(['head-bucket']);
+  });
+
+  it('fail closed when a step calls aws that the test did not fake', async () => {
+    const result = await runStep(/get-caller-identity/, {});
+    expect(result.code).toBe(97);
+    expect(result.stderr).toContain('unexpected');
+    expect(result.stderr).toContain('aws sts get-caller-identity');
   });
 
   it('initialise the backend in the same region as var.aws_region and apply with the zone secret', () => {
