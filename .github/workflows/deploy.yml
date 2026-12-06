@@ -15,7 +15,7 @@ permissions:
 # One deploy at a time, and a running deploy is never cancelled: a cancelled apply could leave the
 # Terraform state locked or the site half uploaded. A newer run waits for the running one.
 concurrency:
-  group: bond-screener-web-deploy
+  group: bond-screener-web-deploy-${{ github.ref }}
   cancel-in-progress: false
 
 env:
@@ -111,29 +111,35 @@ jobs:
           aws route53 get-hosted-zone --id "$TF_VAR_hosted_zone_id" > "$RUNNER_TEMP/zone.json"
           jq -e '.HostedZone.Name == "kagent.app." and .HostedZone.Config.PrivateZone == false' "$RUNNER_TEMP/zone.json" >/dev/null ||
             { echo "::error::HOSTED_ZONE_ID is not the public kagent.app zone."; exit 1; }
-      - name: Create the Terraform state bucket if absent
+      - name: Create the Terraform state bucket if absent and enforce its settings
         run: |
           set -euo pipefail
           if probe="$(aws s3api head-bucket --bucket "$STATE_BUCKET" --expected-bucket-owner "$ACCOUNT_ID" 2>&1)"; then
             echo "The state bucket exists."
           elif grep -q '(404)' <<<"$probe"; then
             aws s3api create-bucket --bucket "$STATE_BUCKET" --region "$TF_VAR_aws_region" --create-bucket-configuration "LocationConstraint=$TF_VAR_aws_region"
-            aws s3api put-public-access-block --bucket "$STATE_BUCKET" --public-access-block-configuration BlockPublicAcls=true,IgnorePublicAcls=true,BlockPublicPolicy=true,RestrictPublicBuckets=true
-            aws s3api put-bucket-versioning --bucket "$STATE_BUCKET" --versioning-configuration Status=Enabled
-            aws s3api put-bucket-encryption --bucket "$STATE_BUCKET" --server-side-encryption-configuration '{"Rules":[{"ApplyServerSideEncryptionByDefault":{"SSEAlgorithm":"AES256"}}]}'
             aws s3api wait bucket-exists --bucket "$STATE_BUCKET"
           else
             echo "::error::The state bucket is inaccessible or owned by another account."
+            echo "$probe"
             exit 1
           fi
+          # Idempotent, so applied on every deploy: a bucket left half configured by a failed run, or
+          # changed since, gets these settings back.
+          aws s3api put-public-access-block --bucket "$STATE_BUCKET" --expected-bucket-owner "$ACCOUNT_ID" --public-access-block-configuration BlockPublicAcls=true,IgnorePublicAcls=true,BlockPublicPolicy=true,RestrictPublicBuckets=true
+          aws s3api put-bucket-versioning --bucket "$STATE_BUCKET" --expected-bucket-owner "$ACCOUNT_ID" --versioning-configuration Status=Enabled
+          aws s3api put-bucket-encryption --bucket "$STATE_BUCKET" --expected-bucket-owner "$ACCOUNT_ID" --server-side-encryption-configuration '{"Rules":[{"ApplyServerSideEncryptionByDefault":{"SSEAlgorithm":"AES256"}}]}'
       # Reads the origin secret from SSM into the state; the plan redacts it (LLD 8).
       - name: Terraform init and apply infra/application
         run: |
           set -euo pipefail
           terraform -chdir=infra/application init -input=false -lockfile=readonly "-backend-config=region=$TF_VAR_aws_region"
           terraform -chdir=infra/application apply -input=false -auto-approve -lock-timeout=10m
-          echo "SITE_BUCKET=$(terraform -chdir=infra/application output -raw site_bucket_name)" >> "$GITHUB_ENV"
-          echo "DISTRIBUTION_ID=$(terraform -chdir=infra/application output -raw distribution_id)" >> "$GITHUB_ENV"
+          # Assigned first: set -e does not see a failure inside a substitution within echo's arguments.
+          bucket="$(terraform -chdir=infra/application output -raw site_bucket_name)"
+          distribution="$(terraform -chdir=infra/application output -raw distribution_id)"
+          echo "SITE_BUCKET=$bucket" >> "$GITHUB_ENV"
+          echo "DISTRIBUTION_ID=$distribution" >> "$GITHUB_ENV"
       # No --delete: pages cached before this deploy keep their assets (LLD 9.3).
       - name: Upload the hashed assets with immutable caching
         run: aws s3 sync dist/assets "s3://$SITE_BUCKET/assets" --no-progress --cache-control "public, max-age=31536000, immutable"

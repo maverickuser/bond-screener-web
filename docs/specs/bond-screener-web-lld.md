@@ -447,14 +447,14 @@ No target is a placeholder that succeeds. The bootstrap PR (W2) defines every ta
 ### 9.3 `deploy.yml`
 
 ```text
-on: push to main, workflow_dispatch; concurrency group bond-screener-web-deploy, never cancelled
+on: push to main, workflow_dispatch; concurrency group bond-screener-web-deploy-<github.ref>, never cancelled
 gate (no environment):   active = github.ref == 'refs/heads/main' && secrets.AWS_ROLE_TO_ASSUME != '' && secrets.HOSTED_ZONE_ID != ''
                          on any other ref: writes a notice "Deploy inactive: deploys run only from refs/heads/main, not <ref>" and succeeds
                          without both secrets: writes a notice "Deploy inactive: AWS_ROLE_TO_ASSUME and HOSTED_ZONE_ID are not set" and succeeds
 checks  (if active):     uses ci.yml on the same commit with upload_dist: true; its build stage uploads dist/ as site-dist
 deploy  (if active, after checks, environment prod, id-token: write):
   1. assume the role by OIDC; verify the zone is the public kagent.app zone and record the account (masked)
-  2. create the state bucket if absent
+  2. create the state bucket if absent; on every deploy, set its public access block, versioning and SSE-S3 (idempotent), all with --expected-bucket-owner
   3. terraform init and apply infra/application (TF_VAR_hosted_zone_id from the secret); this reads the origin secret from SSM
   4. upload dist/assets/ with immutable caching (no delete, so pages cached before the deploy keep their assets)
   5. upload fonts, then index.html last, with no-cache
@@ -463,6 +463,7 @@ smoke   (if active, after deploy): scripts/smoke.sh (S-WEB-01) against https://b
 ```
 
 - Only `main` deploys (W19, owner's decision): the gate compares `github.ref` with `refs/heads/main`, as data-processing-service's deploy workflow does, so a `workflow_dispatch` run on any other branch, tag or ref is inactive exactly like a run without the secrets (notice, success, no later job). The ref is compared in the gate step rather than in a job-level `if` so that it writes the notice. As defence in depth, the owner should also limit the `prod` environment's deployment branches to `main`, so that a changed workflow on another branch cannot reach the role either.
+- Concurrency is per ref (`bond-screener-web-deploy-${{ github.ref }}`, W19 review R4), so a manual run on another ref, which the gate makes inactive, never waits behind or holds back a `main` deploy; deploys of `main` still run one at a time and are never cancelled.
 - Every job after the gate has `needs: gate` and `if: needs.gate.outputs.active == 'true'`. The workflow's permission is `contents: read`; the gate has none, and only the deploy job has `id-token: write` and the `prod` environment. The gate reads repository secrets (it has no environment), so both secrets are repository secrets.
 - One region: the workflow's `TF_VAR_aws_region` (`ap-south-1`) is `var.aws_region`, the region of the AWS credentials and the backend's `-backend-config=region=` at `terraform init`. It must equal data-processing-service's region, because the origin-secret parameter is read through the default provider (W14 review R7, W15 review R2).
 - Fonts (`public/fonts`) are not content-hashed, so they are uploaded with `no-cache` like `index.html`; `dist/` holds nothing else (`public/` holds only `fonts/`, which I-INF-06 checks). The account ID is masked in the log, and `configure-aws-credentials` masks it too.
@@ -484,7 +485,7 @@ smoke   (if active, after deploy): scripts/smoke.sh (S-WEB-01) against https://b
   - A notice "Deploy inactive: AWS_ROLE_TO_ASSUME and HOSTED_ZONE_ID are not set" and no later job: expected until the owner sets both repository secrets (decision 0002).
   - A notice "Deploy inactive: deploys run only from refs/heads/main, not <ref>": a manual run was started on another branch or tag; rerun it on `main`. Only `main` deploys.
   - The zone check fails: `HOSTED_ZONE_ID` is not the public `kagent.app` zone; correct the secret.
-  - The state bucket is "inaccessible or owned by another account": the assumed name is taken (section 10); choose a new name in `versions.tf` and the workflow together.
+  - The state bucket is "inaccessible or owned by another account": the step prints S3's answer below the error. A `403` means either the assumed name is taken by another account (section 10; choose a new name in `versions.tf` and the workflow together) or the role lacks an S3 permission on the bucket (section 8.1; add it). A failure in one of the bucket settings that follow (public access block, versioning, encryption) is a missing permission for that call, because each call is repeated on every deploy.
   - The apply fails reading SSM: the role lacks `ssm:GetParameter` (or `kms:Decrypt`) on the origin-secret parameter (section 8.1), or the parameter does not exist yet. It fails on the alias records: a `bonds.kagent.app` record already exists and is never overwritten; remove it deliberately or stop. A state lock left by a killed run (the workflow never cancels one, but a runner can die): the owner confirms no deploy is running, then deletes the lock file `application/terraform.tfstate.tflock` from the state bucket.
   - S-WEB-01 fails after a good apply: its `::error::` line names the check. A wrong CSP or `Cache-Control` points at the headers policy or an upload step; a facets `403` is the origin-secret entry above; a facets call that never hits the cache points at the screener cache policy.
 - **No notifications for the pilot.** The alarm topic has no subscriber while `alert_email` is unset. This is an accepted risk and tech debt, and no rollout step depends on it.

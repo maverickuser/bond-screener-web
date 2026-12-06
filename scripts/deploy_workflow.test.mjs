@@ -2,7 +2,7 @@
 // decision 0002), checked statically, and the gate step's script run with the secrets set or not.
 // Nothing here talks to GitHub or AWS.
 import { execFile } from 'node:child_process';
-import { mkdtemp, readFile, readdir, rm } from 'node:fs/promises';
+import { chmod, mkdir, mkdtemp, readFile, readdir, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { promisify } from 'node:util';
@@ -73,6 +73,56 @@ async function runGate(role, zone, ref = 'refs/heads/main') {
   return { output: (await readFile(output, 'utf8')).trim(), stdout };
 }
 
+/**
+ * runStep runs the deploy step whose script matches `pattern` with fake commands first on the PATH;
+ * each fake is a shell script body that sees its arguments as "$@" and logs them. It resolves to the
+ * exit code, the output, the fakes' calls (one line each) and the GITHUB_ENV file.
+ */
+async function runStep(pattern, fakes, env = {}) {
+  count += 1;
+  const dir = join(root, `step-${count}`);
+  await mkdir(dir);
+  const calls = join(dir, 'calls');
+  const githubEnv = join(dir, 'github-env');
+  await writeFile(calls, '');
+  await writeFile(githubEnv, '');
+  for (const [name, body] of Object.entries(fakes)) {
+    await writeFile(
+      join(dir, name),
+      `#!/usr/bin/env bash\necho "${name} $*" >> "${calls}"\n${body}\n`,
+    );
+    await chmod(join(dir, name), 0o755);
+  }
+  const options = {
+    env: { PATH: `${dir}:${process.env.PATH}`, GITHUB_ENV: githubEnv, ...deploy.env, ...env },
+  };
+  const script = steps('deploy')[stepIndex(pattern)].run;
+  let result;
+  try {
+    result = { code: 0, ...(await run('bash', ['-c', script], options)) };
+  } catch (caught) {
+    const error = /** @type {{ code: number, stdout: string, stderr: string }} */ (caught);
+    result = { code: error.code, stdout: error.stdout, stderr: error.stderr };
+  }
+  return {
+    ...result,
+    calls: (await readFile(calls, 'utf8')).trim().split('\n').filter(Boolean),
+    githubEnv: await readFile(githubEnv, 'utf8'),
+  };
+}
+
+/** fakeAws answers head-bucket with `head` ('ok', '404' or '403') and every other call with success. */
+function fakeAws(head) {
+  const errors = {
+    404: 'An error occurred (404) when calling the HeadBucket operation: Not Found',
+    403: 'An error occurred (403) when calling the HeadBucket operation: Forbidden',
+  };
+  const answer = head === 'ok' ? 'exit 0' : `echo "${errors[head]}" >&2; exit 254`;
+  return { aws: `if [ "$2" = head-bucket ]; then ${answer}; fi` };
+}
+
+const PUTS = ['put-public-access-block', 'put-bucket-versioning', 'put-bucket-encryption'];
+
 describe('deploy.yml triggers and concurrency', () => {
   it('runs on push to main and manual dispatch only, never on a pull request', () => {
     expect(Object.keys(deploy.on).sort()).toEqual(['push', 'workflow_dispatch']);
@@ -80,9 +130,9 @@ describe('deploy.yml triggers and concurrency', () => {
     expect(deployText).not.toMatch(/pull_request/);
   });
 
-  it('runs one deploy at a time and never cancels one in progress', () => {
+  it('runs one deploy at a time per ref and never cancels one in progress', () => {
     expect(deploy.concurrency).toEqual({
-      group: 'bond-screener-web-deploy',
+      group: 'bond-screener-web-deploy-${{ github.ref }}',
       'cancel-in-progress': false,
     });
     for (const job of Object.values(deploy.jobs)) {
@@ -159,6 +209,7 @@ describe('the jobs after the gate', () => {
     const checks = deploy.jobs.checks;
     expect(checks.uses).toBe('./.github/workflows/ci.yml');
     expect(checks.with).toEqual({ upload_dist: true });
+    expect(checks.secrets).toBeUndefined();
     expect(checks.permissions).toEqual({ contents: 'read' });
     const download = steps('deploy').find((step) =>
       step.uses?.startsWith('actions/download-artifact@'),
@@ -227,6 +278,34 @@ describe('the deploy steps', () => {
     expect(bucket).toBeLessThan(stepIndex(/terraform -chdir=infra\/application apply/));
   });
 
+  it("check the state bucket and enforce its settings only on the deployment account's bucket", () => {
+    const bucketRun = steps('deploy')[stepIndex(/s3api create-bucket/)].run;
+    const calls = bucketRun.split('\n').filter((line) => /aws s3api (head-bucket|put-)/.test(line));
+    expect(calls).toHaveLength(4);
+    for (const line of calls) {
+      expect(line).toContain('--expected-bucket-owner "$ACCOUNT_ID"');
+    }
+  });
+
+  it.each([
+    ['an existing bucket', 'ok', false],
+    ['a missing bucket, after creating it', '404', true],
+  ])('apply the bucket settings on %s', async (_name, head, created) => {
+    const result = await runStep(/s3api create-bucket/, fakeAws(head), { ACCOUNT_ID: '111' });
+    expect(result.code, result.stdout + result.stderr).toBe(0);
+    const verbs = result.calls.map((call) => call.split(' ')[2]);
+    expect(verbs.includes('create-bucket')).toBe(created);
+    expect(verbs.slice(-3)).toEqual(PUTS);
+  });
+
+  it('stop on a bucket it cannot read, printing the reason and changing nothing', async () => {
+    const result = await runStep(/s3api create-bucket/, fakeAws('403'), { ACCOUNT_ID: '111' });
+    expect(result.code).toBe(1);
+    expect(result.stdout).toContain('::error::The state bucket is inaccessible');
+    expect(result.stdout).toContain('(403) when calling the HeadBucket operation: Forbidden');
+    expect(result.calls.map((call) => call.split(' ')[2])).toEqual(['head-bucket']);
+  });
+
   it('initialise the backend in the same region as var.aws_region and apply with the zone secret', () => {
     expect(deploy.env.TF_VAR_aws_region).toBe('ap-south-1');
     expect(deploy.env.STATE_BUCKET).toBe('bond-screener-web-terraform-state');
@@ -238,6 +317,25 @@ describe('the deploy steps', () => {
     expect(apply).toContain('-lockfile=readonly');
     expect(apply).toMatch(/apply -input=false -auto-approve/);
   });
+
+  it('record the bucket and distribution from the Terraform outputs', async () => {
+    const outputs = 'if [ "$2" = output ]; then echo "value-of-$4"; fi';
+    const result = await runStep(/infra\/application init/, { terraform: outputs });
+    expect(result.code, result.stdout + result.stderr).toBe(0);
+    expect(result.githubEnv).toBe(
+      'SITE_BUCKET=value-of-site_bucket_name\nDISTRIBUTION_ID=value-of-distribution_id\n',
+    );
+  });
+
+  it.each(['site_bucket_name', 'distribution_id'])(
+    'fail the step when the %s output cannot be read, recording nothing',
+    async (name) => {
+      const failing = `if [ "$4" = ${name} ]; then echo "No outputs found" >&2; exit 1; fi; echo value`;
+      const result = await runStep(/infra\/application init/, { terraform: failing });
+      expect(result.code).not.toBe(0);
+      expect(result.githubEnv).toBe('');
+    },
+  );
 
   it('upload the hashed assets immutable without deleting, then the fonts, then index.html last with no-cache', () => {
     const steps_ = steps('deploy');

@@ -63,7 +63,7 @@ The task DAG for both repositories is in the lead plan and its `tasks.json` in d
 | W17 | bond-screener-web | SW5 | test | Playwright suite: filters and URL, sort and period, groups, row detail, errors and retries, stale and empty states, popovers, preferences | 0 | W16 | I-WEB-03, I-WEB-04, I-WEB-05, I-WEB-06, I-WEB-07, I-WEB-08, I-WEB-09, I-WEB-12 | reliability | `feat/bond-screener-webapp-e2e-behaviour` | [#22](https://github.com/maverickuser/bond-screener-web/pull/22) | merged (c3d87cd) |
 | W18 | bond-screener-web | SW5 | test | Playwright: responsive, accessibility, CSP and performance; JS bundle budget in make build | 40 | W17 | I-WEB-10, I-WEB-11, I-WEB-13, I-WEB-14 | performance, security | `feat/bond-screener-webapp-e2e-quality` | [#23](https://github.com/maverickuser/bond-screener-web/pull/23) | merged (a171e65) |
 | W12b | bond-screener-web | SW6 | contract | Contract: OpenAPI 1.1.0 copy from DPS main with provenance, generated types, sync script, make check-contracts, fixture validation | 120 | W16, D17 | C-WEB-01, C-WEB-02 | compatibility | `feat/bond-screener-webapp-contract-copy` | [#24](https://github.com/maverickuser/bond-screener-web/pull/24) | merged (0e1f1c1) |
-| W19 | bond-screener-web | SW6 | code | Gated deploy.yml (inactive until AWS_ROLE_TO_ASSUME and HOSTED_ZONE_ID exist), S-WEB-01 smoke script; close the webapp plan | 170 | W12b, W18, W15 | I-INF-06, S-WEB-01 | config, security, runbook | `feat/bond-screener-webapp-deploy-workflow` | - | committed |
+| W19 | bond-screener-web | SW6 | code | Gated deploy.yml (inactive until AWS_ROLE_TO_ASSUME and HOSTED_ZONE_ID exist), S-WEB-01 smoke script; close the webapp plan | 170 | W12b, W18, W15 | I-INF-06, S-WEB-01 | config, security, runbook | `feat/bond-screener-webapp-deploy-workflow` | [#25](https://github.com/maverickuser/bond-screener-web/pull/25) | in review |
 
 Stacks:
 
@@ -258,4 +258,12 @@ Stacks:
   - `scripts/smoke.sh` (S-WEB-01) with tests against a fake curl; `scripts/deploy_workflow.test.mjs` (I-INF-06).
   - From the W15 review: R1 `scripts/check_infra_outputs.sh` in `make check-infra` (no output references the origin secret), R2 the `var.aws_region` description names data-processing-service's region. From the W14 review: R7 the backend region at init equals `TF_VAR_aws_region`.
   - This plan moves to `docs/plans/completed/`. Merging W19 deploys nothing: the gate finds the secrets absent.
-- 2026-12-06: W19 follow-up (owner's decisions): the 306 production lines are kept; the gate deploys only from `refs/heads/main` (as data-processing-service checks `github.ref`), so a manual run on another ref is inactive with a notice, like a run without the secrets. I-INF-06 runs the gate script on other refs with both secrets set. The tech-debt row about dispatch from another branch is removed; limiting the `prod` environment to `main` stays recommended as defence in depth.
+- 2026-12-06: W19 follow-up (owner's decisions): the 312 production lines are kept; the gate deploys only from `refs/heads/main` (as data-processing-service checks `github.ref`), so a manual run on another ref is inactive with a notice, like a run without the secrets. I-INF-06 runs the gate script on other refs with both secrets set. The tech-debt row about dispatch from another branch is removed; limiting the `prod` environment to `main` stays recommended as defence in depth.
+- 2026-12-06: W19 opened as PR #25; CI run 47620394736 on 51e5b5c passed, every stage including Firefox. Review round 1 (on 51e5b5c), the workflow found safe:
+  - R1: a blank line that cut the W19 row out of the status table removed.
+  - R2: status and plan rows set to in review with the PR and the CI run.
+  - R3: the state bucket's public access block, versioning and encryption are set on every deploy, not only after creating it, and the error branch prints S3's answer, so a `403` from a missing role permission is visible.
+  - R4: concurrency group per ref, still never cancelled.
+  - R5: I-INF-06 asserts no secrets are passed to the called `ci.yml` and `--expected-bucket-owner` on every state-bucket call.
+  - R6: the Terraform outputs are assigned before they are echoed, so a failed read fails the step.
+  I-INF-06 runs the state-bucket and Terraform steps against fake commands. Size 318 production lines.
