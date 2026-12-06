@@ -19,3 +19,5 @@ scripts/sync_dps_openapi.sh --check ../data-processing-service  # also against t
 ```
 
 `make check-contracts` runs the offline check (CI has no access to data-processing-service); `make check-contracts DPS_DIR=../data-processing-service` adds the checkout comparison.
+
+Offline limit: without a checkout the check proves only that the copy, the recorded SHA-256 and the generated types agree with each other. It cannot tell that they match data-processing-service, because a PR could change the copy and this record together. Any PR that changes the copy or this file must therefore include a `make check-contracts DPS_DIR=<data-processing-service checkout>` run as PR evidence (LLD section 5).

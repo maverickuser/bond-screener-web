@@ -114,6 +114,58 @@ describe('C-WEB-02: checkFixtures', () => {
     );
   });
 
+  it('rejects an entry that is not a lowercase .json file instead of skipping it', async () => {
+    const dir = await fixturesWith({ extra: { 'bonds-upper.JSON': {}, 'notes.txt': 'x' } });
+    await mkdir(join(dir, 'nested.json'));
+    expect(checkFixtures(COPY, dir)).toEqual([
+      `bonds-upper.JSON: not a lowercase .json file; rename it or move it out of ${dir}`,
+      `nested.json: not a lowercase .json file; rename it or move it out of ${dir}`,
+      `notes.txt: not a lowercase .json file; rename it or move it out of ${dir}`,
+    ]);
+  });
+
+  it('reports "no schema" when Ajv cannot resolve the response schema the copy points to', async () => {
+    // The response $ref names the literal key `Bonds~1Page`, but as a JSON pointer it means
+    // `Bonds/Page`, which the document lacks, so Ajv's getSchema returns undefined.
+    const openapiFile = join(root, 'unresolved.yaml');
+    await writeFile(
+      openapiFile,
+      [
+        'paths:',
+        '  /v1/screener/bonds:',
+        '    get:',
+        '      operationId: listScreenerBonds',
+        "      responses: { '200': { $ref: '#/components/responses/Bonds~1Page' } }",
+        'components:',
+        '  responses:',
+        '    Bonds~1Page: { content: { application/json: { schema: { type: object } } } }',
+      ].join('\n'),
+    );
+    const dir = await fixturesWith();
+    const bonds = (await readdir(dir)).filter((name) => /^(bonds|groups?)-/.test(name));
+    for (const name of await readdir(dir)) {
+      if (!bonds.includes(name)) {
+        await rm(join(dir, name));
+      }
+    }
+    expect(checkFixtures(openapiFile, dir)).toEqual(
+      bonds.sort().map((name) => `${name} (listScreenerBonds 200): / no schema`),
+    );
+  });
+
+  it('throws when a response schema refers to a schema the copy lacks', async () => {
+    const openapiFile = join(root, 'missing-ref.yaml');
+    const copy = await readFile(COPY, 'utf8');
+    await writeFile(
+      openapiFile,
+      copy.replace(
+        "$ref: '#/components/schemas/ScreenerFacets'",
+        "$ref: '#/components/schemas/Gone'",
+      ),
+    );
+    expect(() => checkFixtures(openapiFile, FIXTURES)).toThrow("can't resolve reference");
+  });
+
   it('rejects an empty fixtures directory', async () => {
     const dir = join(root, 'empty');
     await mkdir(dir);

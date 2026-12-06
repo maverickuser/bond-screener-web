@@ -80,9 +80,13 @@ export function responsePointer(document, operationId, status) {
   throw new Error(`the copy has no operation ${operationId}`);
 }
 
+/** FIXTURE_NAME is the only entry name allowed in the fixtures directory: a lowercase .json file. */
+const FIXTURE_NAME = /^[a-z0-9][a-z0-9.-]*\.json$/;
+
 /**
- * checkFixtures validates every *.json file in `fixturesDir` against the OpenAPI document in
- * `openapiFile` and returns one message per problem; an empty list means every fixture is valid.
+ * checkFixtures validates every file in `fixturesDir` against the OpenAPI document in `openapiFile`
+ * and returns one message per problem; an empty list means every fixture is valid. Any entry that
+ * is not a lowercase *.json file is a problem, so no fixture escapes the check by its name.
  */
 export function checkFixtures(openapiFile, fixturesDir) {
   const document = parse(readFileSync(openapiFile, 'utf8'));
@@ -91,7 +95,17 @@ export function checkFixtures(openapiFile, fixturesDir) {
   addFormats(ajv);
   ajv.addSchema(document, SCHEMA_ID);
   const problems = [];
-  const files = readdirSync(fixturesDir).filter((name) => name.endsWith('.json'));
+  const entries = readdirSync(fixturesDir, { withFileTypes: true });
+  for (const entry of entries) {
+    if (!entry.isFile() || !FIXTURE_NAME.test(entry.name)) {
+      problems.push(
+        `${entry.name}: not a lowercase .json file; rename it or move it out of ${fixturesDir}`,
+      );
+    }
+  }
+  const files = entries
+    .filter((entry) => entry.isFile() && FIXTURE_NAME.test(entry.name))
+    .map((entry) => entry.name);
   if (files.length === 0) {
     problems.push(`${fixturesDir} has no fixtures to validate`);
   }
