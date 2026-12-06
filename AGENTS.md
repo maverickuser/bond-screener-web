@@ -94,8 +94,8 @@ infra/
                           headers of LLD 6, also served by vite preview); tests/ holds the mocked terraform test
 .github/
   workflows/ci.yml        CI on every pull request and on push to main; no credentials; callable by deploy.yml
-  workflows/deploy.yml    gated deploy on push to main and manual dispatch (LLD 9.3); inactive until both
-                          secrets are set (decision 0002)
+  workflows/deploy.yml    gated deploy on push to main and manual dispatch (LLD 9.3); deploys only from main,
+                          and is inactive until both secrets are set (decision 0002)
   pull_request_template.md
 ```
 
@@ -137,7 +137,7 @@ Unit line coverage strictly greater than 95% of authored code under `src/`, unit
 
 ## PR and release workflow
 
-Branch `feat/`, `fix/` or `docs/<slug>`; about 400 production lines per PR, larger changes as a stack with a plan in `docs/plans/active/` (the bond screener stack: `docs/plans/completed/bond-screener-webapp.md`). The PR description follows `.github/pull_request_template.md`. `ci.yml` runs on every pull request, whatever its base, and on push to `main`; `ci passed` is the single check to require. **A merge to `main` does not deploy** until the owner acts: `deploy.yml` runs on every push to `main`, but its gate job finds `AWS_ROLE_TO_ASSUME` and `HOSTED_ZONE_ID` absent, writes a notice and runs nothing else (decision 0002). Once both repository secrets are set, the next push to `main` or a manual run reruns CI, applies `infra/application`, uploads the site and runs S-WEB-01. Never run a deploy, set its secrets or apply Terraform as an agent.
+Branch `feat/`, `fix/` or `docs/<slug>`; about 400 production lines per PR, larger changes as a stack with a plan in `docs/plans/active/` (the bond screener stack: `docs/plans/completed/bond-screener-webapp.md`). The PR description follows `.github/pull_request_template.md`. `ci.yml` runs on every pull request, whatever its base, and on push to `main`; `ci passed` is the single check to require. **A merge to `main` does not deploy** until the owner acts: `deploy.yml` runs on every push to `main`, but its gate job finds `AWS_ROLE_TO_ASSUME` and `HOSTED_ZONE_ID` absent, writes a notice and runs nothing else (decision 0002). Only `main` deploys: a manual run on any other ref is inactive the same way. Once both repository secrets are set, the next push to `main` or a manual run on `main` reruns CI, applies `infra/application`, uploads the site and runs S-WEB-01. Never run a deploy, set its secrets or apply Terraform as an agent.
 
 ## Context management
 

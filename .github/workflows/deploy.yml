@@ -35,14 +35,20 @@ jobs:
     outputs:
       active: ${{ steps.secrets.outputs.active }}
     steps:
-      # A job-level `if` cannot read secrets, so they are compared here (LLD 9.3).
-      - name: Check that both deploy secrets are set
+      # A job-level `if` cannot read secrets, so they are compared here (LLD 9.3). Only main deploys,
+      # as in data-processing-service (github.ref == 'refs/heads/main'): a manual run on any other
+      # ref is inactive like a run without the secrets.
+      - name: Check the ref and that both deploy secrets are set
         id: secrets
         env:
+          DEPLOY_REF: ${{ github.ref }}
           AWS_ROLE_TO_ASSUME: ${{ secrets.AWS_ROLE_TO_ASSUME }}
           HOSTED_ZONE_ID: ${{ secrets.HOSTED_ZONE_ID }}
         run: |
-          if [ -n "$AWS_ROLE_TO_ASSUME" ] && [ -n "$HOSTED_ZONE_ID" ]; then
+          if [ "$DEPLOY_REF" != "refs/heads/main" ]; then
+            echo "::notice::Deploy inactive: deploys run only from refs/heads/main, not $DEPLOY_REF"
+            echo "active=false" >> "$GITHUB_OUTPUT"
+          elif [ -n "$AWS_ROLE_TO_ASSUME" ] && [ -n "$HOSTED_ZONE_ID" ]; then
             echo "active=true" >> "$GITHUB_OUTPUT"
           else
             echo "::notice::Deploy inactive: AWS_ROLE_TO_ASSUME and HOSTED_ZONE_ID are not set"

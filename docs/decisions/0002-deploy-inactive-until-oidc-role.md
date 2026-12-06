@@ -9,7 +9,7 @@ At G1 the owner chose "merge now, deploy later": the repository's code, Terrafor
 
 ## Decision
 
-- `deploy.yml` runs on every push to `main` and on manual dispatch, but its first job, `gate`, checks that both `AWS_ROLE_TO_ASSUME` and `HOSTED_ZONE_ID` are set. When either is empty it writes a notice and succeeds, and no later job runs: no role is assumed, no Terraform runs, nothing is uploaded.
+- `deploy.yml` runs on every push to `main` and on manual dispatch, but its first job, `gate`, checks that both `AWS_ROLE_TO_ASSUME` and `HOSTED_ZONE_ID` are set. When either is empty it writes a notice and succeeds, and no later job runs: no role is assumed, no Terraform runs, nothing is uploaded. Only `main` deploys (added in W19 by the owner): on any other ref, such as a manual run on a branch or tag, the gate is inactive in the same way (LLD 9.3).
 - Once both are set, the next push to `main` or a manual run reruns every CI gate on that commit, applies `infra/application`, uploads the assets and then `index.html`, invalidates the HTML paths, and runs the smoke case.
 - Pull requests never receive credentials; `ci.yml` has no `id-token` permission.
 - The deploy role's trust and least-privilege permissions, including `ssm:GetParameter` on data-processing-service's origin-secret parameter, are listed in LLD section 8.1; its ARN is `pending` and is not written into the repository.

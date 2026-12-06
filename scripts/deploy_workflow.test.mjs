@@ -54,13 +54,17 @@ function usesOf(workflow) {
   ]);
 }
 
-/** runGate runs the gate step's script with the given secret values; it returns output and notice. */
-async function runGate(role, zone) {
+/**
+ * runGate runs the gate step's script with the given secret values on `ref` (main by default); it
+ * returns the step output and the notice.
+ */
+async function runGate(role, zone, ref = 'refs/heads/main') {
   const step = steps('gate').find((each) => each.id === 'secrets');
   count += 1;
   const output = join(root, `output-${count}`);
   const env = {
     PATH: process.env.PATH,
+    DEPLOY_REF: ref,
     AWS_ROLE_TO_ASSUME: role,
     HOSTED_ZONE_ID: zone,
     GITHUB_OUTPUT: output,
@@ -96,7 +100,7 @@ describe('deploy.yml triggers and concurrency', () => {
 });
 
 describe('the gate', () => {
-  it('is the first job, with no environment and no permissions, and reads both secrets', () => {
+  it('is the first job, with no environment and no permissions, and reads the ref and both secrets', () => {
     const gate = deploy.jobs.gate;
     expect(gate.needs).toBeUndefined();
     expect(gate.environment).toBeUndefined();
@@ -104,12 +108,26 @@ describe('the gate', () => {
     expect(gate.outputs).toEqual({ active: '${{ steps.secrets.outputs.active }}' });
     const step = steps('gate').find((each) => each.id === 'secrets');
     expect(step.env).toEqual({
+      DEPLOY_REF: '${{ github.ref }}',
       AWS_ROLE_TO_ASSUME: '${{ secrets.AWS_ROLE_TO_ASSUME }}',
       HOSTED_ZONE_ID: '${{ secrets.HOSTED_ZONE_ID }}',
     });
   });
 
-  it('is active when both secrets are set', async () => {
+  it.each([
+    ['another branch', 'refs/heads/feature'],
+    ['a tag', 'refs/tags/v1.0.0'],
+    ['a pull request ref', 'refs/pull/1/merge'],
+    ['a branch whose name only starts with main', 'refs/heads/main-old'],
+  ])('on %s it stays inactive with both secrets set and writes the notice', async (_name, ref) => {
+    const { output, stdout } = await runGate('role', 'Z0123456789ABC', ref);
+    expect(output).toBe('active=false');
+    expect(stdout.trim()).toBe(
+      `::notice::Deploy inactive: deploys run only from refs/heads/main, not ${ref}`,
+    );
+  });
+
+  it('is active on main when both secrets are set', async () => {
     const { output, stdout } = await runGate('role', 'Z0123456789ABC');
     expect(output).toBe('active=true');
     expect(stdout).not.toContain('::notice::');
