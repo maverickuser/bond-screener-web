@@ -12,6 +12,7 @@
 | [engineering/testing-strategy.md](engineering/testing-strategy.md) | Test sizes and the required test-case catalogue | Authoritative for what must be tested |
 | [plans/implementation-status.md](plans/implementation-status.md) | What is built, verified and deployed | Factual record |
 | [plans/active/](plans/active/README.md) | Multi-PR plans in progress | Authoritative for the order and scope of that change |
+| [plans/completed/bond-screener-webapp.md](plans/completed/bond-screener-webapp.md) | The bond screener plan, completed in W19 | History |
 | [plans/tech-debt.md](plans/tech-debt.md) | Known gaps | Factual record |
 
 The repository's entry point for agents is [AGENTS.md](../AGENTS.md), added with the bootstrap PR. Not yet written: the context specification, the TypeScript standards, the PR review policy and the context-management rules (listed in [tech debt](plans/tech-debt.md)).

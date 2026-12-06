@@ -2,7 +2,7 @@
 
 This file follows the open [AGENTS.md](https://github.com/agentsmd/agents.md) convention. It is the entry point for any coding agent or new contributor and links to detailed documents rather than repeating them.
 
-Only the toolchain, the quality gates, CI, a placeholder app shell, the domain (`src/domain`: filters, canonical query, sort, volume period, formatting, view types, presets, active tags, enum labels, columns, cell text, explanations, histogram bars, the stale rule, empty-state suggestions), the info button with its popover, the filter rail, the search box, the results header, the toolbar with its columns menu, the results table with its cards, row detail and paging states, the stale banner, empty state and list states, and the page layout with its filter drawer and footer (`src/components`), the app wiring that joins them to the state and API modules (`src/app`: the screener page, its hooks and injected browser dependencies), the site stylesheet with its light and dark palettes, component styles and self-hosted Inter (`src/app/styles.css`, `public/fonts`), the state module's URL codec, preferences storage, random source and query lifecycle (`src/state`), the API client (`src/api`: `HttpScreenerClient` and `withRetries`), the Playwright suite on a mocked API under the production headers (`tests/e2e`: I-WEB-01 to I-WEB-14: behaviour, responsive layout, accessibility with axe-core, CSP and first paint), the JS budget in `make build` (`scripts/check_bundle.mjs`), the contract checks (`make check-contracts`: the read OpenAPI copy of data-processing-service with its provenance, the types generated from it in `src/api/generated`, and Ajv validation of the Playwright fixtures) and the Terraform root (never applied) are built; nothing is deployed. `docs/plans/implementation-status.md` records what is built, verified and deployed. Only claim a module, command or feature exists after inspecting the checkout.
+Only the toolchain, the quality gates, CI, a placeholder app shell, the domain (`src/domain`: filters, canonical query, sort, volume period, formatting, view types, presets, active tags, enum labels, columns, cell text, explanations, histogram bars, the stale rule, empty-state suggestions), the info button with its popover, the filter rail, the search box, the results header, the toolbar with its columns menu, the results table with its cards, row detail and paging states, the stale banner, empty state and list states, and the page layout with its filter drawer and footer (`src/components`), the app wiring that joins them to the state and API modules (`src/app`: the screener page, its hooks and injected browser dependencies), the site stylesheet with its light and dark palettes, component styles and self-hosted Inter (`src/app/styles.css`, `public/fonts`), the state module's URL codec, preferences storage, random source and query lifecycle (`src/state`), the API client (`src/api`: `HttpScreenerClient` and `withRetries`), the Playwright suite on a mocked API under the production headers (`tests/e2e`: I-WEB-01 to I-WEB-14: behaviour, responsive layout, accessibility with axe-core, CSP and first paint), the JS budget in `make build` (`scripts/check_bundle.mjs`), the contract checks (`make check-contracts`: the read OpenAPI copy of data-processing-service with its provenance, the types generated from it in `src/api/generated`, and Ajv validation of the Playwright fixtures), the Terraform root (never applied from a workstation) and the gated deploy workflow (`.github/workflows/deploy.yml`, inactive until the owner sets `AWS_ROLE_TO_ASSUME` and `HOSTED_ZONE_ID`; decision 0002) with the S-WEB-01 smoke script are built; nothing is deployed. `docs/plans/implementation-status.md` records what is built, verified and deployed. Only claim a module, command or feature exists after inspecting the checkout.
 
 ## Purpose
 
@@ -18,7 +18,7 @@ It does not filter, sort or count rows itself, compute any money or rate value, 
 
 1. `docs/README.md`: documentation map and authority labels.
 2. `docs/specs/bond-screener-web-lld.md`: the design and source of truth for behaviour. Its sections agree; a contradiction is a defect to fix. `docs/decisions/` explains decisions; each record also updates the LLD.
-3. `docs/plans/implementation-status.md`: verified progress. `docs/plans/active/` holds the multi-PR plan (`bond-screener-webapp.md`); `docs/plans/tech-debt.md` lists known gaps.
+3. `docs/plans/implementation-status.md`: verified progress. `docs/plans/active/` holds multi-PR plans in progress (none now; the bond screener plan is completed: `docs/plans/completed/bond-screener-webapp.md`); `docs/plans/tech-debt.md` lists known gaps.
 4. `docs/engineering/testing-strategy.md`: test sizes and the required test-case IDs.
 
 Do not resolve a contradiction between documents by inventing behaviour. Name the conflict and ask one focused question.
@@ -47,7 +47,10 @@ scripts/                  check_coverage.mjs (coverage gate) and tests, check_bu
                           no_yield_labels.test.mjs (U-WEB-12 guard over src/ and index.html),
                           styles.test.mjs (U-WEB-20: palettes, contrast, components, motion, fonts),
                           sync_dps_openapi.sh (copy and --check of the OpenAPI copy) and
-                          check_fixtures.mjs (Ajv over tests/e2e/fixtures), each with tests (C-WEB-01, C-WEB-02)
+                          check_fixtures.mjs (Ajv over tests/e2e/fixtures), each with tests (C-WEB-01, C-WEB-02),
+                          check_infra_outputs.sh (the output guard of make check-infra) and tests,
+                          smoke.sh (S-WEB-01, run only by deploy.yml) and tests, deploy_workflow.test.mjs
+                          (I-INF-06: deploy.yml and ci.yml structure, the gate script)
 src/
   domain/                 pure TypeScript: API enums, filters, canonicalQuery, sort, volume period,
                           format, the view types of rows, groups and facets, presets, active tags,
@@ -90,7 +93,9 @@ infra/
                           behaviour, Route 53 aliases, 5xx alarm; site-headers.json (the site's response
                           headers of LLD 6, also served by vite preview); tests/ holds the mocked terraform test
 .github/
-  workflows/ci.yml        CI on every pull request and on push to main; no credentials
+  workflows/ci.yml        CI on every pull request and on push to main; no credentials; callable by deploy.yml
+  workflows/deploy.yml    gated deploy on push to main and manual dispatch (LLD 9.3); inactive until both
+                          secrets are set (decision 0002)
   pull_request_template.md
 ```
 
@@ -109,7 +114,7 @@ Needs Node.js 26.13.1 (`.nvmrc`) and `npm ci`; `make test-integration` also need
 | `make build` | Vite production build into `dist/`, then `scripts/check_bundle.mjs`, which fails above 200 KB (200,000 bytes) of gzipped JS |
 | `make test-integration` | Runs `make build`, then Playwright against the built site served by `vite preview` on one local origin with the production headers of `infra/application/site-headers.json`, with `/v1/screener/*` mocked on that origin by route interception, on Chromium, WebKit and Firefox (and the responsive spec on a WebKit iPhone profile) |
 | `make check-docs` | Runs the U-WEB-19 self-test (`scripts/test_check_docs.py`), then `scripts/check_docs.py`: relative links, backticked paths and the repository map in this file, `make` targets named in documents (and every Makefile target named here), and the decision-record index; each finding says how to fix it |
-| `make check-infra` | `terraform fmt -check`, a guard that no hosted zone or module is declared in `infra/application` (I-INF-04), `init -backend=false`, `validate` and the mocked `terraform test` of `infra/application`; no AWS credentials |
+| `make check-infra` | `terraform fmt -check`, a guard that no hosted zone or module is declared in `infra/application` (I-INF-04), a guard that no output references the origin secret (`scripts/check_infra_outputs.sh`), `init -backend=false`, `validate` and the mocked `terraform test` of `infra/application`; no AWS credentials |
 | `make check-contracts` | `scripts/sync_dps_openapi.sh --check`: the OpenAPI copy against the SHA-256 recorded in `docs/specs/data-processing-service-copies.md` (offline; with `DPS_DIR=<data-processing-service checkout>` also byte for byte against the recorded commit's file) and `src/api/generated` against the copy; then `scripts/check_fixtures.mjs`: every Playwright fixture against the copy's response schema (C-WEB-01, C-WEB-02) |
 | `make check` | Every real gate: `lint`, `test-unit`, `coverage-check`, `check-contracts`, `check-docs`, `build`, `test-integration`, `check-infra` |
 
@@ -132,7 +137,7 @@ Unit line coverage strictly greater than 95% of authored code under `src/`, unit
 
 ## PR and release workflow
 
-Branch `feat/`, `fix/` or `docs/<slug>`; about 400 production lines per PR, larger changes as a stack (`docs/plans/active/bond-screener-webapp.md`). The PR description follows `.github/pull_request_template.md`. `ci.yml` runs on every pull request, whatever its base, and on push to `main`; `ci passed` is the single check to require. **A merge to `main` does not deploy:** it runs CI checks only. A deploy workflow arrives in W19 and stays inactive until the owner sets its secrets (decision 0002).
+Branch `feat/`, `fix/` or `docs/<slug>`; about 400 production lines per PR, larger changes as a stack with a plan in `docs/plans/active/` (the bond screener stack: `docs/plans/completed/bond-screener-webapp.md`). The PR description follows `.github/pull_request_template.md`. `ci.yml` runs on every pull request, whatever its base, and on push to `main`; `ci passed` is the single check to require. **A merge to `main` does not deploy** until the owner acts: `deploy.yml` runs on every push to `main`, but its gate job finds `AWS_ROLE_TO_ASSUME` and `HOSTED_ZONE_ID` absent, writes a notice and runs nothing else (decision 0002). Once both repository secrets are set, the next push to `main` or a manual run reruns CI, applies `infra/application`, uploads the site and runs S-WEB-01. Never run a deploy, set its secrets or apply Terraform as an agent.
 
 ## Context management
 

@@ -1,5 +1,5 @@
 variable "aws_region" {
-  description = "Region of the site bucket and the Terraform state."
+  description = "Region of the site bucket and the Terraform state. It must equal data-processing-service's region: the origin-secret SSM parameter is read through the default provider, which uses this region."
   type        = string
   default     = "ap-south-1"
 

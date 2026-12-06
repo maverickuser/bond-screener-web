@@ -47,6 +47,7 @@ check-docs:
 ## Zone guard (I-INF-04): the kagent.app zone is never managed here, so an aws_route53_zone resource in
 ## HCL (a block header) or any aws_route53_zone key in JSON (data sources included) under infra fails the check, and so does any module in infra/application, whose
 ## resources the guard could not see. grep exits 0 on a match, 1 on none and 2 on an error; 2 fails too.
+## Output guard: scripts/check_infra_outputs.sh fails when any output references the origin secret.
 check-infra:
 	$(TERRAFORM) fmt -check -recursive infra
 	@guard() { \
@@ -61,6 +62,7 @@ check-infra:
 	guard '"aws_route53_zone"' '*.tf.json' infra "$$zone"; \
 	guard '^[[:space:]]*module[[:space:]]+("|[[:alpha:]_])' '*.tf' $(INFRA_DIR) "$$module"; \
 	guard '"module"[[:space:]]*:' '*.tf.json' $(INFRA_DIR) "$$module"
+	scripts/check_infra_outputs.sh $(INFRA_DIR)
 	$(TERRAFORM) -chdir=$(INFRA_DIR) init -backend=false -input=false -lockfile=readonly
 	$(TERRAFORM) -chdir=$(INFRA_DIR) validate
 	$(TERRAFORM) -chdir=$(INFRA_DIR) test

@@ -1,0 +1,156 @@
+name: deploy
+
+# Deploys the site (LLD 9.3). Inactive until the owner sets both the AWS_ROLE_TO_ASSUME and the
+# HOSTED_ZONE_ID repository secrets (decision 0002): until then the gate job writes a notice and
+# succeeds, and no later job runs, so nothing assumes a role, runs Terraform or uploads anything.
+# Never triggered by a pull request.
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# One deploy at a time, and a running deploy is never cancelled: a cancelled apply could leave the
+# Terraform state locked or the site half uploaded. A newer run waits for the running one.
+concurrency:
+  group: bond-screener-web-deploy
+  cancel-in-progress: false
+
+env:
+  # The region of the site bucket, the state and data-processing-service's origin-secret parameter
+  # (LLD 8). Terraform init, the AWS credentials and var.aws_region all read this one value.
+  TF_VAR_aws_region: ap-south-1
+  STATE_BUCKET: bond-screener-web-terraform-state
+  SITE_URL: https://bonds.kagent.app
+
+#   gate ── checks (ci.yml) ── deploy ── smoke
+jobs:
+  gate:
+    name: gate
+    runs-on: ubuntu-24.04
+    timeout-minutes: 2
+    permissions: {}
+    outputs:
+      active: ${{ steps.secrets.outputs.active }}
+    steps:
+      # A job-level `if` cannot read secrets, so they are compared here (LLD 9.3).
+      - name: Check that both deploy secrets are set
+        id: secrets
+        env:
+          AWS_ROLE_TO_ASSUME: ${{ secrets.AWS_ROLE_TO_ASSUME }}
+          HOSTED_ZONE_ID: ${{ secrets.HOSTED_ZONE_ID }}
+        run: |
+          if [ -n "$AWS_ROLE_TO_ASSUME" ] && [ -n "$HOSTED_ZONE_ID" ]; then
+            echo "active=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::notice::Deploy inactive: AWS_ROLE_TO_ASSUME and HOSTED_ZONE_ID are not set"
+            echo "active=false" >> "$GITHUB_OUTPUT"
+          fi
+
+  # Every CI gate again on this exact commit; its build stage uploads dist/ as the site-dist artifact.
+  checks:
+    name: checks
+    needs: [gate]
+    if: needs.gate.outputs.active == 'true'
+    uses: ./.github/workflows/ci.yml
+    with:
+      upload_dist: true
+    permissions:
+      contents: read
+
+  deploy:
+    name: deploy
+    needs: [gate, checks]
+    if: needs.gate.outputs.active == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    environment: prod
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      TF_VAR_hosted_zone_id: ${{ secrets.HOSTED_ZONE_ID }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7.0.0
+        with:
+          name: site-dist
+          path: dist
+      - name: Install the pinned Terraform after checking its pinned checksum
+        env:
+          # From HashiCorp's SHA256SUMS for 1.16.4, as in ci.yml.
+          TERRAFORM_SHA256: dc94af0eef1147718ad7c8daea792ed199e3e0492eec180d0adafa2a65a879df
+        run: |
+          set -euo pipefail
+          zip="$RUNNER_TEMP/terraform.zip"
+          curl -fsSLo "$zip" https://releases.hashicorp.com/terraform/1.16.4/terraform_1.16.4_linux_amd64.zip
+          echo "$TERRAFORM_SHA256  $zip" | sha256sum -c -
+          mkdir -p "$HOME/.local/bin" && unzip -oq "$zip" terraform -d "$HOME/.local/bin"
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+      - uses: aws-actions/configure-aws-credentials@e1253824e5c10ff9df46874f81ed3ec929e19cfd # v6.3.0
+        with:
+          role-to-assume: ${{ secrets.AWS_ROLE_TO_ASSUME }}
+          aws-region: ${{ env.TF_VAR_aws_region }}
+          mask-aws-account-id: true
+      - name: Verify the public kagent.app zone and record the account
+        run: |
+          set -euo pipefail
+          account="$(aws sts get-caller-identity --query Account --output text)"
+          echo "::add-mask::$account"
+          echo "ACCOUNT_ID=$account" >> "$GITHUB_ENV"
+          aws route53 get-hosted-zone --id "$TF_VAR_hosted_zone_id" > "$RUNNER_TEMP/zone.json"
+          jq -e '.HostedZone.Name == "kagent.app." and .HostedZone.Config.PrivateZone == false' "$RUNNER_TEMP/zone.json" >/dev/null ||
+            { echo "::error::HOSTED_ZONE_ID is not the public kagent.app zone."; exit 1; }
+      - name: Create the Terraform state bucket if absent
+        run: |
+          set -euo pipefail
+          if probe="$(aws s3api head-bucket --bucket "$STATE_BUCKET" --expected-bucket-owner "$ACCOUNT_ID" 2>&1)"; then
+            echo "The state bucket exists."
+          elif grep -q '(404)' <<<"$probe"; then
+            aws s3api create-bucket --bucket "$STATE_BUCKET" --region "$TF_VAR_aws_region" --create-bucket-configuration "LocationConstraint=$TF_VAR_aws_region"
+            aws s3api put-public-access-block --bucket "$STATE_BUCKET" --public-access-block-configuration BlockPublicAcls=true,IgnorePublicAcls=true,BlockPublicPolicy=true,RestrictPublicBuckets=true
+            aws s3api put-bucket-versioning --bucket "$STATE_BUCKET" --versioning-configuration Status=Enabled
+            aws s3api put-bucket-encryption --bucket "$STATE_BUCKET" --server-side-encryption-configuration '{"Rules":[{"ApplyServerSideEncryptionByDefault":{"SSEAlgorithm":"AES256"}}]}'
+            aws s3api wait bucket-exists --bucket "$STATE_BUCKET"
+          else
+            echo "::error::The state bucket is inaccessible or owned by another account."
+            exit 1
+          fi
+      # Reads the origin secret from SSM into the state; the plan redacts it (LLD 8).
+      - name: Terraform init and apply infra/application
+        run: |
+          set -euo pipefail
+          terraform -chdir=infra/application init -input=false -lockfile=readonly "-backend-config=region=$TF_VAR_aws_region"
+          terraform -chdir=infra/application apply -input=false -auto-approve -lock-timeout=10m
+          echo "SITE_BUCKET=$(terraform -chdir=infra/application output -raw site_bucket_name)" >> "$GITHUB_ENV"
+          echo "DISTRIBUTION_ID=$(terraform -chdir=infra/application output -raw distribution_id)" >> "$GITHUB_ENV"
+      # No --delete: pages cached before this deploy keep their assets (LLD 9.3).
+      - name: Upload the hashed assets with immutable caching
+        run: aws s3 sync dist/assets "s3://$SITE_BUCKET/assets" --no-progress --cache-control "public, max-age=31536000, immutable"
+      - name: Upload the fonts with no-cache
+        run: aws s3 sync dist/fonts "s3://$SITE_BUCKET/fonts" --no-progress --cache-control "no-cache"
+      - name: Upload index.html last with no-cache
+        run: aws s3 cp dist/index.html "s3://$SITE_BUCKET/index.html" --no-progress --cache-control "no-cache" --content-type "text/html; charset=utf-8"
+      - name: Invalidate the HTML paths and wait
+        run: |
+          set -euo pipefail
+          id="$(aws cloudfront create-invalidation --distribution-id "$DISTRIBUTION_ID" --paths / /index.html --query Invalidation.Id --output text)"
+          aws cloudfront wait invalidation-completed --distribution-id "$DISTRIBUTION_ID" --id "$id"
+
+  # S-WEB-01 against the deployed site; unsigned requests, no credentials.
+  smoke:
+    name: smoke (S-WEB-01)
+    needs: [gate, deploy]
+    if: needs.gate.outputs.active == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: S-WEB-01 smoke
+        run: bash scripts/smoke.sh "$SITE_URL"

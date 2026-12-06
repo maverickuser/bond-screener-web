@@ -22,7 +22,7 @@ Bootstrapped per the workspace harness guide §16–17 in the bootstrap PR (not 
 ```text
 AGENTS.md, CLAUDE.md (@AGENTS.md), README.md, Makefile
 docs/                      README.md map, specs/ (this LLD, OpenAPI copy and its provenance), decisions/, plans/, engineering/
-scripts/                   check_docs.py, check_coverage.mjs, check_bundle.mjs, sync_dps_openapi.sh, each with tests
+scripts/                   check_docs.py, check_coverage.mjs, check_bundle.mjs, sync_dps_openapi.sh, check_infra_outputs.sh, smoke.sh (S-WEB-01), each with tests
 src/
   domain/                  pure TypeScript: filter model, canonical query, presets, tags, labels, formatting, stale rule, explanations
   api/                     HTTP client for the two endpoints (W12a, typed by the domain view types); generated/ holds types generated from the OpenAPI copy (W12b)
@@ -379,6 +379,8 @@ Variables (each validated: DNS names, a hierarchical SSM parameter name, an emai
 
 Outputs: `site_bucket_name`, `distribution_id`, `distribution_domain_name`.
 
+No output is derived from the origin secret: besides the I-INF-05 run that checks no output is sensitive, `make check-infra` runs `scripts/check_infra_outputs.sh`, which fails when an `output` block in a `*.tf` file, or a `*.tf.json` file declaring an output, names `screener_origin_secret` or `aws_ssm_parameter` (W15 review R1).
+
 **Origin-secret rotation** (data-processing-service's runbook, LLD 20.10):
 
 1. Data-processing-service adds a generation, so it accepts the old and the new value and the parameter holds the new one.
@@ -422,7 +424,7 @@ Permissions, least privilege, scoped to this repository's resources where the se
 | `make build` | Vite production build into `dist/`, then the 200 KB gzipped JS budget (`scripts/check_bundle.mjs`, section 7) | Node |
 | `make check-contracts` | `scripts/sync_dps_openapi.sh --check` (the copy against its recorded SHA-256, and against the recorded commit's file when `DPS_DIR` names a data-processing-service checkout; the generated types against the copy), then `scripts/check_fixtures.mjs` (section 5) | Node; `DPS_DIR` optional |
 | `make check-docs` | `scripts/test_check_docs.py` (U-WEB-19) then `scripts/check_docs.py`, both with `python3 -I` and the standard library only: relative links (resolved case-sensitively against the visible files; a leading `/` is the repository root and a link leaving it fails), backticked paths in AGENTS.md, the AGENTS.md repository map (every listed path exists; every top-level directory and `src/*` module is listed), `make` targets named in documents (completed plans skipped) and every Makefile target named in AGENTS.md, and the decision-record index (the harness §7.1 checks); fenced code blocks, code spans (for links) and footnotes are skipped, only code spans starting with `make ` are commands, and each finding says how to fix it | Python 3.9 or later (CI pins 3.9) |
-| `make check-infra` | `terraform fmt -check`, the zone guard (no `aws_route53_zone` resource in HCL, no `aws_route53_zone` key at all in `*.tf.json`, and no module; section 8), `init -backend=false`, `validate`, mocked `terraform test` | Terraform 1.16.4, no credentials |
+| `make check-infra` | `terraform fmt -check`, the zone guard (no `aws_route53_zone` resource in HCL, no `aws_route53_zone` key at all in `*.tf.json`, and no module; section 8), the output guard (no output references the origin secret; section 8), `init -backend=false`, `validate`, mocked `terraform test` | Terraform 1.16.4, no credentials |
 | `make check` | Every target above except `fmt` | All of the above |
 
 No target is a placeholder that succeeds. The bootstrap PR (W2) defines every target. Those with nothing to check until a later PR were stubs that failed: each exited 1 with "arrives in <PR>". None remains: the bootstrap had four; `check-docs` became real in W3, `check-infra` in W14, `test-integration` in W16 and `check-contracts` in W12b. A stub target is left out of `make check` and has no CI stage until its PR replaces it with the real command. That PR adds the CI stage and moves the target into `make check`. AGENTS.md states this rule and lists the targets; `make check-docs` fails when a document names a target the Makefile lacks.
@@ -440,7 +442,7 @@ No target is a placeholder that succeeds. The bootstrap PR (W2) defines every ta
   6. build (budget);
   7. infrastructure checks;
   8. `ci passed`, which succeeds only when every stage did and is the required check on `main`.
-- It is also callable (`workflow_call`), so the deploy workflow reruns it on the exact commit.
+- It is also callable (`workflow_call`), so the deploy workflow reruns it on the exact commit. Its one input, `upload_dist` (boolean, default `false`), makes the build stage upload `dist/` as the artifact `site-dist` (kept one day); only `deploy.yml` sets it, so a pull request never uploads the site. A called run's concurrency group is named after the caller (`github.workflow` is the caller's name), so it never shares a group with `ci.yml`'s own runs, and deploy's group already keeps one deploy at a time (W19).
 
 ### 9.3 `deploy.yml`
 
@@ -448,16 +450,20 @@ No target is a placeholder that succeeds. The bootstrap PR (W2) defines every ta
 on: push to main, workflow_dispatch; concurrency group bond-screener-web-deploy, never cancelled
 gate (no environment):   active = secrets.AWS_ROLE_TO_ASSUME != '' && secrets.HOSTED_ZONE_ID != ''
                          when inactive: writes a notice "Deploy inactive: AWS_ROLE_TO_ASSUME and HOSTED_ZONE_ID are not set" and succeeds
-checks  (if active):     uses ci.yml on the same commit; uploads dist/ as an artifact
-deploy  (if active, environment prod, id-token: write):
-  1. assume the role by OIDC; verify the zone is the public kagent.app zone and record the account
+checks  (if active):     uses ci.yml on the same commit with upload_dist: true; its build stage uploads dist/ as site-dist
+deploy  (if active, after checks, environment prod, id-token: write):
+  1. assume the role by OIDC; verify the zone is the public kagent.app zone and record the account (masked)
   2. create the state bucket if absent
   3. terraform init and apply infra/application (TF_VAR_hosted_zone_id from the secret); this reads the origin secret from SSM
   4. upload dist/assets/ with immutable caching (no delete, so pages cached before the deploy keep their assets)
   5. upload fonts, then index.html last, with no-cache
   6. invalidate / and /index.html and wait
-smoke   (if active):     S-WEB-01 against https://bonds.kagent.app
+smoke   (if active, after deploy): scripts/smoke.sh (S-WEB-01) against https://bonds.kagent.app
 ```
+
+- Every job after the gate has `needs: gate` and `if: needs.gate.outputs.active == 'true'`. The workflow's permission is `contents: read`; the gate has none, and only the deploy job has `id-token: write` and the `prod` environment. The gate reads repository secrets (it has no environment), so both secrets are repository secrets.
+- One region: the workflow's `TF_VAR_aws_region` (`ap-south-1`) is `var.aws_region`, the region of the AWS credentials and the backend's `-backend-config=region=` at `terraform init`. It must equal data-processing-service's region, because the origin-secret parameter is read through the default provider (W14 review R7, W15 review R2).
+- Fonts (`public/fonts`) are not content-hashed, so they are uploaded with `no-cache` like `index.html`; `dist/` holds nothing else (`public/` holds only `fonts/`, which I-INF-06 checks). The account ID is masked in the log, and `configure-aws-credentials` masks it too.
 
 - Secrets are read into environment variables in the gate step and compared there, because `secrets` cannot be used in a job-level `if`.
 - With either secret missing, no job after the gate runs, nothing assumes a role, and no merge deploys (decision 0002).
@@ -472,6 +478,12 @@ smoke   (if active):     S-WEB-01 against https://bonds.kagent.app
   1. For the site origin: the OAC settings and the bucket policy's `AWS:SourceArn` (a recreated distribution changes it; reapply Terraform through the workflow).
   2. For `/v1/screener/*`: data-processing-service's screener 5xx alarms and its `503` log lines.
 - **A burst of `403` on `/v1/screener/*`** means the origin header no longer matches an accepted value, for example a rotation step missed. Rerun this repository's deploy, then check data-processing-service's `ScreenerRequest` with `Outcome=FORBIDDEN`.
+- **Deploy runbook** (`deploy.yml`). Rerun a failed deploy with `workflow_dispatch` on `main` after fixing the cause; every step is safe to repeat.
+  - A notice "Deploy inactive: AWS_ROLE_TO_ASSUME and HOSTED_ZONE_ID are not set" and no later job: expected until the owner sets both repository secrets (decision 0002).
+  - The zone check fails: `HOSTED_ZONE_ID` is not the public `kagent.app` zone; correct the secret.
+  - The state bucket is "inaccessible or owned by another account": the assumed name is taken (section 10); choose a new name in `versions.tf` and the workflow together.
+  - The apply fails reading SSM: the role lacks `ssm:GetParameter` (or `kms:Decrypt`) on the origin-secret parameter (section 8.1), or the parameter does not exist yet. It fails on the alias records: a `bonds.kagent.app` record already exists and is never overwritten; remove it deliberately or stop. A state lock left by a killed run (the workflow never cancels one, but a runner can die): the owner confirms no deploy is running, then deletes the lock file `application/terraform.tfstate.tflock` from the state bucket.
+  - S-WEB-01 fails after a good apply: its `::error::` line names the check. A wrong CSP or `Cache-Control` points at the headers policy or an upload step; a facets `403` is the origin-secret entry above; a facets call that never hits the cache points at the screener cache policy.
 - **No notifications for the pilot.** The alarm topic has no subscriber while `alert_email` is unset. This is an accepted risk and tech debt, and no rollout step depends on it.
 
 ## 10. Configuration

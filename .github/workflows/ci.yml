@@ -2,8 +2,14 @@ name: ci
 
 # Continuous integration only (LLD 9.2): nothing here deploys or uses cloud credentials.
 # Runs on every pull request whatever its base branch, so stacked PRs are checked too.
+# deploy.yml calls it (workflow_call) to rerun every gate on the commit it deploys (LLD 9.3).
 on:
   workflow_call:
+    inputs:
+      upload_dist:
+        description: Upload the build's dist/ as the site-dist artifact for the deploy job.
+        type: boolean
+        default: false
   pull_request:
     # `edited` reruns the checks when a stacked PR is retargeted after its parent merges.
     types: [opened, synchronize, reopened, edited]
@@ -15,7 +21,8 @@ permissions:
 
 # A newer push cancels the run for the commit it replaces. An `edited` event that only changes the
 # title or description gets its own group, so it cannot cancel a newer commit's run; a base change
-# stays in the shared group, so a retarget restarts the checks.
+# stays in the shared group, so a retarget restarts the checks. Called by deploy.yml, `github.workflow`
+# is the caller's name, so its group is its own and deploy's group keeps one deploy at a time.
 concurrency:
   group: ci-${{ github.workflow }}-${{ github.ref }}${{ github.event.action == 'edited' && !github.event.changes.base && '-edited' || '' }}
   cancel-in-progress: true
@@ -167,6 +174,15 @@ jobs:
       - run: npm ci
       - name: Vite production build and the 200 KB gzipped JS budget
         run: make build
+      # Only when deploy.yml calls this workflow; a pull request never uploads the site.
+      - name: Keep dist/ for the deploy job
+        if: inputs.upload_dist
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: site-dist
+          path: dist/
+          if-no-files-found: error
+          retention-days: 1
 
   # Terraform needs no Node dependencies, so this stage starts at once.
   infrastructure:
