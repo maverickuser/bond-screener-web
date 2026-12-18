@@ -26,7 +26,7 @@ export default defineConfig({
     {
       name: 'firefox',
       use: { ...devices['Desktop Firefox'] },
-      testMatch: ['zz-diag.spec.ts', 'bond-page.spec.ts'],
+      testMatch: 'zz-diag.spec.ts',
     },
     {
       name: 'webkit-iphone',

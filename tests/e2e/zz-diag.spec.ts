@@ -1,37 +1,47 @@
 // Temporary diagnosis, never merged: what makes axe crash Firefox on the bond page.
 import AxeBuilder from '@axe-core/playwright';
-import axe from 'axe-core';
-import { originOf, test } from './helpers';
+import { expect, originOf, test } from './helpers';
 import { DETAIL_ISIN, openScreener } from './mockApi';
 
-const RULES = axe.getRules().map((entry) => entry.ruleId);
+test('diag A: wait by text, then axe', async ({ page, baseURL }) => {
+  await openScreener(page, originOf(baseURL), undefined, { path: `/?bond=${DETAIL_ISIN}` });
+  await page.getByText('this bond').first().waitFor();
+  await new AxeBuilder({ page }).analyze();
+});
 
-/** groups splits the rules into `count` consecutive non-empty groups. */
-function groups(count: number): string[][] {
-  const size = Math.ceil(RULES.length / count);
-  return Array.from({ length: count }, (_, index) =>
-    RULES.slice(index * size, (index + 1) * size),
-  ).filter((group) => group.length > 0);
-}
+test('diag B: wait by role region toContainText, then axe', async ({ page, baseURL }) => {
+  await openScreener(page, originOf(baseURL), undefined, { path: `/?bond=${DETAIL_ISIN}` });
+  await expect(page.getByRole('region', { name: 'Bonds from this issuer' })).toContainText(
+    'this bond',
+  );
+  await new AxeBuilder({ page }).analyze();
+});
 
-for (const scheme of [null, 'light', 'dark'] as const) {
-  test(`diag full axe, scheme ${scheme ?? 'none'}`, async ({ page, baseURL }) => {
-    if (scheme !== null) {
-      await page.emulateMedia({ colorScheme: scheme });
-    }
-    await openScreener(page, originOf(baseURL), undefined, { path: `/?bond=${DETAIL_ISIN}` });
-    await page.getByText('this bond').first().waitFor();
-    await new AxeBuilder({ page }).analyze();
-  });
-}
+test('diag C: any getByRole query, then axe', async ({ page, baseURL }) => {
+  await openScreener(page, originOf(baseURL), undefined, { path: `/?bond=${DETAIL_ISIN}` });
+  await page.getByText('this bond').first().waitFor();
+  await page.getByRole('heading', { level: 1 }).waitFor();
+  await new AxeBuilder({ page }).analyze();
+});
 
-for (const count of [2, 4, 8, 16]) {
-  groups(count).forEach((rules, index) => {
-    test(`diag light ${count}-${index} ${rules[0]}..${rules.at(-1)}`, async ({ page, baseURL }) => {
-      await page.emulateMedia({ colorScheme: 'light' });
-      await openScreener(page, originOf(baseURL), undefined, { path: `/?bond=${DETAIL_ISIN}` });
-      await page.getByText('this bond').first().waitFor();
-      await new AxeBuilder({ page }).withRules(rules).analyze();
-    });
-  });
-}
+test('diag D: role query, then a fresh page in the same context runs axe', async ({
+  page,
+  baseURL,
+}) => {
+  await openScreener(page, originOf(baseURL), undefined, { path: `/?bond=${DETAIL_ISIN}` });
+  await expect(page.getByRole('region', { name: 'Bonds from this issuer' })).toContainText(
+    'this bond',
+  );
+  await page.reload();
+  await page.getByText('this bond').first().waitFor();
+  await new AxeBuilder({ page }).analyze();
+});
+
+test('diag E: wait by text, axe, then role query', async ({ page, baseURL }) => {
+  await openScreener(page, originOf(baseURL), undefined, { path: `/?bond=${DETAIL_ISIN}` });
+  await page.getByText('this bond').first().waitFor();
+  await new AxeBuilder({ page }).analyze();
+  await expect(page.getByRole('region', { name: 'Bonds from this issuer' })).toContainText(
+    'this bond',
+  );
+});
