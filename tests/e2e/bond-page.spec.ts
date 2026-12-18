@@ -71,26 +71,51 @@ test('I-WEB-16: another number of bonds asks the API once and shows its amounts'
   expect(quantities).toEqual([null, '4']);
 });
 
-test('I-WEB-16: the section links stay on top and jump to their sections', async ({
-  page,
-  baseURL,
-}) => {
-  await openScreener(page, originOf(baseURL), undefined, { path: `/?bond=${DETAIL_ISIN}` });
-  const bar = page.getByRole('banner');
-  await page
-    .getByRole('navigation', { name: 'Sections' })
-    .getByRole('link', { name: 'Cash flows' })
-    .click();
-  await expect(page).toHaveURL(/#bond-cash-flows$/);
-  const heading = page.getByRole('heading', { name: 'Cash flows' });
-  await expect(heading).toBeInViewport();
-  // The heading sits below the bar, not behind it, on a phone as on a desktop
-  await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(0);
-  const box = await bar.boundingBox();
-  const top = await heading.boundingBox();
-  expect(box?.y).toBe(0);
-  expect(top?.y ?? 0).toBeGreaterThanOrEqual((box?.y ?? 0) + (box?.height ?? 0));
-});
+const LONG_NAME = 'NATIONAL BANK FOR AGRICULTURE AND RURAL DEVELOPMENT';
+
+for (const width of [null, 360, 641] as const) {
+  test(`I-WEB-16: the section links stay on top and jump below the bar${width === null ? '' : ` at ${width} px with a long name`}`, async ({
+    page,
+    baseURL,
+  }) => {
+    if (width !== null) {
+      await page.setViewportSize({ width, height: 700 });
+    }
+    await openScreener(page, originOf(baseURL), undefined, { path: `/?bond=${DETAIL_ISIN}` });
+    const bar = page.getByRole('banner');
+    const title = bar.getByRole('heading', { level: 1 });
+    await expect(title).toHaveText('Example Issuer 001 Limited');
+    if (width !== null) {
+      // The longest real issuer names; the bar's height must not grow with them
+      await title.evaluate((node, name) => {
+        node.textContent = name;
+      }, LONG_NAME);
+    }
+    const jumps = [
+      ['Security', 'Security and collateral'],
+      ['Cash flows', 'Cash flows'],
+      ['Issuer’s bonds', 'Bonds from this issuer'],
+    ] as const;
+    for (const [link, name] of jumps) {
+      await page
+        .getByRole('navigation', { name: 'Sections' })
+        .getByRole('link', { name: link, exact: true })
+        .click();
+      const heading = page.getByRole('heading', { level: 2, name });
+      await expect(heading).toBeInViewport();
+      await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(0);
+      const box = await bar.boundingBox();
+      const top = await heading.boundingBox();
+      expect(box).not.toBeNull();
+      expect(top).not.toBeNull();
+      if (box === null || top === null) {
+        return;
+      }
+      expect(box.y).toBe(0);
+      expect(top.y).toBeGreaterThanOrEqual(box.y + box.height);
+    }
+  });
+}
 
 test('I-WEB-16: an ISIN outside the universe shows the not-found state', async ({
   page,

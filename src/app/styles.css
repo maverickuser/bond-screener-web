@@ -916,49 +916,52 @@ th.col-volume select {
   color: var(--text);
 }
 
+/* Every line of the bar is one line at any width (the name is cut with an ellipsis, the figures and
+   section links scroll sideways), so the bar's height never depends on the bond and the sections'
+   scroll margin always clears it. The full name is in the Overview and the issuer section. */
 .bond-bar h1 {
+  overflow: hidden;
   margin: 0.25rem 0;
   font-size: 1.375rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .bond-bar-figures {
   display: flex;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   align-items: center;
   gap: 0.25rem 1rem;
+  overflow-x: auto;
   margin: 0;
   font-variant-numeric: tabular-nums;
+  white-space: nowrap;
 }
 
 .bond-sections ul {
   display: flex;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   gap: 0.25rem 1rem;
+  overflow-x: auto;
   margin: 0.5rem 0 0;
   padding: 0;
   list-style: none;
+  white-space: nowrap;
 }
 
 .bond-section {
-  scroll-margin-top: 9rem;
+  scroll-margin-top: 10rem;
   padding-top: 1rem;
 }
 
-/* On a phone the bar keeps the name and one scrolling line of section links: the figures are in
-   the Overview, and a wrapping bar would cover a third of the screen and the headings it jumps to. */
+/* On a phone the bar drops the figures (the Overview has them) to stay short. */
 @media (max-width: 40rem) {
   .bond-bar-figures {
     display: none;
   }
 
-  .bond-sections ul {
-    flex-wrap: nowrap;
-    overflow-x: auto;
-    white-space: nowrap;
-  }
-
   .bond-section {
-    scroll-margin-top: 7rem;
+    scroll-margin-top: 8rem;
   }
 }
 
