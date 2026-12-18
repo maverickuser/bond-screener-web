@@ -1,11 +1,12 @@
 // I-WEB-15 (decision 0003; LLD 4.2 "Glossary", "Rating pill", "Row detail"): the header's glossary
 // opens a modal that holds focus, closes by Esc and returns focus, and axe finds no violation with
 // it open in either theme; the start note shows under the title; the rating column shows a pill
-// tinted by grade; an open detail starts with the How to buy card. No axe rule is disabled.
+// tinted by grade; the bond page, not the row detail, starts with the How to buy card (decision
+// 0008). No axe rule is disabled.
 import AxeBuilder from '@axe-core/playwright';
 import { type Page } from '@playwright/test';
 import { expect, originOf, test } from './helpers';
-import { openScreener } from './mockApi';
+import { DETAIL_ISIN, openScreener } from './mockApi';
 
 /** axeViolations runs axe-core with its default rules and returns each violation as "rule: target". */
 async function axeViolations(page: Page): Promise<string[]> {
@@ -46,7 +47,7 @@ for (const theme of ['light', 'dark'] as const) {
   });
 }
 
-test('I-WEB-15: the start note, the rating pills and the How to buy card show on the page', async ({
+test('I-WEB-15: the start note and rating pills show in the list, and How to buy on the bond page only', async ({
   page,
   baseURL,
 }) => {
@@ -58,7 +59,12 @@ test('I-WEB-15: the start note, the rating pills and the How to buy card show on
     /^rating-pill rating-pill-(aaa|aa|a|bbb|low|none)$/,
   );
 
-  await page.locator('.bond-row .row-toggle').first().click();
+  // The row detail has no How to buy card (decision 0008); its View full details link opens the
+  // bond page, which starts with it
+  await page.locator('.bond-row', { hasText: DETAIL_ISIN }).click();
+  await expect(page.locator('.bond-detail')).toBeVisible();
+  await expect(page.getByRole('region', { name: 'How to buy' })).toHaveCount(0);
+  await page.getByRole('link', { name: 'View full details →' }).click();
   const card = page.getByRole('region', { name: 'How to buy' });
   await expect(card).toContainText('Listed bond. Buy it on the exchange through your broker.');
   await expect(card).toContainText('place a limit order');

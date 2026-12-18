@@ -1,0 +1,145 @@
+// U-WEB-27 (decision 0008): the row detail's Cash flow section is closed until opened, steps the
+// number of bonds natively and shows the API's payments and total, a loading line or the error.
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import type { BondDetailView, BondView } from '../domain/viewTypes';
+import { ROW_QUANTITY_HINT, RowCashFlow, type RowCashFlowProps } from './RowCashFlow';
+
+afterEach(() => {
+  cleanup();
+});
+
+const BOND = {
+  isin: 'INE001A07AB1',
+  issuerName: 'Example Finance Limited',
+} as unknown as BondView;
+
+const DETAIL: BondDetailView = {
+  latestTradeDate: '2026-11-27',
+  asOfDate: '2026-11-28',
+  volumePeriod: '1M',
+  bond: BOND,
+  issueDate: null,
+  securityCover: null,
+  collateralAssets: [],
+  trading: { issuerBondCount: null, periods: [] },
+  cashFlows: {
+    quantity: 2,
+    payments: [
+      {
+        dueDate: '2027-06-08',
+        kind: 'INTEREST',
+        perBond: { interest: 94, principal: 0, total: 94 },
+        forQuantity: { interest: 188, principal: 0, total: 188 },
+      },
+      {
+        dueDate: '2028-06-08',
+        kind: 'FULL_REDEMPTION',
+        perBond: { interest: 94, principal: 1000, total: 1094 },
+        forQuantity: { interest: 188, principal: 2000, total: 2188 },
+      },
+    ],
+    totalPerBond: { interest: 188, principal: 1000, total: 1188 },
+    totalForQuantity: { interest: 376, principal: 2000, total: 2376 },
+  },
+};
+
+/** required returns a value the test expects to exist, and fails the test when it does not. */
+function required<T>(value: T | null | undefined): T {
+  if (value === null || value === undefined) {
+    throw new Error('expected a value');
+  }
+  return value;
+}
+
+/** renderFlow renders the section with a loaded answer, then `props` over it, and its handlers. */
+function renderFlow(props: Partial<RowCashFlowProps> = {}) {
+  const handlers = { onQuantityChange: vi.fn(), onOpen: vi.fn(), onRetry: vi.fn() };
+  const view = render(
+    <RowCashFlow
+      status="loaded"
+      detail={DETAIL}
+      quantityText="2"
+      quantityValid
+      {...handlers}
+      {...props}
+    />,
+  );
+  return { ...view, ...handlers };
+}
+
+describe('U-WEB-27 the row Cash flow section (decision 0008)', () => {
+  it('is closed with its title and hint, and asks for the payments when opened', () => {
+    const { container, onOpen } = renderFlow({ status: 'idle', detail: null });
+    const section = required(container.querySelector('details'));
+
+    expect(section.open).toBe(false);
+    expect(section.querySelector('summary')?.textContent).toBe(
+      'Cash flow Every payment until maturity',
+    );
+    section.open = true;
+    fireEvent(section, new Event('toggle'));
+    expect(onOpen).toHaveBeenCalledTimes(1);
+    section.open = false;
+    fireEvent(section, new Event('toggle'));
+    expect(onOpen).toHaveBeenCalledTimes(1);
+  });
+
+  it('shows each payment and the total for the number of bonds as the API sent them', () => {
+    renderFlow();
+
+    const table = screen.getByRole('table');
+    const rows = within(table)
+      .getAllByRole('row')
+      .map((row) => [...row.children].map((cell) => cell.textContent));
+    expect(rows).toEqual([
+      ['Date', 'Interest', 'Principal', 'Total'],
+      ['8 Jun 2027', '₹188', '₹0', '₹188'],
+      ['8 Jun 2028', '₹188', '₹2,000', '₹2,188'],
+      ['Total you receive', '₹376', '₹2,000', '₹2,376'],
+    ]);
+    expect(table.querySelector('caption')?.textContent).toBe(
+      'Payments due after 28 Nov 2026 for 2 bonds',
+    );
+    expect(table.getAttribute('aria-busy')).toBe('false');
+  });
+
+  it('steps the box down and up natively and reports its text', () => {
+    const { onQuantityChange } = renderFlow();
+
+    fireEvent.click(screen.getByRole('button', { name: 'One bond more' }));
+    expect(onQuantityChange).toHaveBeenLastCalledWith('3');
+    // The handler is a mock, so the box keeps its stepped value: 3 steps down to 2
+    fireEvent.click(screen.getByRole('button', { name: 'One bond fewer' }));
+    expect(onQuantityChange).toHaveBeenLastCalledWith('2');
+    fireEvent.change(screen.getByLabelText('Number of bonds'), { target: { value: '7' } });
+    expect(onQuantityChange).toHaveBeenLastCalledWith('7');
+  });
+
+  it('explains an invalid number, and keeps the last answer while another loads', () => {
+    renderFlow({ quantityText: '0', quantityValid: false, status: 'loading' });
+
+    expect(screen.getByLabelText('Number of bonds').getAttribute('aria-invalid')).toBe('true');
+    expect(screen.getByText(ROW_QUANTITY_HINT)).toBeTruthy();
+    expect(screen.getByRole('table').getAttribute('aria-busy')).toBe('true');
+  });
+
+  it('says it is loading before the first answer, and offers Try again after a failure', () => {
+    const { unmount } = renderFlow({ status: 'loading', detail: null });
+    expect(screen.getByRole('status').textContent).toBe('Loading the payments…');
+    unmount();
+
+    const { onRetry } = renderFlow({ status: 'error', detail: null });
+    expect(screen.queryByRole('status')).toBeNull();
+    expect(screen.getByRole('alert').textContent).toContain('The payments could not be loaded.');
+    fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
+    expect(onRetry).toHaveBeenCalledTimes(1);
+  });
+
+  it('says so when no future payment is on record', () => {
+    renderFlow({ detail: { ...DETAIL, cashFlows: { ...DETAIL.cashFlows, payments: [] } } });
+
+    expect(screen.getByText('No future payment on record.')).toBeTruthy();
+    expect(screen.queryByRole('table')).toBeNull();
+  });
+});

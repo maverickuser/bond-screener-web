@@ -133,7 +133,7 @@ test('I-WEB-06: as a card at 360 px, the bond button opens and closes the detail
 }) => {
   await page.setViewportSize({ width: 360, height: 800 });
   await openScreener(page, originOf(baseURL));
-  // The card's own button; the open detail adds the How to buy card's Copy ISIN button.
+  // The card's own button; the open detail adds the Cash flow section's buttons.
   const card = page.locator('.bond-card', { hasText: DEFAULT_ISIN }).locator(':scope > button');
   await expect(card).toHaveAttribute('aria-expanded', 'false');
   await expect(card).toContainText('Default on record');

@@ -12,6 +12,7 @@ File name: `NNNN-short-title.md`, numbered from `0001`. Each number is used once
 - [0004 — Filter by price and by credit enhancement](0004-price-filter-and-credit-enhancement.md)
 - [0005 — Match the reference prototype's typography and cell layout](0005-match-prototype-typography.md)
 - [0006 — A bond's own page](0006-bond-details-page.md)
+- [0008 — Make the row detail match the reference design's row expansion](0008-row-detail-like-prototype.md)
 
 ## Template
 

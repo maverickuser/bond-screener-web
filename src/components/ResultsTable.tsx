@@ -86,6 +86,8 @@ export interface ResultsTableProps {
   readonly createObserver?: ObserverFactory;
   /** copyText writes text to the clipboard, for the detail's Copy ISIN button. */
   readonly copyText?: ((text: string) => Promise<void>) | undefined;
+  /** renderCashFlow renders an open row's Cash flow section (decision 0008); app wires its calls. */
+  readonly renderCashFlow?: ((bond: BondView) => ReactNode) | undefined;
 }
 
 /** RowContext is what every row needs: shown columns, layout, as-of date and the open details. */
@@ -97,6 +99,7 @@ interface RowContext {
   readonly isOpen: (isin: string) => boolean;
   readonly toggle: (isin: string) => void;
   readonly copyText: ((text: string) => Promise<void>) | undefined;
+  readonly renderCashFlow: ((bond: BondView) => ReactNode) | undefined;
 }
 
 /** PeriodSelect renders the traded-volume period select (AC-12). */
@@ -200,7 +203,14 @@ function BondRow({
   const toggle = () => {
     ctx.toggle(bond.isin);
   };
-  const detail = open && <BondDetail bond={bond} id={detailId} copyText={ctx.copyText} />;
+  const detail = open && (
+    <BondDetail
+      bond={bond}
+      id={detailId}
+      copyText={ctx.copyText}
+      cashFlow={ctx.renderCashFlow?.(bond)}
+    />
+  );
   if (ctx.cards) {
     return (
       <li className="bond-card">
@@ -576,6 +586,7 @@ export function ResultsTable(props: ResultsTableProps) {
     asOfDate: page.asOfDate,
     idPrefix,
     copyText: props.copyText,
+    renderCashFlow: props.renderCashFlow,
     isOpen: (isin) => openIsins.has(isin),
     toggle: (isin) => {
       setOpenIsins((current) => {

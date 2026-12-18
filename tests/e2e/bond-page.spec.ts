@@ -1,4 +1,4 @@
-// I-WEB-16 (decision 0006): a row detail's link opens the bond's own page at /?bond=<ISIN>, which
+// I-WEB-16 (decision 0006): a row detail's View full details link (decision 0008) opens the bond's own page at /?bond=<ISIN>, which
 // sends one details call and one list call for the issuer's bonds, shows every section from the
 // answers as sent, asks the API again for another number of bonds and shows its amounts, keeps the
 // section links in a bar on top while scrolling, and returns to the screener by Back. An ISIN outside
@@ -14,7 +14,7 @@ test('I-WEB-16: the row detail opens the bond page, which loads its details and 
   const traffic = await openScreener(page, originOf(baseURL));
   // A table row on a desktop, a card's button on a phone: both open the same row detail
   await page.locator('.bond-row, .bond-card > button', { hasText: DETAIL_ISIN }).click();
-  await page.getByRole('link', { name: /Open the bond page/ }).click();
+  await page.getByRole('link', { name: 'View full details →' }).click();
 
   await expect(page).toHaveURL(`/?bond=${DETAIL_ISIN}`);
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Example Issuer 001 Limited');

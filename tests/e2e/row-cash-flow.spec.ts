@@ -1,0 +1,55 @@
+// I-WEB-18 (decision 0008): a row detail matches the reference design's row expansion. Opening the
+// row sends no call; its Cash flow section, closed at first, sends one details call when opened,
+// shows the payments the API sent, and asks again for another number of bonds. The detail ends with
+// "View full details →" and has no How to buy card. axe-core finds no violation with it open.
+import AxeBuilder from '@axe-core/playwright';
+import { expect, originOf, test } from './helpers';
+import { DETAIL_ISIN, openScreener } from './mockApi';
+
+test('I-WEB-18: the row Cash flow asks the API once opened, and again for 4 bonds', async ({
+  page,
+  baseURL,
+}) => {
+  const traffic = await openScreener(page, originOf(baseURL));
+  await page.locator('.bond-row', { hasText: DETAIL_ISIN }).click();
+  const detail = page.locator('.bond-detail');
+  await expect(detail).toBeVisible();
+  await expect(detail.getByRole('region', { name: 'How to buy' })).toHaveCount(0);
+  await expect(detail.locator(':scope > :last-child')).toHaveText('View full details →');
+  const bondCalls = () => traffic.calls.filter((call) => call.endpoint === 'bond');
+  expect(bondCalls()).toHaveLength(0);
+
+  const section = detail.locator('details.row-cash-flow');
+  await expect(section).not.toHaveAttribute('open');
+  await section.locator('summary').click();
+  const table = section.getByRole('table');
+  await expect(table).toBeVisible();
+  expect(bondCalls().map((call) => [call.isin, call.params.toString()])).toEqual([
+    [DETAIL_ISIN, ''],
+  ]);
+  await expect(table.locator('tfoot')).toContainText('Total you receive');
+
+  await section.getByLabel('Number of bonds').fill('4');
+  await expect(table.locator('caption')).toContainText('for 4 bonds');
+  expect(bondCalls().map((call) => call.params.toString())).toEqual(['', 'quantity=4']);
+});
+
+for (const theme of ['light', 'dark'] as const) {
+  test(`I-WEB-18: axe-core finds no violation with the row Cash flow open in the ${theme} theme`, async ({
+    page,
+    baseURL,
+    browserName,
+  }) => {
+    await page.emulateMedia({ colorScheme: theme });
+    await openScreener(page, originOf(baseURL));
+    await page.locator('.bond-row', { hasText: DETAIL_ISIN }).click();
+    const section = page.locator('details.row-cash-flow');
+    await section.locator('summary').click();
+    await expect(section.getByRole('table')).toBeVisible();
+    // Firefox's page crashes under axe in CI (tech debt, PR #27); the scan runs in Chromium and WebKit
+    if (browserName !== 'firefox') {
+      const results = await new AxeBuilder({ page }).analyze();
+      expect(results.violations).toEqual([]);
+    }
+  });
+}

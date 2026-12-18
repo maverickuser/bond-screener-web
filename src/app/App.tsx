@@ -25,6 +25,7 @@ import {
 } from '../state/queryLifecycle';
 import { createUrlWriter, readBond, readFilters, writeFilters, type UrlWriter } from '../state/url';
 import { BondScreen } from './BondScreen';
+import { RowCashFlowLoader } from './RowCashFlowLoader';
 import type { AppDeps } from './deps';
 import { useLifecycleState, useMediaQuery } from './hooks';
 
@@ -135,6 +136,7 @@ function Screener({ deps, lifecycle, landing }: ScreenerProps) {
         paging={paging}
         createObserver={deps.createObserver}
         copyText={deps.copyText}
+        renderCashFlow={(bond) => <RowCashFlowLoader deps={deps} isin={bond.isin} />}
       />
     );
   // A failed or retried facets call is shown when the list itself is loaded (LLD 4.2).

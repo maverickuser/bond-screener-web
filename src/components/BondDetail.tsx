@@ -1,7 +1,9 @@
-// A bond's row detail (LLD 4.2, AC-7, AC-13): the How to buy card (decision 0003), every AC-13
-// field, every agency's current rating, the recorded default with each agency rating it D, and
-// "Not on record" for fields with no source.
-import { useId, useState } from 'react';
+// A bond's detail (LLD 4.2, AC-7, AC-13), in a row or on the bond's page. In a row (decision 0008,
+// the reference design's row expansion): every AC-13 field, the Cash flow section, every agency's
+// current rating and a "View full details" link to the bond's page. On the page: the How to buy
+// card (decision 0003) first, then the same fields and ratings. Both show the recorded default with
+// each agency rating it D, and "Not on record" for fields with no source.
+import { useId, useState, type ReactNode } from 'react';
 import { agencyText, defaultNotes, ratingText } from '../domain/cells';
 import { formatDate, formatNumber, formatRupees, NOT_ON_RECORD } from '../domain/format';
 import { bondHref } from '../domain/bondPage';
@@ -15,9 +17,17 @@ export interface BondDetailProps {
   readonly id: string;
   /** copyText writes text to the clipboard; without it the card has no Copy button. */
   readonly copyText?: ((text: string) => Promise<void>) | undefined;
-  /** pageLink adds the link to the bond's own page (decision 0006); the page itself leaves it out. */
+  /**
+   * pageLink is true in a row: the detail ends with the link to the bond's own page (decision 0006)
+   * and has no How to buy card, which is on that page (decision 0008). The page sets it false.
+   */
   readonly pageLink?: boolean;
+  /** cashFlow is the row's Cash flow section, shown after the fields; the page has its own. */
+  readonly cashFlow?: ReactNode;
 }
+
+/** FULL_DETAILS_LABEL is the row detail's link to the bond's page, as in the reference design. */
+export const FULL_DETAILS_LABEL = 'View full details →';
 
 /** COPY_LABELS are the Copy button's text before a copy, after it worked and after it failed. */
 export const COPY_LABELS = {
@@ -100,23 +110,18 @@ function Field({ label, value }: { readonly label: string; readonly value: strin
 }
 
 /**
- * BondDetail renders the How to buy card, then the detail as a description list: ISIN, BSE scrip code, the lead rating with
+ * BondDetail renders, on the page only, the How to buy card, then the detail as a description list: ISIN, BSE scrip code, the lead rating with
  * its agency, date and outlook, then every agency's current rating; backing, repayment priority,
  * issuer type; the last day's volume, price date, price and face value; income per ₹1 lakh face
  * value; "Default on record" naming each agency rating it D; and "Not on record" for NSE symbol,
  * BSE security name and outstanding principal, which have no source in v1 (AC-7).
  */
-export function BondDetail({ bond, id, copyText, pageLink = true }: BondDetailProps) {
+export function BondDetail({ bond, id, copyText, pageLink = true, cashFlow }: BondDetailProps) {
   const lead = bond.rating;
   const notes = defaultNotes(bond);
   return (
     <div className="bond-detail" id={id}>
-      {pageLink && (
-        <p className="bond-page-link">
-          <a href={bondHref(bond.isin)}>Open the bond page: cash flows, trading and collateral</a>
-        </p>
-      )}
-      <HowToBuy bond={bond} copyText={copyText} />
+      {!pageLink && <HowToBuy bond={bond} copyText={copyText} />}
       <dl>
         <Field label="ISIN" value={bond.isin} />
         <Field label="BSE scrip code" value={bond.bseScripCode ?? NOT_ON_RECORD} />
@@ -158,6 +163,7 @@ export function BondDetail({ bond, id, copyText, pageLink = true }: BondDetailPr
           </ul>
         </div>
       )}
+      {pageLink && cashFlow}
       {bond.ratings.length === 0 ? (
         <p>No agency rating on record</p>
       ) : (
@@ -182,6 +188,11 @@ export function BondDetail({ bond, id, copyText, pageLink = true }: BondDetailPr
             ))}
           </tbody>
         </table>
+      )}
+      {pageLink && (
+        <a className="full-details" href={bondHref(bond.isin)}>
+          {FULL_DETAILS_LABEL}
+        </a>
       )}
     </div>
   );
