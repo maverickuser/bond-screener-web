@@ -1,6 +1,7 @@
 // Active tags and Clear all (LLD 3.1, AC-9): one removable tag per selected value and per active
 // range; removing a tag removes only that filter.
 import {
+  canonicalPrice,
   canonicalRange,
   emptyFilters,
   MAX_ISSUERS,
@@ -8,6 +9,7 @@ import {
   type RangeKind,
   type ScreenerFilters,
 } from './filters';
+import { formatRupees } from './format';
 import {
   BACKING_LABELS,
   INTEREST_FREQUENCY_LABELS,
@@ -41,11 +43,12 @@ export type ActiveTag =
       readonly kind: 'range';
       readonly field: RangeKind;
     }
+  | { readonly id: string; readonly label: string; readonly kind: 'price' }
   | {
       readonly id: string;
       readonly label: string;
       readonly kind: 'flag';
-      readonly field: 'includeMatured' | 'hideDefaults';
+      readonly field: 'includeMatured' | 'hideDefaults' | 'creditEnhanced';
     }
   | {
       readonly id: string;
@@ -108,6 +111,25 @@ function rangeLabel(filters: ScreenerFilters, kind: RangeKind): string | null {
 }
 
 /**
+ * priceLabel returns an active price range's label: "Price ₹1,000 to ₹5,000", "Price ≥ ₹1,000" or
+ * "Price ≤ ₹5,000". Null when the range is inactive. The bounds are formatted, never computed on.
+ */
+function priceLabel(filters: ScreenerFilters): string | null {
+  const range = canonicalPrice(filters.price);
+  if (range === null) {
+    return null;
+  }
+  const [min, max] = range;
+  if (max === '') {
+    return `Price ≥ ${formatRupees(Number(min))}`;
+  }
+  if (min === '') {
+    return `Price ≤ ${formatRupees(Number(max))}`;
+  }
+  return `Price ${formatRupees(Number(min))} to ${formatRupees(Number(max))}`;
+}
+
+/**
  * activeTags returns one tag per selected value and per active range, then the set flags and the
  * search text, with their labels. Values within a list keep their selection order.
  */
@@ -130,6 +152,10 @@ export function activeTags(filters: ScreenerFilters): readonly ActiveTag[] {
       tags.push({ id: field, label, kind: 'range', field });
     }
   }
+  const price = priceLabel(filters);
+  if (price !== null) {
+    tags.push({ id: 'price', label: price, kind: 'price' });
+  }
   if (filters.includeMatured) {
     tags.push({
       id: 'includeMatured',
@@ -146,6 +172,14 @@ export function activeTags(filters: ScreenerFilters): readonly ActiveTag[] {
       field: 'hideDefaults',
     });
   }
+  if (filters.creditEnhanced) {
+    tags.push({
+      id: 'creditEnhanced',
+      label: 'Credit enhanced only',
+      kind: 'flag',
+      field: 'creditEnhanced',
+    });
+  }
   const q = normaliseSearch(filters.q);
   if (q !== '') {
     tags.push({ id: 'q', label: `Search: ${q}`, kind: 'q' });
@@ -160,6 +194,8 @@ export function removeTag(filters: ScreenerFilters, tag: ActiveTag): ScreenerFil
       return { ...filters, q: '' };
     case 'range':
       return { ...filters, [tag.field]: emptyFilters()[tag.field] };
+    case 'price':
+      return { ...filters, price: emptyFilters().price };
     case 'flag':
       return { ...filters, [tag.field]: false };
     case 'value':

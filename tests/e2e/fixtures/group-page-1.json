@@ -46,7 +46,8 @@
       "backing": "SECURED",
       "repaymentPriority": "SENIOR",
       "issuerType": "NON_PSU",
-      "defaultOnRecord": false
+      "defaultOnRecord": false,
+      "creditEnhanced": false
     },
     {
       "isin": "INE900G07002",
@@ -91,7 +92,8 @@
       "backing": "SECURED",
       "repaymentPriority": "SENIOR",
       "issuerType": "NON_PSU",
-      "defaultOnRecord": false
+      "defaultOnRecord": false,
+      "creditEnhanced": false
     },
     {
       "isin": "INE900G07003",
@@ -136,7 +138,8 @@
       "backing": "UNSECURED",
       "repaymentPriority": "SENIOR",
       "issuerType": "NON_PSU",
-      "defaultOnRecord": false
+      "defaultOnRecord": false,
+      "creditEnhanced": false
     },
     {
       "isin": "INE900G07004",
@@ -181,7 +184,8 @@
       "backing": "SECURED",
       "repaymentPriority": "SENIOR",
       "issuerType": "NON_PSU",
-      "defaultOnRecord": false
+      "defaultOnRecord": false,
+      "creditEnhanced": false
     },
     {
       "isin": "INE900G07005",
@@ -226,7 +230,8 @@
       "backing": "SECURED",
       "repaymentPriority": "SENIOR",
       "issuerType": "NON_PSU",
-      "defaultOnRecord": false
+      "defaultOnRecord": false,
+      "creditEnhanced": false
     },
     {
       "isin": "INE900G07006",
@@ -271,7 +276,8 @@
       "backing": "UNSECURED",
       "repaymentPriority": "SENIOR",
       "issuerType": "NON_PSU",
-      "defaultOnRecord": false
+      "defaultOnRecord": false,
+      "creditEnhanced": false
     },
     {
       "isin": "INE900G07007",
@@ -316,7 +322,8 @@
       "backing": "SECURED",
       "repaymentPriority": "SENIOR",
       "issuerType": "NON_PSU",
-      "defaultOnRecord": false
+      "defaultOnRecord": false,
+      "creditEnhanced": false
     },
     {
       "isin": "INE900G07008",
@@ -361,7 +368,8 @@
       "backing": "SECURED",
       "repaymentPriority": "SENIOR",
       "issuerType": "NON_PSU",
-      "defaultOnRecord": false
+      "defaultOnRecord": false,
+      "creditEnhanced": false
     },
     {
       "isin": "INE900G07009",
@@ -406,7 +414,8 @@
       "backing": "UNSECURED",
       "repaymentPriority": "SENIOR",
       "issuerType": "NON_PSU",
-      "defaultOnRecord": false
+      "defaultOnRecord": false,
+      "creditEnhanced": false
     },
     {
       "isin": "INE900G07010",
@@ -451,7 +460,8 @@
       "backing": "SECURED",
       "repaymentPriority": "SENIOR",
       "issuerType": "NON_PSU",
-      "defaultOnRecord": false
+      "defaultOnRecord": false,
+      "creditEnhanced": false
     },
     {
       "isin": "INE900G07011",
@@ -496,7 +506,8 @@
       "backing": "SECURED",
       "repaymentPriority": "SENIOR",
       "issuerType": "NON_PSU",
-      "defaultOnRecord": false
+      "defaultOnRecord": false,
+      "creditEnhanced": false
     },
     {
       "isin": "INE900G07012",
@@ -541,7 +552,8 @@
       "backing": "UNSECURED",
       "repaymentPriority": "SENIOR",
       "issuerType": "NON_PSU",
-      "defaultOnRecord": false
+      "defaultOnRecord": false,
+      "creditEnhanced": false
     },
     {
       "isin": "INE900G07013",
@@ -586,7 +598,8 @@
       "backing": "SECURED",
       "repaymentPriority": "SENIOR",
       "issuerType": "NON_PSU",
-      "defaultOnRecord": false
+      "defaultOnRecord": false,
+      "creditEnhanced": false
     },
     {
       "isin": "INE900G07014",
@@ -631,7 +644,8 @@
       "backing": "SECURED",
       "repaymentPriority": "SENIOR",
       "issuerType": "NON_PSU",
-      "defaultOnRecord": false
+      "defaultOnRecord": false,
+      "creditEnhanced": false
     },
     {
       "isin": "INE900G07015",
@@ -676,7 +690,8 @@
       "backing": "UNSECURED",
       "repaymentPriority": "SENIOR",
       "issuerType": "NON_PSU",
-      "defaultOnRecord": false
+      "defaultOnRecord": false,
+      "creditEnhanced": false
     },
     {
       "isin": "INE900G07016",
@@ -721,7 +736,8 @@
       "backing": "SECURED",
       "repaymentPriority": "SENIOR",
       "issuerType": "NON_PSU",
-      "defaultOnRecord": false
+      "defaultOnRecord": false,
+      "creditEnhanced": false
     },
     {
       "isin": "INE900G07017",
@@ -766,7 +782,8 @@
       "backing": "SECURED",
       "repaymentPriority": "SENIOR",
       "issuerType": "NON_PSU",
-      "defaultOnRecord": false
+      "defaultOnRecord": false,
+      "creditEnhanced": false
     },
     {
       "isin": "INE900G07018",
@@ -811,7 +828,8 @@
       "backing": "UNSECURED",
       "repaymentPriority": "SENIOR",
       "issuerType": "NON_PSU",
-      "defaultOnRecord": false
+      "defaultOnRecord": false,
+      "creditEnhanced": false
     },
     {
       "isin": "INE900G07019",
@@ -856,7 +874,8 @@
       "backing": "SECURED",
       "repaymentPriority": "SENIOR",
       "issuerType": "NON_PSU",
-      "defaultOnRecord": false
+      "defaultOnRecord": false,
+      "creditEnhanced": false
     },
     {
       "isin": "INE900G07020",
@@ -901,7 +920,8 @@
       "backing": "SECURED",
       "repaymentPriority": "SENIOR",
       "issuerType": "NON_PSU",
-      "defaultOnRecord": false
+      "defaultOnRecord": false,
+      "creditEnhanced": false
     },
     {
       "isin": "INE900G07021",
@@ -946,7 +966,8 @@
       "backing": "UNSECURED",
       "repaymentPriority": "SENIOR",
       "issuerType": "NON_PSU",
-      "defaultOnRecord": false
+      "defaultOnRecord": false,
+      "creditEnhanced": false
     },
     {
       "isin": "INE900G07022",
@@ -991,7 +1012,8 @@
       "backing": "SECURED",
       "repaymentPriority": "SENIOR",
       "issuerType": "NON_PSU",
-      "defaultOnRecord": false
+      "defaultOnRecord": false,
+      "creditEnhanced": false
     },
     {
       "isin": "INE900G07023",
@@ -1036,7 +1058,8 @@
       "backing": "SECURED",
       "repaymentPriority": "SENIOR",
       "issuerType": "NON_PSU",
-      "defaultOnRecord": false
+      "defaultOnRecord": false,
+      "creditEnhanced": false
     },
     {
       "isin": "INE900G07024",
@@ -1081,7 +1104,8 @@
       "backing": "UNSECURED",
       "repaymentPriority": "SENIOR",
       "issuerType": "NON_PSU",
-      "defaultOnRecord": false
+      "defaultOnRecord": false,
+      "creditEnhanced": false
     },
     {
       "isin": "INE900G07025",
@@ -1126,7 +1150,8 @@
       "backing": "SECURED",
       "repaymentPriority": "SENIOR",
       "issuerType": "NON_PSU",
-      "defaultOnRecord": false
+      "defaultOnRecord": false,
+      "creditEnhanced": false
     },
     {
       "isin": "INE900G07026",
@@ -1171,7 +1196,8 @@
       "backing": "SECURED",
       "repaymentPriority": "SENIOR",
       "issuerType": "NON_PSU",
-      "defaultOnRecord": false
+      "defaultOnRecord": false,
+      "creditEnhanced": false
     },
     {
       "isin": "INE900G07027",
@@ -1216,7 +1242,8 @@
       "backing": "UNSECURED",
       "repaymentPriority": "SENIOR",
       "issuerType": "NON_PSU",
-      "defaultOnRecord": false
+      "defaultOnRecord": false,
+      "creditEnhanced": false
     },
     {
       "isin": "INE900G07028",
@@ -1261,7 +1288,8 @@
       "backing": "SECURED",
       "repaymentPriority": "SENIOR",
       "issuerType": "NON_PSU",
-      "defaultOnRecord": false
+      "defaultOnRecord": false,
+      "creditEnhanced": false
     },
     {
       "isin": "INE900G07029",
@@ -1306,7 +1334,8 @@
       "backing": "SECURED",
       "repaymentPriority": "SENIOR",
       "issuerType": "NON_PSU",
-      "defaultOnRecord": false
+      "defaultOnRecord": false,
+      "creditEnhanced": false
     },
     {
       "isin": "INE900G07030",
@@ -1351,7 +1380,8 @@
       "backing": "UNSECURED",
       "repaymentPriority": "SENIOR",
       "issuerType": "NON_PSU",
-      "defaultOnRecord": false
+      "defaultOnRecord": false,
+      "creditEnhanced": false
     },
     {
       "isin": "INE900G07031",
@@ -1396,7 +1426,8 @@
       "backing": "SECURED",
       "repaymentPriority": "SENIOR",
       "issuerType": "NON_PSU",
-      "defaultOnRecord": false
+      "defaultOnRecord": false,
+      "creditEnhanced": false
     },
     {
       "isin": "INE900G07032",
@@ -1441,7 +1472,8 @@
       "backing": "SECURED",
       "repaymentPriority": "SENIOR",
       "issuerType": "NON_PSU",
-      "defaultOnRecord": false
+      "defaultOnRecord": false,
+      "creditEnhanced": false
     },
     {
       "isin": "INE900G07033",
@@ -1486,7 +1518,8 @@
       "backing": "UNSECURED",
       "repaymentPriority": "SENIOR",
       "issuerType": "NON_PSU",
-      "defaultOnRecord": false
+      "defaultOnRecord": false,
+      "creditEnhanced": false
     },
     {
       "isin": "INE900G07034",
@@ -1531,7 +1564,8 @@
       "backing": "SECURED",
       "repaymentPriority": "SENIOR",
       "issuerType": "NON_PSU",
-      "defaultOnRecord": false
+      "defaultOnRecord": false,
+      "creditEnhanced": false
     },
     {
       "isin": "INE900G07035",
@@ -1576,7 +1610,8 @@
       "backing": "SECURED",
       "repaymentPriority": "SENIOR",
       "issuerType": "NON_PSU",
-      "defaultOnRecord": false
+      "defaultOnRecord": false,
+      "creditEnhanced": false
     },
     {
       "isin": "INE900G07036",
@@ -1621,7 +1656,8 @@
       "backing": "UNSECURED",
       "repaymentPriority": "SENIOR",
       "issuerType": "NON_PSU",
-      "defaultOnRecord": false
+      "defaultOnRecord": false,
+      "creditEnhanced": false
     },
     {
       "isin": "INE900G07037",
@@ -1666,7 +1702,8 @@
       "backing": "SECURED",
       "repaymentPriority": "SENIOR",
       "issuerType": "NON_PSU",
-      "defaultOnRecord": false
+      "defaultOnRecord": false,
+      "creditEnhanced": false
     },
     {
       "isin": "INE900G07038",
@@ -1711,7 +1748,8 @@
       "backing": "SECURED",
       "repaymentPriority": "SENIOR",
       "issuerType": "NON_PSU",
-      "defaultOnRecord": false
+      "defaultOnRecord": false,
+      "creditEnhanced": false
     },
     {
       "isin": "INE900G07039",
@@ -1756,7 +1794,8 @@
       "backing": "UNSECURED",
       "repaymentPriority": "SENIOR",
       "issuerType": "NON_PSU",
-      "defaultOnRecord": false
+      "defaultOnRecord": false,
+      "creditEnhanced": false
     },
     {
       "isin": "INE900G07040",
@@ -1801,7 +1840,8 @@
       "backing": "SECURED",
       "repaymentPriority": "SENIOR",
       "issuerType": "NON_PSU",
-      "defaultOnRecord": false
+      "defaultOnRecord": false,
+      "creditEnhanced": false
     },
     {
       "isin": "INE900G07041",
@@ -1846,7 +1886,8 @@
       "backing": "SECURED",
       "repaymentPriority": "SENIOR",
       "issuerType": "NON_PSU",
-      "defaultOnRecord": false
+      "defaultOnRecord": false,
+      "creditEnhanced": false
     },
     {
       "isin": "INE900G07042",
@@ -1891,7 +1932,8 @@
       "backing": "UNSECURED",
       "repaymentPriority": "SENIOR",
       "issuerType": "NON_PSU",
-      "defaultOnRecord": false
+      "defaultOnRecord": false,
+      "creditEnhanced": false
     },
     {
       "isin": "INE900G07043",
@@ -1936,7 +1978,8 @@
       "backing": "SECURED",
       "repaymentPriority": "SENIOR",
       "issuerType": "NON_PSU",
-      "defaultOnRecord": false
+      "defaultOnRecord": false,
+      "creditEnhanced": false
     },
     {
       "isin": "INE900G07044",
@@ -1981,7 +2024,8 @@
       "backing": "SECURED",
       "repaymentPriority": "SENIOR",
       "issuerType": "NON_PSU",
-      "defaultOnRecord": false
+      "defaultOnRecord": false,
+      "creditEnhanced": false
     },
     {
       "isin": "INE900G07045",
@@ -2026,7 +2070,8 @@
       "backing": "UNSECURED",
       "repaymentPriority": "SENIOR",
       "issuerType": "NON_PSU",
-      "defaultOnRecord": false
+      "defaultOnRecord": false,
+      "creditEnhanced": false
     },
     {
       "isin": "INE900G07046",
@@ -2071,7 +2116,8 @@
       "backing": "SECURED",
       "repaymentPriority": "SENIOR",
       "issuerType": "NON_PSU",
-      "defaultOnRecord": false
+      "defaultOnRecord": false,
+      "creditEnhanced": false
     },
     {
       "isin": "INE900G07047",
@@ -2116,7 +2162,8 @@
       "backing": "SECURED",
       "repaymentPriority": "SENIOR",
       "issuerType": "NON_PSU",
-      "defaultOnRecord": false
+      "defaultOnRecord": false,
+      "creditEnhanced": false
     },
     {
       "isin": "INE900G07048",
@@ -2161,7 +2208,8 @@
       "backing": "UNSECURED",
       "repaymentPriority": "SENIOR",
       "issuerType": "NON_PSU",
-      "defaultOnRecord": false
+      "defaultOnRecord": false,
+      "creditEnhanced": false
     },
     {
       "isin": "INE900G07049",
@@ -2206,7 +2254,8 @@
       "backing": "SECURED",
       "repaymentPriority": "SENIOR",
       "issuerType": "NON_PSU",
-      "defaultOnRecord": false
+      "defaultOnRecord": false,
+      "creditEnhanced": false
     },
     {
       "isin": "INE900G07050",
@@ -2251,7 +2300,8 @@
       "backing": "SECURED",
       "repaymentPriority": "SENIOR",
       "issuerType": "NON_PSU",
-      "defaultOnRecord": false
+      "defaultOnRecord": false,
+      "creditEnhanced": false
     }
   ],
   "groups": null,

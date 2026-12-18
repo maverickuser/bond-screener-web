@@ -27,6 +27,7 @@ describe('U-WEB-15 explanations', () => {
       'issuerType',
       'tradedVolume',
       'paymentDefault',
+      'creditEnhancement',
     ]);
     expect(Object.keys(EXPLANATIONS).sort()).toEqual([...TOPIC_IDS].sort());
     for (const id of TOPIC_IDS) {

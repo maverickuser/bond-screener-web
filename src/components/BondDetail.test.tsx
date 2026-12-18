@@ -49,6 +49,7 @@ const BOND: BondView = {
   repaymentPriority: 'SUBORDINATED',
   issuerType: 'NON_PSU',
   defaultOnRecord: true,
+  creditEnhanced: false,
 };
 
 /** fields returns the detail's description list as [label, value] pairs. */
@@ -86,6 +87,7 @@ describe('U-WEB-14 BondDetail', () => {
       ['Security', 'Unsecured'],
       ['Repayment priority', 'Subordinated'],
       ['Issuer type', 'Non-PSU'],
+      ['Credit enhancement', 'None on record'],
       ['Last-day volume', '14'],
       ['Last price date', '27 Nov 2026'],
       ['Price of one bond', '₹1,14,200.5'],
@@ -145,6 +147,7 @@ describe('U-WEB-14 BondDetail', () => {
       structure: 'PART_REPAYMENT',
       lastTrade: { tradeDate: '2026-11-27', closePrice: null, faceValue: null, tradedVolume: null },
       defaultOnRecord: false,
+      creditEnhanced: false,
     };
     render(<BondDetail bond={bare} id="d" />);
 

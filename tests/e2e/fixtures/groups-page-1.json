@@ -138,7 +138,8 @@
         "backing": "UNSECURED",
         "repaymentPriority": "SENIOR",
         "issuerType": "NON_PSU",
-        "defaultOnRecord": false
+        "defaultOnRecord": false,
+        "creditEnhanced": false
       }
     }
   ],

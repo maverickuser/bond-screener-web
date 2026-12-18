@@ -11,6 +11,8 @@ import {
   NOTCHES,
 } from './enums';
 import {
+  canonicalPrice,
+  priceText,
   boundQuarters,
   canonicalRange,
   emptyFilters,
@@ -143,7 +145,45 @@ describe('filterParams', () => {
       interestFrequency: ['MONTHLY'],
       structure: [],
       hideDefaults: false,
+      priceMin: undefined,
+      priceMax: undefined,
+      creditEnhanced: false,
     });
+  });
+
+  it('U-WEB-24: sends the price ends as canonical text, an open end empty, and the CE flag', () => {
+    const params = filterParams({
+      ...emptyFilters(),
+      price: ['1000.50', ''],
+      creditEnhanced: true,
+    });
+
+    expect([params['priceMin'], params['priceMax'], params['creditEnhanced']]).toEqual([
+      '1000.5',
+      '',
+      true,
+    ]);
+  });
+});
+
+describe('U-WEB-24 price range', () => {
+  it('rewrites a price without trailing decimal zeros and refuses what the API would', () => {
+    expect(priceText('1000')).toBe('1000');
+    expect(priceText(' 1000.00 ')).toBe('1000');
+    expect(priceText('99.90')).toBe('99.9');
+    expect(priceText('0')).toBe('0');
+    for (const refused of ['', '-1', '01', '1.234', '1e3', '12345678901', '1,000', 'abc']) {
+      expect(priceText(refused)).toBeNull();
+    }
+  });
+
+  it('is active with either end set, and never sent open, invalid or crossed', () => {
+    expect(canonicalPrice(['', ''])).toBeNull();
+    expect(canonicalPrice(['100', ''])).toEqual(['100', '']);
+    expect(canonicalPrice(['', '5000.0'])).toEqual(['', '5000']);
+    expect(canonicalPrice(['100', '100'])).toEqual(['100', '100']);
+    expect(canonicalPrice(['5000', '100'])).toBeNull();
+    expect(canonicalPrice(['x', '100'])).toBeNull();
   });
 });
 

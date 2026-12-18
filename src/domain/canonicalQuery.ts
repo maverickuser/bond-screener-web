@@ -13,6 +13,7 @@ export type QueryParams = Readonly<Record<string, QueryValue>>;
 const DEFAULTS: Readonly<Record<string, string>> = {
   includeMatured: 'false',
   hideDefaults: 'false',
+  creditEnhanced: 'false',
   sort: DEFAULT_SORT.key,
   volumePeriod: DEFAULT_VOLUME_PERIOD,
 };

@@ -27,6 +27,8 @@ const EVERYTHING: ScreenerFilters = {
   interestFrequencies: ['MONTHLY'],
   structures: ['ZERO_COUPON'],
   hideDefaults: true,
+  price: ['', ''],
+  creditEnhanced: false,
 };
 
 /** labels returns the tags' labels of filters. */
@@ -193,6 +195,49 @@ describe('U-WEB-08 removeTag', () => {
       removeTag(EVERYTHING, tag);
     }
     expect(EVERYTHING).toEqual(before);
+  });
+});
+
+describe('U-WEB-24 price and credit enhancement tags', () => {
+  it('labels a price range with formatted rupees, for one or both ends, and the CE flag', () => {
+    const label = (price: readonly [string, string]) =>
+      activeTags({ ...emptyFilters(), price }).map((tag) => tag.label);
+
+    expect(label(['1000', '5000.5'])).toEqual(['Price ₹1,000 to ₹5,000.5']);
+    expect(label(['1000', ''])).toEqual(['Price ≥ ₹1,000']);
+    expect(label(['', '200'])).toEqual(['Price ≤ ₹200']);
+    expect(label(['5000', '100'])).toEqual([]);
+    expect(activeTags({ ...emptyFilters(), creditEnhanced: true })).toEqual([
+      {
+        id: 'creditEnhanced',
+        label: 'Credit enhanced only',
+        kind: 'flag',
+        field: 'creditEnhanced',
+      },
+    ]);
+  });
+
+  it('removes the price range and the CE flag alone', () => {
+    const filters: ScreenerFilters = {
+      ...emptyFilters(),
+      price: ['100', ''],
+      creditEnhanced: true,
+      hideDefaults: true,
+    };
+    const tags = activeTags(filters);
+    const tag = (id: string) => {
+      const found = tags.find((entry) => entry.id === id);
+      if (found === undefined) {
+        throw new Error(`no ${id} tag`);
+      }
+      return found;
+    };
+
+    expect(removeTag(filters, tag('price'))).toEqual({ ...filters, price: ['', ''] });
+    expect(removeTag(filters, tag('creditEnhanced'))).toEqual({
+      ...filters,
+      creditEnhanced: false,
+    });
   });
 });
 

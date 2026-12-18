@@ -46,7 +46,8 @@
       "backing": "UNSECURED",
       "repaymentPriority": "SENIOR",
       "issuerType": "NON_PSU",
-      "defaultOnRecord": false
+      "defaultOnRecord": false,
+      "creditEnhanced": false
     },
     {
       "isin": "INE900G07052",
@@ -91,7 +92,8 @@
       "backing": "SECURED",
       "repaymentPriority": "SENIOR",
       "issuerType": "NON_PSU",
-      "defaultOnRecord": false
+      "defaultOnRecord": false,
+      "creditEnhanced": false
     },
     {
       "isin": "INE900G07053",
@@ -136,7 +138,8 @@
       "backing": "SECURED",
       "repaymentPriority": "SENIOR",
       "issuerType": "NON_PSU",
-      "defaultOnRecord": false
+      "defaultOnRecord": false,
+      "creditEnhanced": false
     }
   ],
   "groups": null,

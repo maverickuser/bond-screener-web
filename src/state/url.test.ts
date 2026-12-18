@@ -10,7 +10,7 @@ import {
   STRUCTURES,
 } from '../domain/enums';
 import { emptyFilters, type ScreenerFilters } from '../domain/filters';
-import { SORT_KEYS, type ScreenerSort } from '../domain/sort';
+import { DEFAULT_SORT, SORT_KEYS, type ScreenerSort } from '../domain/sort';
 import {
   MAX_ISSUERS,
   MAX_ISSUER_LENGTH,
@@ -41,6 +41,8 @@ function fullFilters(): ScreenerFilters {
     interestFrequencies: ['MONTHLY', 'YEARLY'],
     structures: ['REGULAR'],
     hideDefaults: true,
+    price: ['', ''],
+    creditEnhanced: false,
   };
 }
 
@@ -256,6 +258,30 @@ describe('readFilters and writeFilters', () => {
     expect(query).toBe('issuer=%EF%BF%BD&q=%25');
     expect(() => decodeURIComponent(query)).not.toThrow();
     expect(canonicalSearch(query)).toBe(query);
+  });
+});
+
+describe('U-WEB-24 price and credit enhancement in the URL', () => {
+  it('round-trips the price ends and the CE flag in canonical form', () => {
+    const filters: ScreenerFilters = {
+      ...emptyFilters(),
+      price: ['1000.50', ''],
+      creditEnhanced: true,
+    };
+
+    expect(writeFilters(filters, DEFAULT_SORT)).toBe('creditEnhanced=true&priceMin=1000.5');
+    expect(readFilters('creditEnhanced=true&priceMin=1000.5').filters).toEqual({
+      ...filters,
+      price: ['1000.5', ''],
+    });
+  });
+
+  it('drops crossed, invalid and repeated prices and a CE flag that is not true', () => {
+    for (const query of ['priceMin=500&priceMax=100', 'priceMin=01', 'priceMax=1&priceMax=2']) {
+      expect(readFilters(query).filters.price).toEqual(['', '']);
+    }
+    expect(readFilters('creditEnhanced=yes').filters.creditEnhanced).toBe(false);
+    expect(writeFilters({ ...emptyFilters(), creditEnhanced: false }, DEFAULT_SORT)).toBe('');
   });
 });
 

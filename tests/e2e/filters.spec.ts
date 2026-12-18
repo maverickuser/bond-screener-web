@@ -116,6 +116,30 @@ const CONTROLS: readonly Control[] = [
     param: 'hideDefaults=true',
   },
   {
+    name: 'price minimum slider (decision 0004)',
+    operate: async (page) => {
+      await page.getByRole('slider', { name: 'Price minimum' }).focus();
+      await page.keyboard.press('ArrowRight');
+    },
+    param: 'priceMin=100',
+  },
+  {
+    name: 'price maximum text box (decision 0004)',
+    operate: async (page) => {
+      const box = page.getByRole('textbox', { name: 'Price maximum in rupees' });
+      await box.fill('1050.50');
+      await box.press('Enter');
+    },
+    param: 'priceMax=1050.5',
+  },
+  {
+    name: 'credit enhancement checkbox (decision 0004)',
+    operate: async (page) => {
+      await page.getByRole('checkbox', { name: /Only bonds with credit enhancement/ }).check();
+    },
+    param: 'creditEnhanced=true',
+  },
+  {
     name: 'search box',
     operate: async (page) => {
       await page

@@ -46,7 +46,8 @@
       "backing": "UNSECURED",
       "repaymentPriority": "SENIOR",
       "issuerType": "GOVERNMENT_PSU",
-      "defaultOnRecord": false
+      "defaultOnRecord": false,
+      "creditEnhanced": false
     },
     {
       "isin": "INE052T07052",
@@ -91,7 +92,8 @@
       "backing": "SECURED",
       "repaymentPriority": "SENIOR",
       "issuerType": "NON_PSU",
-      "defaultOnRecord": false
+      "defaultOnRecord": false,
+      "creditEnhanced": false
     },
     {
       "isin": "INE053T07053",
@@ -136,7 +138,8 @@
       "backing": "SECURED",
       "repaymentPriority": "SENIOR",
       "issuerType": "GOVERNMENT_PSU",
-      "defaultOnRecord": false
+      "defaultOnRecord": false,
+      "creditEnhanced": false
     },
     {
       "isin": "INE054T07054",
@@ -181,7 +184,8 @@
       "backing": "UNSECURED",
       "repaymentPriority": "SENIOR",
       "issuerType": "NON_PSU",
-      "defaultOnRecord": false
+      "defaultOnRecord": false,
+      "creditEnhanced": false
     },
     {
       "isin": "INE055T07055",
@@ -226,7 +230,8 @@
       "backing": "SECURED",
       "repaymentPriority": "SENIOR",
       "issuerType": "GOVERNMENT_PSU",
-      "defaultOnRecord": false
+      "defaultOnRecord": false,
+      "creditEnhanced": false
     },
     {
       "isin": "INE056T07056",
@@ -271,7 +276,8 @@
       "backing": "SECURED",
       "repaymentPriority": "SENIOR",
       "issuerType": "NON_PSU",
-      "defaultOnRecord": false
+      "defaultOnRecord": false,
+      "creditEnhanced": false
     },
     {
       "isin": "INE057T07057",
@@ -316,7 +322,8 @@
       "backing": "UNSECURED",
       "repaymentPriority": "SENIOR",
       "issuerType": "GOVERNMENT_PSU",
-      "defaultOnRecord": false
+      "defaultOnRecord": false,
+      "creditEnhanced": false
     },
     {
       "isin": "INE058T07058",
@@ -361,7 +368,8 @@
       "backing": "SECURED",
       "repaymentPriority": "SENIOR",
       "issuerType": "NON_PSU",
-      "defaultOnRecord": false
+      "defaultOnRecord": false,
+      "creditEnhanced": false
     },
     {
       "isin": "INE059T07059",
@@ -406,7 +414,8 @@
       "backing": "SECURED",
       "repaymentPriority": "SENIOR",
       "issuerType": "GOVERNMENT_PSU",
-      "defaultOnRecord": false
+      "defaultOnRecord": false,
+      "creditEnhanced": false
     },
     {
       "isin": "INE060T07060",
@@ -451,7 +460,8 @@
       "backing": "UNSECURED",
       "repaymentPriority": "SENIOR",
       "issuerType": "NON_PSU",
-      "defaultOnRecord": false
+      "defaultOnRecord": false,
+      "creditEnhanced": false
     }
   ],
   "groups": null,

@@ -458,5 +458,96 @@
     ],
     "unknownCount": 0,
     "maturedCount": 0
-  }
+  },
+  "priceHistogram": {
+    "bins": [
+      {
+        "from": 0,
+        "to": 100,
+        "count": 0
+      },
+      {
+        "from": 100,
+        "to": 200,
+        "count": 0
+      },
+      {
+        "from": 200,
+        "to": 500,
+        "count": 0
+      },
+      {
+        "from": 500,
+        "to": 1000,
+        "count": 1
+      },
+      {
+        "from": 1000,
+        "to": 2000,
+        "count": 6
+      },
+      {
+        "from": 2000,
+        "to": 5000,
+        "count": 3
+      },
+      {
+        "from": 5000,
+        "to": 10000,
+        "count": 2
+      },
+      {
+        "from": 10000,
+        "to": 20000,
+        "count": 1
+      },
+      {
+        "from": 20000,
+        "to": 50000,
+        "count": 0
+      },
+      {
+        "from": 50000,
+        "to": 100000,
+        "count": 0
+      },
+      {
+        "from": 100000,
+        "to": 200000,
+        "count": 4
+      },
+      {
+        "from": 200000,
+        "to": 500000,
+        "count": 2
+      },
+      {
+        "from": 500000,
+        "to": 1000000,
+        "count": 1
+      },
+      {
+        "from": 1000000,
+        "to": 2000000,
+        "count": 9
+      },
+      {
+        "from": 2000000,
+        "to": 5000000,
+        "count": 0
+      },
+      {
+        "from": 5000000,
+        "to": 10000000,
+        "count": 0
+      },
+      {
+        "from": 10000000,
+        "to": null,
+        "count": 0
+      }
+    ],
+    "unknownCount": 2
+  },
+  "creditEnhancedCount": 3
 }

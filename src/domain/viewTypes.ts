@@ -60,6 +60,8 @@ export interface BondView {
   readonly repaymentPriority: RepaymentPriority;
   readonly issuerType: IssuerType;
   readonly defaultOnRecord: boolean;
+  /** creditEnhanced is true when any current rating is marked (CE) or (SO) (DPS decision 0013). */
+  readonly creditEnhanced: boolean;
 }
 
 /** GradeNotch is a lead rating's grade and notch (ScreenerGradeNotch). */
@@ -113,6 +115,13 @@ export interface MaturityBin {
   readonly count: number;
 }
 
+/** PriceBin is one price histogram bin in rupees; `to` is exclusive and null for the open last bin. */
+export interface PriceBin {
+  readonly from: number;
+  readonly to: number | null;
+  readonly count: number;
+}
+
 /** FacetsView is the facets response (ScreenerFacets). */
 export interface FacetsView {
   readonly latestTradeDate: IsoDate | null;
@@ -138,4 +147,7 @@ export interface FacetsView {
     readonly unknownCount: number;
     readonly maturedCount: number;
   };
+  /** priceHistogram's bin edges are the price slider's stops (DPS decision 0013). */
+  readonly priceHistogram: { readonly bins: readonly PriceBin[]; readonly unknownCount: number };
+  readonly creditEnhancedCount: number;
 }

@@ -53,6 +53,7 @@ const BOND: BondView = {
   repaymentPriority: 'SENIOR',
   issuerType: 'NON_PSU',
   defaultOnRecord: true,
+  creditEnhanced: false,
 };
 
 const GROUP: IssuerGroupView = {

@@ -15,7 +15,7 @@ function explanationOf(label: string | null) {
 }
 
 /** INFO_BUTTONS is the number of info buttons the filter rail shows (LLD 4.2). */
-const INFO_BUTTONS = 9;
+const INFO_BUTTONS = 10;
 
 for (const key of ['Enter', 'Space'] as const) {
   test(`I-WEB-09: ${key} on each info button opens its popover with focus inside, and Esc closes it and returns focus to the button`, async ({

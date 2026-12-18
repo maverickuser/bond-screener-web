@@ -50,6 +50,7 @@ function bond(isin: string, overrides: Partial<BondView> = {}): BondView {
     repaymentPriority: 'SENIOR',
     issuerType: 'NON_PSU',
     defaultOnRecord: false,
+    creditEnhanced: false,
     ...overrides,
   };
 }

@@ -67,6 +67,7 @@ const bond = shape({
   repaymentPriority: text,
   issuerType: text,
   defaultOnRecord: flag,
+  creditEnhanced: flag,
 });
 const gradeNotch = shape({ grade: text, notch: text });
 const group = shape({
@@ -115,6 +116,11 @@ const facets = shape({
     unknownCount: num,
     maturedCount: num,
   }),
+  priceHistogram: shape({
+    bins: listOf(shape({ from: num, to: nullable(num), count: num })),
+    unknownCount: num,
+  }),
+  creditEnhancedCount: num,
 });
 
 /** isBondPage reports whether a parsed body has the shape of a bonds page. */
