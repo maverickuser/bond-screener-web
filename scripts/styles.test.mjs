@@ -158,10 +158,12 @@ describe('palettes', () => {
   it('defines every custom property on :root as a light-dark(#hex, #hex) pair, bar the allow-list', () => {
     /** NON_PAIR_TOKENS may hold other values: the backdrop is translucent. */
     const NON_PAIR_TOKENS = ['backdrop'];
+    /** TYPE_TOKENS are the type scale's font stack, sizes and line heights (decision 0009). */
+    const isTypeToken = (name) => /^(font-sans|text-(xs|sm|md|lg|xl)|leading-[a-z]+)$/.test(name);
     const names = [...block(':root').matchAll(/--([\w-]+):/g)].map((match) => match[1]);
     expect(names.length).toBeGreaterThan(0);
     for (const name of names) {
-      if (!NON_PAIR_TOKENS.includes(name)) {
+      if (!NON_PAIR_TOKENS.includes(name) && !isTypeToken(name)) {
         expect(PALETTE[name], `--${name}`).toBeDefined();
       }
     }
@@ -386,12 +388,39 @@ describe('fonts', () => {
   it('declares Inter regular and semibold from this origin with font-display swap', () => {
     expect(FONT_URLS).toEqual(['Inter-Regular.woff2', 'Inter-SemiBold.woff2']);
     const faces = [...CSS.matchAll(/@font-face\s*\{([^}]*)\}/g)].map((match) => match[1]);
-    expect(faces.map((face) => /font-weight: (\d+)/.exec(face)?.[1])).toEqual(['400', '600']);
-    for (const face of faces) {
-      expect(face).toContain("font-family: 'Inter';");
+    const inter = faces.filter((face) => face.includes("font-family: 'Inter';"));
+    expect(inter.map((face) => /font-weight: (\d+)/.exec(face)?.[1])).toEqual(['400', '600']);
+    for (const face of inter) {
       expect(face).toContain('font-display: swap;');
     }
-    expect(block('body')).toContain("font-family: 'Inter', system-ui, sans-serif;");
+    // The only other face is the metric-matched local fallback, which downloads nothing
+    const others = faces.filter((face) => !inter.includes(face));
+    expect(others).toHaveLength(1);
+    expect(others[0]).toContain("font-family: 'Inter Fallback';");
+    expect(others[0]).toMatch(/src: local\('Arial'\)/);
+    expect(others[0]).not.toMatch(/url\(/);
+    expect(block(':root')).toMatch(/--font-sans:\s*'Inter', 'Inter Fallback', system-ui,/);
+    expect(block('body')).toContain('font-family: var(--font-sans);');
+  });
+
+  it('sets every font size from the five-step scale, and never a text field below 16 px', () => {
+    const sizes = [...CSS.matchAll(/font-size: ([^;]+);/g)].map((match) => match[1]);
+    expect(sizes.length).toBeGreaterThan(20);
+    for (const size of sizes) {
+      expect(size).toMatch(/^(var\(--text-(xs|sm|md|lg|xl)\)|max\(var\(--text-md\), 1em\))$/);
+    }
+    expect(rulesFor('input')).toContain('font-size: max(var(--text-md), 1em);');
+    expect(block('body')).toContain('font-size: var(--text-md);');
+    expect(block('body')).toContain('line-height: var(--leading-normal);');
+  });
+
+  it('gives headings a semibold weight, tight leading and size-matched tracking', () => {
+    const headings = rulesFor('h1');
+    expect(headings).toContain('font-weight: 600;');
+    expect(headings).toContain('line-height: var(--leading-tight);');
+    expect(block('h1')).toContain('letter-spacing: -0.019em;');
+    const weights = [...CSS.matchAll(/font-weight: (\d+);/g)].map((match) => match[1]);
+    expect(new Set(weights)).toEqual(new Set(['400', '600']));
   });
 
   it.each(['Inter-Regular.woff2', 'Inter-SemiBold.woff2'])(
