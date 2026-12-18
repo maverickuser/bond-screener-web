@@ -22,9 +22,13 @@ export function bondHref(isin: string): string {
   return `/?${BOND_PARAM}=${encodeURIComponent(isin)}`;
 }
 
-/** issuerHref returns the screener link listing every bond of an issuer, as its issuer chip does. */
+/**
+ * issuerHref returns the screener link listing every bond of an issuer, matured ones included, as
+ * the bond page's issuer list does.
+ */
 export function issuerHref(issuerName: string): string {
-  const query = canonicalQuery(filterParams({ ...emptyFilters(), issuers: [issuerName] }));
+  const filters = { ...emptyFilters(), issuers: [issuerName], includeMatured: true };
+  const query = canonicalQuery(filterParams(filters));
   return `/?${query}`;
 }
 

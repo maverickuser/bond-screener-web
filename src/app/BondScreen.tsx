@@ -19,11 +19,6 @@ export interface BondScreenProps {
   readonly isin: string;
 }
 
-/** isAbort reports whether an error is the abort of a superseded call. */
-function isAbort(error: unknown): boolean {
-  return error instanceof DOMException && error.name === 'AbortError';
-}
-
 /** BondScreen loads the bond's details for the number of bonds asked, then its issuer's bonds. */
 export function BondScreen({ deps, isin }: BondScreenProps) {
   const [quantityText, setQuantityText] = useState('1');
@@ -32,6 +27,8 @@ export function BondScreen({ deps, isin }: BondScreenProps) {
   const [status, setStatus] = useState<BondPageStatus>('loading');
   const [detail, setDetail] = useState<BondDetailView | null>(null);
   const [issuerBonds, setIssuerBonds] = useState<BondPageView | null>(null);
+  const [issuerFailed, setIssuerFailed] = useState(false);
+  const [issuerAttempt, setIssuerAttempt] = useState(0);
   const issuerName = detail?.bond.issuerName ?? null;
 
   useEffect(() => {
@@ -39,11 +36,15 @@ export function BondScreen({ deps, isin }: BondScreenProps) {
     setStatus('loading');
     deps.client.getBondDetail({ isin, quantity }, controller.signal).then(
       (answer) => {
+        // A replaced call's answer, or its failure, never overwrites the latest one
+        if (controller.signal.aborted) {
+          return;
+        }
         setDetail(answer);
         setStatus('loaded');
       },
       (error: unknown) => {
-        if (isAbort(error)) {
+        if (controller.signal.aborted) {
           return;
         }
         setStatus(error instanceof ApiError && error.status === 404 ? 'notFound' : 'error');
@@ -59,6 +60,7 @@ export function BondScreen({ deps, isin }: BondScreenProps) {
       return undefined;
     }
     const controller = new AbortController();
+    setIssuerFailed(false);
     deps.client
       .listBonds(
         {
@@ -69,13 +71,22 @@ export function BondScreen({ deps, isin }: BondScreenProps) {
         },
         controller.signal,
       )
-      .then(setIssuerBonds, () => {
-        // The section keeps its loading line; the rest of the page is unaffected
-      });
+      .then(
+        (answer) => {
+          if (!controller.signal.aborted) {
+            setIssuerBonds(answer);
+          }
+        },
+        () => {
+          if (!controller.signal.aborted) {
+            setIssuerFailed(true);
+          }
+        },
+      );
     return () => {
       controller.abort();
     };
-  }, [deps, issuerName]);
+  }, [deps, issuerName, issuerAttempt]);
 
   useEffect(() => {
     const parsed = parseQuantity(quantityText);
@@ -102,6 +113,10 @@ export function BondScreen({ deps, isin }: BondScreenProps) {
         setAttempt((count) => count + 1);
       }}
       issuerBonds={issuerBonds}
+      issuerFailed={issuerFailed}
+      onIssuerRetry={() => {
+        setIssuerAttempt((count) => count + 1);
+      }}
       copyText={deps.copyText}
     />
   );

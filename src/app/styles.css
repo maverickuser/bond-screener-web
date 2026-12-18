@@ -944,6 +944,24 @@ th.col-volume select {
   padding-top: 1rem;
 }
 
+/* On a phone the bar keeps the name and one scrolling line of section links: the figures are in
+   the Overview, and a wrapping bar would cover a third of the screen and the headings it jumps to. */
+@media (max-width: 40rem) {
+  .bond-bar-figures {
+    display: none;
+  }
+
+  .bond-sections ul {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    white-space: nowrap;
+  }
+
+  .bond-section {
+    scroll-margin-top: 7rem;
+  }
+}
+
 .bond-section h2 {
   font-size: 1.125rem;
 }
@@ -983,7 +1001,6 @@ th.col-volume select {
 }
 
 .bond-cash-flows {
-  display: block;
   overflow-x: auto;
 }
 

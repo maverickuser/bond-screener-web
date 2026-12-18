@@ -154,6 +154,11 @@ describe('U-WEB-25: the bond page (decision 0006)', () => {
     cleanup();
     renderPage({ detail: { ...DETAIL, securityCover: null } });
     expect(section('Security and collateral').textContent).toContain('Security coverNot on record');
+    cleanup();
+    renderPage({ detail: { ...DETAIL, securityCover: { value: null, basis: 'principal' } } });
+    const noValue = section('Security and collateral').textContent;
+    expect(noValue).toContain('Security coverNot on record');
+    expect(noValue).not.toContain('of principal');
   });
 
   it('shows each period traded by the bond and by all the issuer’s bonds', () => {
@@ -228,7 +233,7 @@ describe('U-WEB-25: the bond page (decision 0006)', () => {
       within(issuer)
         .getByRole('link', { name: 'See all of ACME FINANCE’s bonds in the screener' })
         .getAttribute('href'),
-    ).toBe('/?issuer=ACME%20FINANCE');
+    ).toBe('/?includeMatured=true&issuer=ACME%20FINANCE');
   });
 
   it('waits for the issuer’s bonds, and says when the bond has no issuer name', () => {

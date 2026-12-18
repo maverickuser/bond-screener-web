@@ -12,7 +12,8 @@ test('I-WEB-16: the row detail opens the bond page, which loads its details and 
   baseURL,
 }) => {
   const traffic = await openScreener(page, originOf(baseURL));
-  await page.locator('.bond-row', { hasText: DETAIL_ISIN }).click();
+  // A table row on a desktop, a card's button on a phone: both open the same row detail
+  await page.locator('.bond-row, .bond-card > button', { hasText: DETAIL_ISIN }).click();
   await page.getByRole('link', { name: /Open the bond page/ }).click();
 
   await expect(page).toHaveURL(`/?bond=${DETAIL_ISIN}`);
@@ -46,7 +47,7 @@ test('I-WEB-16: the row detail opens the bond page, which loads its details and 
 
   await page.goBack();
   await expect(page).toHaveURL('/');
-  await expect(page.locator('.bond-row').first()).toBeVisible();
+  await expect(page.locator('.bond-row, .bond-card').first()).toBeVisible();
 });
 
 test('I-WEB-16: another number of bonds asks the API once and shows its amounts', async ({
@@ -81,9 +82,14 @@ test('I-WEB-16: the section links stay on top and jump to their sections', async
     .getByRole('link', { name: 'Cash flows' })
     .click();
   await expect(page).toHaveURL(/#bond-cash-flows$/);
-  await expect(page.getByRole('heading', { name: 'Cash flows' })).toBeInViewport();
+  const heading = page.getByRole('heading', { name: 'Cash flows' });
+  await expect(heading).toBeInViewport();
+  // The heading sits below the bar, not behind it, on a phone as on a desktop
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(0);
   const box = await bar.boundingBox();
+  const top = await heading.boundingBox();
   expect(box?.y).toBe(0);
+  expect(top?.y ?? 0).toBeGreaterThanOrEqual((box?.y ?? 0) + (box?.height ?? 0));
 });
 
 test('I-WEB-16: an ISIN outside the universe shows the not-found state', async ({

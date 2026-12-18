@@ -1,7 +1,7 @@
 // App wiring (LLD 2, 4.1, 4.2): the page joins the URL, the preferences and the query lifecycle to
 // the components, with a fake client, fake timers, a fake history, store, media queries and observer.
 // Unit counterparts of I-WEB-01 and I-WEB-02, and the W10a, W10b and W13 hand-offs.
-import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ScreenerClient } from '../api/client';
 import { ApiError } from '../api/errors';
@@ -781,9 +781,39 @@ describe('U-WEB-25: the bond page wiring (decision 0006)', () => {
     await flush();
     expect(client.kinds().filter((kind) => kind === 'detail')).toHaveLength(3);
     await answer('detail', detail('INEA00000001', 1));
+    expect(screen.getByText('Loading the issuer’s bonds…')).toBeTruthy();
     client.last('bonds').reject(new ApiError('server', 500));
     await flush();
-    expect(screen.getByText('Loading the issuer’s bonds…')).toBeTruthy();
+    const issuerSection = screen.getByRole('region', { name: 'Bonds from this issuer' });
+    expect(within(issuerSection).getByRole('alert').textContent).toContain(
+      'The issuer’s bonds could not be loaded.',
+    );
+    const bondsCalls = client.kinds().filter((kind) => kind === 'bonds').length;
+    fireEvent.click(within(issuerSection).getByRole('button', { name: 'Try again' }));
+    await flush();
+    expect(client.kinds().filter((kind) => kind === 'bonds')).toHaveLength(bondsCalls + 1);
+    await answer('bonds', page(['A']));
+    expect(screen.getByText(/See all of ACME/)).toBeTruthy();
+  });
+
+  it('keeps the latest answer when a replaced call answers or fails after it', async () => {
+    history.current = 'bond=INEA00000001';
+    render(<App deps={deps} />);
+    await flush();
+    await answer('detail', detail('INEA00000001', 1, null));
+    const box = screen.getByLabelText('Number of bonds');
+    fireEvent.change(box, { target: { value: '25' } });
+    await flush(300);
+    const replaced = client.last('detail');
+    fireEvent.change(box, { target: { value: '30' } });
+    await flush(300);
+    await answer('detail', detail('INEA00000001', 30, null));
+    replaced.resolve(detail('INEA00000001', 25, null));
+    await flush();
+    expect(screen.getByText(/for 30 bonds/)).toBeTruthy();
+    replaced.reject(new ApiError('server', 500));
+    await flush();
+    expect(screen.queryByRole('alert')).toBeNull();
   });
 
   it('ignores an aborted call when the page closes', async () => {

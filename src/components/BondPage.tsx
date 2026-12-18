@@ -38,6 +38,10 @@ export interface BondPageProps {
   readonly onRetry: () => void;
   /** issuerBonds is the first page of the issuer's bonds by maturity, or null until it loads. */
   readonly issuerBonds: BondPageView | null;
+  /** issuerFailed is true when the issuer's bonds could not be loaded. */
+  readonly issuerFailed?: boolean;
+  /** onIssuerRetry asks for the issuer's bonds again. */
+  readonly onIssuerRetry?: () => void;
   readonly copyText?: ((text: string) => Promise<void>) | undefined;
 }
 
@@ -118,7 +122,7 @@ function SecuritySection({ detail }: { readonly detail: BondDetailView }) {
         <div className="detail-field">
           <dt>Security cover</dt>
           <dd>
-            {cover === null
+            {cover === null || cover.value === null
               ? NOT_ON_RECORD
               : `${formatPercent(cover.value)}${cover.basis === null ? '' : ` of ${cover.basis}`}`}
           </dd>
@@ -230,44 +234,47 @@ function CashFlowSection(
       {flows.payments.length === 0 ? (
         <p>No future payment on record</p>
       ) : (
-        <table className="bond-table bond-cash-flows" aria-busy={status === 'loading'}>
-          <caption>
-            Payments due after {formatDate(detail.asOfDate)} for {formatNumber(flows.quantity)}{' '}
-            {flows.quantity === 1 ? 'bond' : 'bonds'}, as scheduled with NSDL
-          </caption>
-          <thead>
-            <tr>
-              <th scope="col">Date</th>
-              <th scope="col">Payment</th>
-              <th scope="col">Interest</th>
-              <th scope="col">Principal</th>
-              <th scope="col">Total</th>
-            </tr>
-          </thead>
-          <tbody>
-            {flows.payments.map((payment, index) => (
-              <tr key={`${payment.dueDate}-${payment.kind}-${index}`}>
-                <td>{formatDate(payment.dueDate)}</td>
-                <td>{PAYMENT_KIND_LABELS[payment.kind]}</td>
-                <AmountCells amounts={payment.forQuantity} />
+        // The table scrolls sideways on a phone, so its box is a Tab stop: keyboard users can scroll it
+        <div className="bond-cash-flows" tabIndex={0} role="region" aria-label="Payments">
+          <table className="bond-table" aria-busy={status === 'loading'}>
+            <caption>
+              Payments due after {formatDate(detail.asOfDate)} for {formatNumber(flows.quantity)}{' '}
+              {flows.quantity === 1 ? 'bond' : 'bonds'}, as scheduled with NSDL
+            </caption>
+            <thead>
+              <tr>
+                <th scope="col">Date</th>
+                <th scope="col">Payment</th>
+                <th scope="col">Interest</th>
+                <th scope="col">Principal</th>
+                <th scope="col">Total</th>
               </tr>
-            ))}
-          </tbody>
-          <tfoot>
-            <tr>
-              <th scope="row" colSpan={2}>
-                Total you receive
-              </th>
-              <AmountCells amounts={flows.totalForQuantity} />
-            </tr>
-            <tr>
-              <th scope="row" colSpan={2}>
-                Per bond
-              </th>
-              <AmountCells amounts={flows.totalPerBond} />
-            </tr>
-          </tfoot>
-        </table>
+            </thead>
+            <tbody>
+              {flows.payments.map((payment, index) => (
+                <tr key={`${payment.dueDate}-${payment.kind}-${index}`}>
+                  <td>{formatDate(payment.dueDate)}</td>
+                  <td>{PAYMENT_KIND_LABELS[payment.kind]}</td>
+                  <AmountCells amounts={payment.forQuantity} />
+                </tr>
+              ))}
+            </tbody>
+            <tfoot>
+              <tr>
+                <th scope="row" colSpan={2}>
+                  Total you receive
+                </th>
+                <AmountCells amounts={flows.totalForQuantity} />
+              </tr>
+              <tr>
+                <th scope="row" colSpan={2}>
+                  Per bond
+                </th>
+                <AmountCells amounts={flows.totalPerBond} />
+              </tr>
+            </tfoot>
+          </table>
+        </div>
       )}
     </Section>
   );
@@ -277,9 +284,13 @@ function CashFlowSection(
 function IssuerSection({
   detail,
   issuerBonds,
+  issuerFailed,
+  onIssuerRetry,
 }: {
   readonly detail: BondDetailView;
   readonly issuerBonds: BondPageView | null;
+  readonly issuerFailed: boolean;
+  readonly onIssuerRetry: () => void;
 }) {
   const name = detail.bond.issuerName;
   return (
@@ -287,7 +298,16 @@ function IssuerSection({
       {name === null ? (
         <p>No issuer name on record</p>
       ) : issuerBonds === null ? (
-        <p>Loading the issuer’s bonds…</p>
+        issuerFailed ? (
+          <p role="alert">
+            The issuer’s bonds could not be loaded.{' '}
+            <button type="button" onClick={onIssuerRetry}>
+              Try again
+            </button>
+          </p>
+        ) : (
+          <p>Loading the issuer’s bonds…</p>
+        )
       ) : (
         <>
           <ul className="bond-issuer-list">
@@ -365,7 +385,12 @@ export function BondPage(props: BondPageProps) {
         <SecuritySection detail={detail} />
         <TradingSection detail={detail} />
         <CashFlowSection {...props} detail={detail} />
-        <IssuerSection detail={detail} issuerBonds={issuerBonds} />
+        <IssuerSection
+          detail={detail}
+          issuerBonds={issuerBonds}
+          issuerFailed={props.issuerFailed ?? false}
+          onIssuerRetry={props.onIssuerRetry ?? onRetry}
+        />
       </>
     );
   }
