@@ -4,6 +4,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { FilterDrawer } from './FilterDrawer';
 import { GLOSSARY_BUTTON_LABEL, GlossaryDialog } from './Glossary';
+import { Notice } from './Notice';
 
 /** DRAWER_MEDIA_QUERY matches the widths at which the rail becomes a bottom drawer (AC-19). */
 export const DRAWER_MEDIA_QUERY = '(max-width: 900px)';
@@ -18,17 +19,16 @@ export const CARDS_MEDIA_QUERY = '(max-width: 700px)';
 export const FOOTER_NOTE =
   'Ratings are the opinions of rating agencies. Prices and volumes are shown as recorded and may be incomplete or out of date. Bonds carry risk, including the loss of some or all of your money. Check current prices and the offer documents, and speak to a SEBI-registered adviser if you are unsure.';
 
-/** START_NOTE_TITLE and START_NOTE are the header's note that one bond is enough to start (decision 0003). */
-export const START_NOTE_TITLE = 'You can start with a single bond.';
-export const START_NOTE =
-  'All bonds here are listed, and the minimum when you buy on the exchange is 1 bond, with a few exceptions.';
+/** START_NOTE_TITLE and START_NOTE are the note that one bond is enough to start (decision 0003, 0010). */
+export const START_NOTE_TITLE = 'Start with 1 bond.';
+export const START_NOTE = 'Most bonds listed here can be bought one at a time on the exchange.';
 
-/** StartNote renders the header's note that the minimum purchase on the exchange is one bond. */
-export function StartNote() {
+/** StartNote renders the dismissible note that the minimum purchase on the exchange is one bond. */
+export function StartNote({ onDismiss }: { readonly onDismiss: () => void }) {
   return (
-    <p className="start-note">
+    <Notice tone="info" label="Tip" onDismiss={onDismiss}>
       <strong>{START_NOTE_TITLE}</strong> {START_NOTE}
-    </p>
+    </Notice>
   );
 }
 
@@ -42,7 +42,8 @@ export interface ScreenerLayoutProps {
   readonly filtersHidden: boolean;
   readonly matching: number | null;
   readonly header: ReactNode;
-  readonly toolbar: ReactNode;
+  /** toolbar renders after the header; App passes it to the header's results bar instead. */
+  readonly toolbar?: ReactNode;
   readonly rail: ReactNode;
   readonly results: ReactNode;
 }

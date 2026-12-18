@@ -104,8 +104,8 @@ const BACKGROUNDS = {
   '.bond-row:hover': ['text', 'surface'],
   '.bond-detail': ['text', 'surface'],
   '.tag-default': ['danger', 'danger-bg'],
-  '.stale-banner': ['warn-text', 'warn-bg'],
-  '.start-note': ['text', 'info-bg'],
+  '.notice-warn': ['warn-text', 'warn-bg'],
+  '.notice-info': ['text', 'info-bg'],
   '.glossary-backdrop': [null, 'backdrop'],
   '.glossary': ['text', 'bg'],
   '.rating-pill-aaa': ['text', 'grade-aaa'],
@@ -284,7 +284,8 @@ describe('component styles (W16b)', () => {
 
   it('styles active tags as chips, the search box and its suggestions, and the info buttons', () => {
     expect(rulesFor('.tag')).toMatch(/border: 1px solid var\(--border\);\s*border-radius: 999px;/);
-    expect(rulesFor('.search-box input')).toContain('min-width: min(24rem, 100%);');
+    expect(rulesFor('.search-box input')).toContain('width: 100%;');
+    expect(rulesFor('.results-find .search-box')).toContain('max-width: 26rem;');
     expect(rulesFor('.search-suggestions')).toContain('list-style: none;');
     expect(rulesFor('.search-suggestions')).toMatch(/gap: 0\.25rem;/);
     expect(rulesFor('.info-button')).toContain('border-radius: 50%;');
@@ -327,11 +328,32 @@ describe('component styles (W16b)', () => {
     expect(rulesFor('.tag-default')).toMatch(
       /background: var\(--danger-bg\);[\s\S]*color: var\(--danger\);/,
     );
-    expect(rulesFor('.stale-banner')).toMatch(
+    expect(rulesFor('.notice-warn')).toMatch(
       /background: var\(--warn-bg\);[\s\S]*color: var\(--warn-text\);/,
     );
     expect(rulesFor('.list-error')).toContain('color: var(--danger);');
     expect(rulesFor('.list-busy')).toContain('color: var(--text-muted);');
+  });
+});
+
+describe('notices and the results header (decision 0010)', () => {
+  it('sets each notice on one compact line with a close button of at least 24 px that paints nothing', () => {
+    const notice = rulesFor('.notice');
+    expect(notice).toContain('display: flex;');
+    expect(notice).toContain('font-size: var(--text-sm);');
+    const close = rulesFor('.notice-close');
+    expect(close).toContain('width: 1.75rem;');
+    expect(close).toContain('height: 1.75rem;');
+    expect(close).toContain('background: transparent;');
+    expect(close).toContain('color: inherit;');
+  });
+
+  it('lays the results header out as two wrapping rows, the summary and toolbar spread apart', () => {
+    for (const row of ['.results-find', '.results-bar']) {
+      expect(rulesFor(row)).toContain('flex-wrap: wrap;');
+    }
+    expect(rulesFor('.results-bar')).toContain('justify-content: space-between;');
+    expect(rulesFor('.toolbar')).toContain('font-size: var(--text-sm);');
   });
 });
 
@@ -403,13 +425,17 @@ describe('fonts', () => {
     expect(block('body')).toContain('font-family: var(--font-sans);');
   });
 
-  it('sets every font size from the five-step scale, and never a text field below 16 px', () => {
+  it('sets every font size from the five-step scale, and never a text field below 16 px on touch screens', () => {
     const sizes = [...CSS.matchAll(/font-size: ([^;]+);/g)].map((match) => match[1]);
     expect(sizes.length).toBeGreaterThan(20);
     for (const size of sizes) {
       expect(size).toMatch(/^(var\(--text-(xs|sm|md|lg|xl)\)|max\(var\(--text-md\), 1em\))$/);
     }
-    expect(rulesFor('input')).toContain('font-size: max(var(--text-md), 1em);');
+    expect(rulesFor('input')).toContain('font-size: var(--text-sm);');
+    // On touch screens text fields are 16 px or more, so iOS Safari does not zoom on focus
+    expect(CSS).toMatch(
+      /@media \(pointer: coarse\) \{\s*input,\s*select,\s*textarea \{\s*font-size: max\(var\(--text-md\), 1em\);/,
+    );
     expect(block('body')).toContain('font-size: var(--text-md);');
     expect(block('body')).toContain('line-height: var(--leading-normal);');
   });

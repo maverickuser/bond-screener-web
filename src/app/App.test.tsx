@@ -351,7 +351,7 @@ describe('App: default load (I-WEB-01, AC-1, AC-4)', () => {
     deps = { ...deps, now: () => new Date('2026-12-10T06:00:00Z') };
     await loaded();
 
-    expect(screen.getByRole('note').textContent).toContain('(13 days ago)');
+    expect(screen.getByRole('note', { name: 'Data age' }).textContent).toContain('(13 days ago)');
   });
 
   it('disposes the lifecycle on unmount: calls in flight are aborted', async () => {
@@ -411,7 +411,7 @@ describe('App: page parts from the lifecycle state (R7)', () => {
     await flush();
     await answer('facets', facets(2));
 
-    expect(screen.getByRole('note').textContent).toContain('(13 days ago)');
+    expect(screen.getByRole('note', { name: 'Data age' }).textContent).toContain('(13 days ago)');
   });
 
   it('passes the match count to the layout: the drawer offers Show N bonds', async () => {
@@ -610,7 +610,30 @@ describe('App: preferences and layout (AC-12, AC-18, AC-19)', () => {
       compact: true,
       grouped: false,
       volumePeriod: '3M',
+      startNoteDismissed: false,
+      staleDismissedFor: null,
     });
+  });
+
+  it('saves a dismissed tip and stale banner, and keeps them closed on the next visit (decision 0010)', async () => {
+    deps = { ...deps, now: () => new Date('2026-12-10T06:00:00Z') };
+    const { unmount } = render(<App deps={deps} />);
+    await flush();
+    await answer('bonds', page(['A']));
+    await answer('facets', facets(1));
+    fireEvent.click(screen.getByRole('button', { name: 'Dismiss tip' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Dismiss data age' }));
+
+    expect(screen.queryByRole('note')).toBeNull();
+    expect(JSON.parse(stored.get(PREFERENCES_KEY) ?? '{}')).toMatchObject({
+      startNoteDismissed: true,
+      staleDismissedFor: '2026-11-27',
+    });
+    unmount();
+    render(<App deps={deps} />);
+    await flush();
+    await answer('bonds', page(['A']));
+    expect(screen.queryByRole('note')).toBeNull();
   });
 
   it('Hide filters leaves the rail out', async () => {

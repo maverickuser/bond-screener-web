@@ -24,7 +24,9 @@ test('I-WEB-01: the default load shows the first 50 rows in API order and the fa
   await expect(page.getByText('80% rated A or better')).toBeVisible();
   await expect(page.getByRole('button', { name: 'AAA 12', exact: true })).toBeVisible();
   await expect(page.getByRole('button', { name: 'CRISIL 15', exact: true })).toBeVisible();
-  await expect(page.getByRole('note')).toHaveCount(0);
+  // Fresh data: no stale banner; the tip is the only notice
+  await expect(page.locator('.notice-warn')).toHaveCount(0);
+  await expect(page.getByRole('note')).toHaveCount(1);
   await page.waitForLoadState('networkidle');
 
   expect(traffic.calls.map((call) => call.endpoint)).toEqual(['bonds', 'facets']);
@@ -43,7 +45,7 @@ for (const [label, now, banner] of [
   }) => {
     const traffic = await openScreener(page, originOf(baseURL), now);
     await expect(page.locator('.bond-row')).toHaveCount(50);
-    await expect(page.getByRole('note')).toHaveCount(banner);
+    await expect(page.locator('.notice-warn')).toHaveCount(banner);
 
     await page.locator('.bond-row').last().scrollIntoViewIfNeeded();
     await expect(page.locator('.bond-row')).toHaveCount(60);

@@ -19,16 +19,42 @@ for (const [now, banner] of [
     await openScreener(page, originOf(baseURL), new Date(now));
     await expect(page.locator('.bond-row')).toHaveCount(50);
 
-    const note = page.getByRole('note');
+    const note = page.locator('.notice-warn');
     if (banner === null) {
       await expect(note).toHaveCount(0);
     } else {
       await expect(note).toHaveText(
-        `The latest trade in this data is dated 27 Nov 2026 (${banner} days ago). Prices are shown as recorded.`,
+        `Prices as of 27 Nov 2026, the latest trade on record (${banner} days ago).`,
       );
     }
   });
 }
+
+test('I-WEB-08: the notices close by their buttons, one line each, and stay closed after a reload (decision 0010)', async ({
+  page,
+  baseURL,
+}) => {
+  await openScreener(page, originOf(baseURL), new Date('2026-12-10T06:00:00Z'));
+  await expect(page.locator('.bond-row')).toHaveCount(50);
+  const notices = page.locator('.notice');
+  await expect(notices).toHaveCount(2);
+  // Each notice is a single line at a wide window: its text box is one line of 14 px at 1.4
+  for (const height of await page
+    .locator('.notice-text')
+    .evaluateAll((texts) => texts.map((text) => text.getBoundingClientRect().height))) {
+    expect(height).toBeLessThan(30);
+  }
+
+  await page.locator('.notice-warn .notice-close').click();
+  await expect(page.locator('.notice-info .notice-close')).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(notices).toHaveCount(0);
+  await expect(page.locator('.search-box input')).toBeFocused();
+
+  await page.reload();
+  await expect(page.locator('.bond-row')).toHaveCount(50);
+  await expect(notices).toHaveCount(0);
+});
 
 /** NO_MATCH is a link to filters nothing matches: below BBB, pays monthly, coupon 9% and above. */
 const NO_MATCH = '/?couponMax=16&couponMin=9&interestFrequency=MONTHLY&ratingGrade=BELOW_BBB';

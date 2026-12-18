@@ -63,7 +63,7 @@ test('I-WEB-15: the start note and rating pills show in the list, and How to buy
 }) => {
   await openScreener(page, originOf(baseURL));
 
-  await expect(page.locator('.start-note')).toContainText('You can start with a single bond.');
+  await expect(page.locator('.notice-info')).toContainText('Start with 1 bond.');
   await expect(page.locator('.bond-row').first().locator('.rating-pill')).toHaveCount(1);
   await expect(page.locator('.bond-row .rating-pill').first()).toHaveClass(
     /^rating-pill rating-pill-(aaa|aa|a|bbb|low|none)$/,

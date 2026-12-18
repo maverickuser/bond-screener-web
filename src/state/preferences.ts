@@ -15,6 +15,10 @@ export interface Preferences {
   readonly compact: boolean;
   readonly grouped: boolean;
   readonly volumePeriod: VolumePeriod;
+  /** startNoteDismissed is true once the start note's close button was pressed (decision 0010). */
+  readonly startNoteDismissed: boolean;
+  /** staleDismissedFor is the latest trade date whose stale banner was closed, or null. */
+  readonly staleDismissedFor: string | null;
 }
 
 /** KeyValueStore is the part of the Web Storage API used here; tests pass a fake. */
@@ -29,13 +33,21 @@ export type StoreSource = () => KeyValueStore;
 /** browserStore returns the page's localStorage. */
 export const browserStore: StoreSource = () => localStorage;
 
-/** defaultPreferences returns the defaults: Essentials columns, not compact, not grouped, 1M. */
+/** ISO_DATE matches a YYYY-MM-DD text, the only shape a stored stale-banner date may have. */
+const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
+
+/**
+ * defaultPreferences returns the defaults: Essentials columns, not compact, not grouped, 1M, and no
+ * notice dismissed.
+ */
 export function defaultPreferences(): Preferences {
   return {
     columns: COLUMN_SET_COLUMNS.essentials,
     compact: false,
     grouped: false,
     volumePeriod: DEFAULT_VOLUME_PERIOD,
+    startNoteDismissed: false,
+    staleDismissedFor: null,
   };
 }
 
@@ -59,12 +71,18 @@ function parsePreferences(text: string): Preferences {
   }
   const stored = value as Record<string, unknown>;
   const period = stored['volumePeriod'];
+  const staleDate = stored['staleDismissedFor'];
   return {
     columns: columnsOf(stored['columns']) ?? defaults.columns,
     compact: typeof stored['compact'] === 'boolean' ? stored['compact'] : defaults.compact,
     grouped: typeof stored['grouped'] === 'boolean' ? stored['grouped'] : defaults.grouped,
     volumePeriod:
       typeof period === 'string' && isVolumePeriod(period) ? period : defaults.volumePeriod,
+    startNoteDismissed: stored['startNoteDismissed'] === true,
+    staleDismissedFor:
+      typeof staleDate === 'string' && ISO_DATE.test(staleDate)
+        ? staleDate
+        : defaults.staleDismissedFor,
   };
 }
 
@@ -90,8 +108,19 @@ export function savePreferences(
   source: StoreSource = browserStore,
 ): boolean {
   try {
-    const { columns, compact, grouped, volumePeriod } = preferences;
-    source().setItem(PREFERENCES_KEY, JSON.stringify({ columns, compact, grouped, volumePeriod }));
+    const { columns, compact, grouped, volumePeriod, startNoteDismissed, staleDismissedFor } =
+      preferences;
+    source().setItem(
+      PREFERENCES_KEY,
+      JSON.stringify({
+        columns,
+        compact,
+        grouped,
+        volumePeriod,
+        startNoteDismissed,
+        staleDismissedFor,
+      }),
+    );
     return true;
   } catch {
     return false;

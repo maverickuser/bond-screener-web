@@ -139,6 +139,27 @@ function Screener({ deps, lifecycle, landing }: ScreenerProps) {
         renderCashFlow={(bond) => <RowCashFlowLoader deps={deps} isin={bond.isin} />}
       />
     );
+  const toolbar = (
+    <Toolbar
+      sort={inputs.sort}
+      onSortChange={changeSort}
+      grouped={preferences.grouped}
+      onGroupedChange={(grouped) => {
+        lifecycle.setGrouped(grouped);
+        changePreferences({ grouped });
+      }}
+      compact={preferences.compact}
+      onCompactChange={(compact) => {
+        changePreferences({ compact });
+      }}
+      filtersHidden={filtersHidden}
+      onFiltersHiddenChange={setFiltersHidden}
+      columns={preferences.columns}
+      onColumnsChange={(columns) => {
+        changePreferences({ columns });
+      }}
+    />
+  );
   // A failed or retried facets call is shown when the list itself is loaded (LLD 4.2).
   const status = list.status === 'loaded' ? facets : list;
   return (
@@ -151,31 +172,25 @@ function Screener({ deps, lifecycle, landing }: ScreenerProps) {
           <StaleBanner
             latestTradeDate={page?.latestTradeDate ?? facets.data?.latestTradeDate ?? null}
             now={deps.now()}
+            dismissedFor={preferences.staleDismissedFor}
+            onDismiss={(staleDismissedFor) => {
+              changePreferences({ staleDismissedFor });
+            }}
           />
-          <StartNote />
-          <ResultsHeader filters={inputs.filters} facets={facets.data} onChange={changeFilters} />
+          {!preferences.startNoteDismissed && (
+            <StartNote
+              onDismiss={() => {
+                changePreferences({ startNoteDismissed: true });
+              }}
+            />
+          )}
+          <ResultsHeader
+            filters={inputs.filters}
+            facets={facets.data}
+            onChange={changeFilters}
+            options={toolbar}
+          />
         </>
-      }
-      toolbar={
-        <Toolbar
-          sort={inputs.sort}
-          onSortChange={changeSort}
-          grouped={preferences.grouped}
-          onGroupedChange={(grouped) => {
-            lifecycle.setGrouped(grouped);
-            changePreferences({ grouped });
-          }}
-          compact={preferences.compact}
-          onCompactChange={(compact) => {
-            changePreferences({ compact });
-          }}
-          filtersHidden={filtersHidden}
-          onFiltersHiddenChange={setFiltersHidden}
-          columns={preferences.columns}
-          onColumnsChange={(columns) => {
-            changePreferences({ columns });
-          }}
-        />
       }
       rail={
         <FilterRail

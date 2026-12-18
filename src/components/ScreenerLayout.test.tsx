@@ -275,15 +275,18 @@ describe('Footer', () => {
   });
 });
 
-describe('StartNote (decision 0003)', () => {
-  it('says one bond is enough to start, with the title in bold', () => {
-    render(<StartNote />);
-    expect(screen.getByText('You can start with a single bond.').tagName).toBe('STRONG');
-    expect(
-      screen.getByText(
-        /All bonds here are listed, and the minimum when you buy on the exchange is 1 bond/,
-      ),
-    ).toBeTruthy();
+describe('StartNote (decision 0003, 0010)', () => {
+  it('says one bond is enough to start, with the title in bold, and closes by its button', () => {
+    const onDismiss = vi.fn();
+    render(<StartNote onDismiss={onDismiss} />);
+    expect(screen.getByText('Start with 1 bond.').tagName).toBe('STRONG');
+    expect(screen.getByRole('note', { name: 'Tip' }).textContent).toBe(
+      'Start with 1 bond. Most bonds listed here can be bought one at a time on the exchange.',
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: 'Dismiss tip' }));
+
+    expect(onDismiss).toHaveBeenCalledTimes(1);
   });
 });
 
