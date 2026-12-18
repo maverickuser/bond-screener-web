@@ -151,3 +151,56 @@ export interface FacetsView {
   readonly priceHistogram: { readonly bins: readonly PriceBin[]; readonly unknownCount: number };
   readonly creditEnhancedCount: number;
 }
+
+/**
+ * AmountsView is one payment or total in rupees, as the API works it out (decision 0006): the
+ * stored total and, where they can be told apart, its principal and interest; null when unknown.
+ */
+export interface AmountsView {
+  readonly interest: number | null;
+  readonly principal: number | null;
+  readonly total: number | null;
+}
+
+/** PaymentKind is what a scheduled payment pays. */
+export type PaymentKind = 'INTEREST' | 'PARTIAL_REDEMPTION' | 'FULL_REDEMPTION' | 'OTHER';
+
+/** PaymentView is one future scheduled payment, on one bond and on the chosen quantity. */
+export interface PaymentView {
+  readonly dueDate: IsoDate;
+  readonly kind: PaymentKind;
+  readonly perBond: AmountsView;
+  readonly forQuantity: AmountsView;
+}
+
+/** TradingPeriod is a period of the bond details' trading table. */
+export type TradingPeriod = '1W' | '1M' | '3M' | '6M';
+
+/** BondDetailView is the body of GET /v1/screener/bonds/{isin} (DPS decision 0014). */
+export interface BondDetailView {
+  readonly latestTradeDate: IsoDate | null;
+  readonly asOfDate: IsoDate;
+  readonly volumePeriod: '1M';
+  readonly bond: BondView;
+  readonly issueDate: IsoDate | null;
+  readonly securityCover: { readonly value: Percent | null; readonly basis: string | null } | null;
+  readonly collateralAssets: readonly {
+    readonly assetType: string | null;
+    readonly description: string | null;
+    readonly remarks: string | null;
+  }[];
+  readonly trading: {
+    readonly issuerBondCount: number | null;
+    readonly periods: readonly {
+      readonly period: TradingPeriod;
+      readonly bond: number;
+      readonly issuer: number | null;
+    }[];
+  };
+  readonly cashFlows: {
+    readonly quantity: number;
+    readonly payments: readonly PaymentView[];
+    readonly totalPerBond: AmountsView;
+    readonly totalForQuantity: AmountsView;
+  };
+}

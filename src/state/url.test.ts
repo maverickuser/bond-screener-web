@@ -23,6 +23,7 @@ import {
   writeFilters,
   type HistoryPort,
   type Timers,
+  readBond,
 } from './url';
 
 /** fullFilters sets every filter to a non-default value. */
@@ -282,6 +283,23 @@ describe('U-WEB-24 price and credit enhancement in the URL', () => {
     }
     expect(readFilters('creditEnhanced=yes').filters.creditEnhanced).toBe(false);
     expect(writeFilters({ ...emptyFilters(), creditEnhanced: false }, DEFAULT_SORT)).toBe('');
+  });
+});
+
+describe('readBond (decision 0006)', () => {
+  it('reads one 12-letter-or-digit ISIN, upper-cased, and nothing else', () => {
+    expect(readBond('bond=ine831r08076')).toBe('INE831R08076');
+    expect(readBond('?bond=INE831R08076&ratingGrade=AA')).toBe('INE831R08076');
+    for (const search of [
+      '',
+      'bond=',
+      'bond=INE831R0807',
+      'bond=INE831R080767',
+      'bond=INE-31R08076',
+    ]) {
+      expect(readBond(search), search).toBeNull();
+    }
+    expect(readBond('bond=INE831R08076&bond=INE831R08076')).toBeNull();
   });
 });
 

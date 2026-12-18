@@ -3,11 +3,11 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { emptyFilters } from '../domain/filters';
 import { DEFAULT_SORT } from '../domain/sort';
-import type { BondPageView, BondView, FacetsView } from '../domain/viewTypes';
+import type { BondDetailView, BondPageView, BondView, FacetsView } from '../domain/viewTypes';
 import { HttpScreenerClient, TIMEOUT_MS, type FetchFn, type Timers } from './client';
 import { ApiError } from './errors';
 import type { BondsRequest, FacetsRequest } from './queries';
-import { isBondPage, isFacets } from './shape';
+import { isBondDetail, isBondPage, isFacets } from './shape';
 
 /** bondRow is one bond row with every property present. */
 function bondRow(): BondView {
@@ -39,6 +39,29 @@ function bondRow(): BondView {
     issuerType: 'NON_PSU',
     defaultOnRecord: false,
     creditEnhanced: false,
+  };
+}
+
+/** detailBody is one bond's details with every property present and a null of each kind. */
+function detailBody(): BondDetailView {
+  const amounts = { interest: 894, principal: 0, total: 894 };
+  return {
+    latestTradeDate: '2026-11-27',
+    asOfDate: '2026-11-28',
+    volumePeriod: '1M',
+    bond: bondRow(),
+    issueDate: '2019-06-10',
+    securityCover: { value: { value: 100, unit: 'PERCENT' }, basis: null },
+    collateralAssets: [{ assetType: 'Receivables', description: null, remarks: null }],
+    trading: { issuerBondCount: 2, periods: [{ period: '1W', bond: 0, issuer: null }] },
+    cashFlows: {
+      quantity: 1,
+      payments: [
+        { dueDate: '2027-06-08', kind: 'INTEREST', perBond: amounts, forQuantity: amounts },
+      ],
+      totalPerBond: amounts,
+      totalForQuantity: { interest: null, principal: null, total: null },
+    },
   };
 }
 
@@ -241,6 +264,26 @@ describe('HttpScreenerClient requests', () => {
     await expect(client.getFacets(facetsRequest, signal())).resolves.toEqual(facetsBody());
     expect(calls[0]?.url).toBe('/v1/screener/facets?issuerSearch=tata');
     expect(calls[0]?.init.credentials).toBe('omit');
+  });
+
+  it("gets one bond's details by its path ISIN, with quantity only when it is not 1", async () => {
+    const { client, calls } = clientAnswering(() => json(detailBody()));
+    await expect(
+      client.getBondDetail({ isin: 'INE831R08076', quantity: 1 }, signal()),
+    ).resolves.toEqual(detailBody());
+    await client.getBondDetail({ isin: 'INE831R08076', quantity: 25 }, signal());
+    expect(calls.map((call) => call.url)).toEqual([
+      '/v1/screener/bonds/INE831R08076',
+      '/v1/screener/bonds/INE831R08076?quantity=25',
+    ]);
+    expect(calls[0]?.init.credentials).toBe('omit');
+  });
+
+  it('reports a bond outside the universe as a client error with status 404', async () => {
+    const { client } = clientAnswering(() => new Response('{}', { status: 404 }));
+    expect(
+      await failure(client.getBondDetail({ isin: 'INE000000000', quantity: 1 }, signal())),
+    ).toMatchObject({ kind: 'client', status: 404 });
   });
 
   it('uses the browser fetch and timers by default', async () => {
@@ -461,6 +504,44 @@ describe('response shape checks', () => {
 
   it.each(Object.keys(bondRow()))('reject a row without %s', (key) => {
     expect(isBondPage({ ...bondPage(), items: [withoutKey(bondRow(), key)] })).toBe(false);
+  });
+
+  it('accept bond details with every property, nulls included, and no payment', () => {
+    const detail = detailBody();
+    expect(isBondDetail(detail)).toBe(true);
+    expect(
+      isBondDetail({
+        ...detail,
+        latestTradeDate: null,
+        issueDate: null,
+        securityCover: null,
+        collateralAssets: [],
+        cashFlows: { ...detail.cashFlows, payments: [] },
+      }),
+    ).toBe(true);
+  });
+
+  it.each(Object.keys(detailBody()))('reject bond details without %s', (key) => {
+    expect(isBondDetail(withoutKey(detailBody(), key))).toBe(false);
+  });
+
+  it('reject bond details with a malformed payment, amount or trading period', () => {
+    const detail = detailBody();
+    const flows = detail.cashFlows;
+    const [payment] = flows.payments;
+    expect(
+      isBondDetail({
+        ...detail,
+        cashFlows: { ...flows, payments: [{ ...payment, perBond: null }] },
+      }),
+    ).toBe(false);
+    expect(
+      isBondDetail({ ...detail, cashFlows: { ...flows, totalPerBond: { total: '894' } } }),
+    ).toBe(false);
+    expect(
+      isBondDetail({ ...detail, trading: { issuerBondCount: 2, periods: [{ period: '1W' }] } }),
+    ).toBe(false);
+    expect(isBondDetail({ ...detail, bond: null })).toBe(false);
   });
 
   it.each(Object.keys(facetsBody()))('reject facets without %s', (key) => {

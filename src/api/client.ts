@@ -2,20 +2,29 @@
 // same-origin GETs with credentials omitted, answered within 10 seconds, and every failure is an
 // ApiError, except an AbortError from a superseded request and any other unexpected error from
 // fetch, which are rethrown untouched.
-import type { BondPageView, FacetsView } from '../domain/viewTypes';
+import type { BondDetailView, BondPageView, FacetsView } from '../domain/viewTypes';
 import { ApiError, errorForStatus, type ApiErrorKind } from './errors';
-import { bondsUrl, facetsUrl, type BondsRequest, type FacetsRequest } from './queries';
-import { isBondPage, isFacets } from './shape';
+import {
+  bondDetailUrl,
+  bondsUrl,
+  facetsUrl,
+  type BondDetailRequest,
+  type BondsRequest,
+  type FacetsRequest,
+} from './queries';
+import { isBondDetail, isBondPage, isFacets } from './shape';
 
 /** TIMEOUT_MS is how long a call may take, body included, before it is aborted as a timeout. */
 export const TIMEOUT_MS = 10_000;
 
-/** ScreenerClient reads the two screener endpoints; app injects HttpScreenerClient. */
+/** ScreenerClient reads the screener endpoints; app injects HttpScreenerClient. */
 export interface ScreenerClient {
   /** listBonds returns one page of bonds or issuer groups, or throws ApiError. */
   listBonds(request: BondsRequest, signal: AbortSignal): Promise<BondPageView>;
   /** getFacets returns the counts, histograms and totals, or throws ApiError. */
   getFacets(request: FacetsRequest, signal: AbortSignal): Promise<FacetsView>;
+  /** getBondDetail returns one bond's details for a quantity, or throws ApiError (404: notFound). */
+  getBondDetail(request: BondDetailRequest, signal: AbortSignal): Promise<BondDetailView>;
 }
 
 /** FetchFn is the part of fetch the client uses; tests pass a fake. */
@@ -61,6 +70,11 @@ export class HttpScreenerClient implements ScreenerClient {
   /** getFacets calls GET /v1/screener/facets with the filters and issuerSearch only. */
   getFacets(request: FacetsRequest, signal: AbortSignal): Promise<FacetsView> {
     return this.getJson(facetsUrl(request), signal, isFacets);
+  }
+
+  /** getBondDetail calls GET /v1/screener/bonds/{isin} with quantity when it is not 1. */
+  getBondDetail(request: BondDetailRequest, signal: AbortSignal): Promise<BondDetailView> {
+    return this.getJson(bondDetailUrl(request), signal, isBondDetail);
   }
 
   /**

@@ -25,7 +25,11 @@ const media = () => ({ matches: false, addEventListener: () => {}, removeEventLi
 /** quietDeps are dependencies whose calls never answer, so the page stays loading. */
 function quietDeps(): AppDeps {
   const pending = () => new Promise<never>(() => {});
-  const client: ScreenerClient = { listBonds: pending, getFacets: pending };
+  const client: ScreenerClient = {
+    listBonds: pending,
+    getFacets: pending,
+    getBondDetail: pending,
+  };
   return {
     client,
     timers: { setTimeout: () => 0, clearTimeout: () => {} },

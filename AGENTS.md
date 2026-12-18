@@ -8,7 +8,7 @@ Only the toolchain, the quality gates, CI, a placeholder app shell, the domain (
 
 A public, read-only single-page app at `https://bonds.kagent.app` that renders the bond screener for Indian corporate bonds and NCDs:
 
-- It is a thin client of data-processing-service's `GET /v1/screener/bonds` and `GET /v1/screener/facets`, called same-origin through this repository's CloudFront distribution.
+- It is a thin client of data-processing-service's `GET /v1/screener/bonds`, `GET /v1/screener/facets` and, for a bond's own page at `/?bond=<ISIN>` (decision 0006), `GET /v1/screener/bonds/{isin}`, called same-origin through this repository's CloudFront distribution.
 - Every filter, search, sort, page, group and count comes from the API; the client formats what it returns.
 - It is static: React and Vite build output on S3 behind CloudFront.
 
@@ -57,8 +57,9 @@ src/
                           enum labels, column definitions, the cell text of rows, groups and
                           detail, the info buttons' explanations, the histogram bars, the stale
                           rule (staleness.ts), the empty-state suggestions (suggestions.ts), the
-                          glossary terms (glossary.ts), the rating pill's tone (ratingTone.ts) and
-                          the How to buy note rule (howToBuy.ts)
+                          glossary terms (glossary.ts), the rating pill's tone (ratingTone.ts),
+                          the How to buy note rule (howToBuy.ts) and the bond page's links,
+                          labels and number check (bondPage.ts)
   api/                    client.ts (ScreenerClient and HttpScreenerClient, the only fetch caller), queries.ts
                           (canonical bonds and facets paths), shape.ts (response shape checks), errors.ts
                           (ApiError kinds), retries.ts (withRetries), contract.test.ts (C-WEB-01: view
@@ -76,10 +77,11 @@ src/
                           result states (ResultStates.tsx: stale banner, empty state, list states),
                           the page layout (ScreenerLayout.tsx: rail or Filters button, start note,
                           footer; FilterDrawer.tsx: the modal bottom drawer), the glossary button
-                          and dialog (Glossary.tsx), the rating pill (RatingPill.tsx) and the
-                          modal focus trap (focusTrap.ts)
+                          and dialog (Glossary.tsx), the rating pill (RatingPill.tsx), the
+                          modal focus trap (focusTrap.ts) and the bond page (BondPage.tsx)
   app/                    App.tsx (the screener page joining URL, preferences, query lifecycle and
-                          components), hooks.ts (lifecycle state, media queries), deps.ts (injected
+                          components, or the bond page for ?bond=), BondScreen.tsx (the bond
+                          page's details and issuer calls), hooks.ts (lifecycle state, media queries), deps.ts (injected
                           browser dependencies), mountApp.tsx and the main.tsx entry; styles.css (the
                           site stylesheet: Inter, light and dark palettes, reduced motion, layout,
                           component styles)

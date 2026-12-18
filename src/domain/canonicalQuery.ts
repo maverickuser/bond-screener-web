@@ -14,6 +14,7 @@ const DEFAULTS: Readonly<Record<string, string>> = {
   includeMatured: 'false',
   hideDefaults: 'false',
   creditEnhanced: 'false',
+  quantity: '1',
   sort: DEFAULT_SORT.key,
   volumePeriod: DEFAULT_VOLUME_PERIOD,
 };

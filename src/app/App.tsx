@@ -23,7 +23,8 @@ import {
   type QueryInputs,
   type QueryLifecycle,
 } from '../state/queryLifecycle';
-import { createUrlWriter, readFilters, writeFilters, type UrlWriter } from '../state/url';
+import { createUrlWriter, readBond, readFilters, writeFilters, type UrlWriter } from '../state/url';
+import { BondScreen } from './BondScreen';
 import type { AppDeps } from './deps';
 import { useLifecycleState, useMediaQuery } from './hooks';
 
@@ -211,10 +212,20 @@ export interface AppProps {
 }
 
 /**
- * App reads the landing URL and preferences once, then runs one query lifecycle while mounted: it is
- * created and started (bonds page 1 and facets) when the page mounts and disposed when it unmounts.
+ * App shows the bond page when the landing URL names a bond (`?bond=<ISIN>`, decision 0006), and the
+ * screener otherwise.
  */
 export function App({ deps }: AppProps) {
+  const [bond] = useState(() => readBond(deps.history.query()));
+  return bond === null ? <ScreenerApp deps={deps} /> : <BondScreen deps={deps} isin={bond} />;
+}
+
+/**
+ * ScreenerApp reads the landing URL and preferences once, then runs one query lifecycle while
+ * mounted: it is created and started (bonds page 1 and facets) when the page mounts and disposed
+ * when it unmounts.
+ */
+function ScreenerApp({ deps }: AppProps) {
   const [landing] = useState(() => landingOf(deps));
   const [lifecycle, setLifecycle] = useState<QueryLifecycle | null>(null);
   useEffect(() => {

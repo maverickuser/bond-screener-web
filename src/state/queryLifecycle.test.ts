@@ -7,7 +7,13 @@ import { ApiError } from '../api/errors';
 import type { BondsRequest, FacetsRequest } from '../api/queries';
 import { emptyFilters, type ScreenerFilters } from '../domain/filters';
 import { DEFAULT_SORT } from '../domain/sort';
-import type { BondPageView, BondView, FacetsView, IssuerGroupView } from '../domain/viewTypes';
+import type {
+  BondDetailView,
+  BondPageView,
+  BondView,
+  FacetsView,
+  IssuerGroupView,
+} from '../domain/viewTypes';
 import {
   abortableSleep,
   createQueryLifecycle,
@@ -36,6 +42,11 @@ class FakeClient implements ScreenerClient {
 
   getFacets(request: FacetsRequest, signal: AbortSignal): Promise<FacetsView> {
     return this.record<FacetsView>('facets', request, signal);
+  }
+
+  /** getBondDetail is never called by the screener's lifecycle. */
+  getBondDetail(): Promise<BondDetailView> {
+    return Promise.reject(new Error('not used by the lifecycle'));
   }
 
   /** kinds returns the kinds of every call so far. */

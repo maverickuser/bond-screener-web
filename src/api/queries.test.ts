@@ -4,6 +4,7 @@ import { emptyFilters, type ScreenerFilters } from '../domain/filters';
 import { DEFAULT_SORT } from '../domain/sort';
 import { DEFAULT_VOLUME_PERIOD } from '../domain/volumePeriod';
 import {
+  bondDetailUrl,
   BONDS_PATH,
   FACETS_PATH,
   bondsUrl,
@@ -126,5 +127,19 @@ describe('facets requests', () => {
   it('omit an empty issuerSearch', () => {
     expect(toFacetsQuery(emptyFilters(), '')).toBe('');
     expect(toFacetsQuery(emptyFilters(), 'hdfc bank')).toBe('issuerSearch=hdfc%20bank');
+  });
+});
+
+describe('bond details requests (decision 0006)', () => {
+  it('are the bond path with the ISIN as one encoded segment and quantity only when not 1', () => {
+    expect(bondDetailUrl({ isin: 'INE831R08076', quantity: 1 })).toBe(
+      '/v1/screener/bonds/INE831R08076',
+    );
+    expect(bondDetailUrl({ isin: 'INE831R08076', quantity: 10_000 })).toBe(
+      '/v1/screener/bonds/INE831R08076?quantity=10000',
+    );
+    expect(bondDetailUrl({ isin: 'A/B?C', quantity: 2 })).toBe(
+      '/v1/screener/bonds/A%2FB%3FC?quantity=2',
+    );
   });
 });

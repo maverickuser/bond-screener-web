@@ -13,12 +13,15 @@ import type {
   Structure,
 } from '../domain/enums';
 import type {
+  AmountsView,
+  BondDetailView,
   BondPageView,
   BondView,
   FacetsView,
   GradeNotch,
   IssuerGroupView,
   LastTradeView,
+  PaymentView,
   Percent,
   RatingView,
 } from '../domain/viewTypes';
@@ -56,12 +59,18 @@ describe('C-WEB-01: view types and client return types equal the generated types
     expectTypeOf<IssuerGroupView>().toEqualTypeOf<Schemas['ScreenerIssuerGroup']>();
     expectTypeOf<BondPageView>().toEqualTypeOf<Schemas['ScreenerBondPage']>();
     expectTypeOf<FacetsView>().toEqualTypeOf<Schemas['ScreenerFacets']>();
+    expectTypeOf<BondDetailView>().toEqualTypeOf<Schemas['ScreenerBondDetail']>();
+    expectTypeOf<AmountsView>().toEqualTypeOf<Schemas['ScreenerAmounts']>();
+    expectTypeOf<PaymentView>().toEqualTypeOf<Schemas['ScreenerPayment']>();
 
     expectTypeOf<Awaited<ReturnType<ScreenerClient['listBonds']>>>().toEqualTypeOf<
       Ok200<'listScreenerBonds'>
     >();
     expectTypeOf<Awaited<ReturnType<ScreenerClient['getFacets']>>>().toEqualTypeOf<
       Ok200<'getScreenerFacets'>
+    >();
+    expectTypeOf<Awaited<ReturnType<ScreenerClient['getBondDetail']>>>().toEqualTypeOf<
+      Ok200<'getScreenerBondDetail'>
     >();
   });
 });
