@@ -20,11 +20,35 @@
   src: url('/fonts/Inter-SemiBold.woff2') format('woff2');
 }
 
+/* Inter's metrics on Arial while Inter loads (font-display: swap), so the swap moves no text:
+   size-adjust is Inter's width over Arial's on screener text, and the overrides are Inter's
+   ascent (0.969 em) and descent (0.241 em) divided by it, measured in Chromium (decision 0009). */
+@font-face {
+  font-family: 'Inter Fallback';
+  src: local('Arial'), local('ArialMT');
+  size-adjust: 104.3%;
+  ascent-override: 92.9%;
+  descent-override: 23.1%;
+  line-gap-override: 0%;
+}
+
 /* Palettes (AC-20): each colour is light-dark(light, dark). The system setting picks one; the
    data-theme attribute on the root forces either. Every text pair meets WCAG 2.1 AA (4.5:1), and
    borders and focus rings 3:1, in both; scripts/styles.test.mjs checks them. */
 :root {
   color-scheme: light dark;
+  /* Type scale (decision 0009): five sizes, two weights (400, 600), three line heights. */
+  --font-sans:
+    'Inter', 'Inter Fallback', system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue',
+    Arial, sans-serif;
+  --text-xs: 0.75rem;
+  --text-sm: 0.875rem;
+  --text-md: 1rem;
+  --text-lg: 1.125rem;
+  --text-xl: 1.375rem;
+  --leading-tight: 1.25;
+  --leading-snug: 1.4;
+  --leading-normal: 1.5;
   --bg: light-dark(#ffffff, #111418);
   --surface: light-dark(#f4f5f7, #1b2027);
   --text: light-dark(#1a1d23, #e8eaed);
@@ -63,14 +87,40 @@
   box-sizing: border-box;
 }
 
+html {
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
+/* 16 px body text at 1.5, as the large consumer sites set it; data and secondary text is 14 px and
+   captions 12 px (decision 0009). Greyscale antialiasing on macOS, as those sites render Inter. */
 body {
   margin: 0;
   background: var(--bg);
   color: var(--text);
-  font-family: 'Inter', system-ui, sans-serif;
-  font-size: 0.9375rem;
-  line-height: 1.5;
+  font-family: var(--font-sans);
+  font-size: var(--text-md);
+  line-height: var(--leading-normal);
   overflow-wrap: break-word;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+/* Headings: semibold, tight leading, and Inter's recommended negative tracking at display sizes. A
+   heading's size is set by its component; without one it is the scale's large size, never the
+   browser's 1.5 em or 2 em default. */
+h1,
+h2,
+h3 {
+  font-size: var(--text-lg);
+  font-weight: 600;
+  line-height: var(--leading-tight);
+  letter-spacing: -0.014em;
+}
+
+h1 {
+  font-size: var(--text-xl);
+  letter-spacing: -0.019em;
 }
 
 button,
@@ -78,6 +128,13 @@ input,
 select {
   font: inherit;
   color: inherit;
+}
+
+/* Text fields are never smaller than 16 px: iOS Safari zooms the page into a smaller one on focus. */
+input,
+select,
+textarea {
+  font-size: max(var(--text-md), 1em);
 }
 
 button,
@@ -225,8 +282,8 @@ button[aria-disabled='true'] {
   margin-top: 2.25rem;
   border-top: 1px solid var(--line);
   color: var(--text-muted);
-  font-size: 0.8125rem;
-  line-height: 1.55;
+  font-size: var(--text-sm);
+  line-height: var(--leading-normal);
 }
 
 /* Components (W16b): the results header, toolbar, search box, info buttons, the rail's sections,
@@ -273,7 +330,7 @@ button[aria-disabled='true'] {
   border: 1px solid var(--border);
   border-radius: 999px;
   padding: 0.125rem 0.25rem 0.125rem 0.625rem;
-  font-size: 0.8125rem;
+  font-size: var(--text-sm);
 }
 
 .tag-remove {
@@ -335,7 +392,7 @@ button[aria-disabled='true'] {
 
 .search-suggestion-count {
   color: var(--text-muted);
-  font-size: 0.8125rem;
+  font-size: var(--text-sm);
 }
 
 .info-button {
@@ -343,7 +400,7 @@ button[aria-disabled='true'] {
   height: 1.5rem;
   border-radius: 50%;
   padding: 0;
-  font-size: 0.75rem;
+  font-size: var(--text-xs);
   font-weight: 600;
   line-height: 1;
   vertical-align: middle;
@@ -368,7 +425,7 @@ button[aria-disabled='true'] {
 }
 
 .flag-field {
-  font-size: 0.8125rem;
+  font-size: var(--text-sm);
 }
 
 .rail-heading {
@@ -379,8 +436,9 @@ button[aria-disabled='true'] {
 
 .rail-heading h2 {
   margin: 0 0 0.5rem;
-  font-size: 0.875rem;
+  font-size: var(--text-sm);
   font-weight: 600;
+  letter-spacing: -0.006em;
 }
 
 .chip-group,
@@ -398,7 +456,7 @@ button[aria-disabled='true'] {
   margin-right: 0.375rem;
   padding: 0;
   color: var(--text-muted);
-  font-size: 0.75rem;
+  font-size: var(--text-xs);
   font-weight: 400;
 }
 
@@ -413,8 +471,8 @@ button[aria-disabled='true'] {
 .chip {
   border-radius: 999px;
   padding: 0.375rem 0.6875rem;
-  font-size: 0.8125rem;
-  line-height: 1.2;
+  font-size: var(--text-sm);
+  line-height: var(--leading-tight);
 }
 
 .chip-count {
@@ -442,7 +500,7 @@ button[aria-disabled='true'] {
 .issuer-limit {
   margin: 0.375rem 0 0;
   color: var(--text-muted);
-  font-size: 0.8125rem;
+  font-size: var(--text-sm);
 }
 
 /* The legend floats so an info button sits beside it, not in it; the content after it clears. */
@@ -512,13 +570,13 @@ button[aria-disabled='true'] {
   border-bottom: 1px solid var(--line);
   text-align: left;
   vertical-align: top;
-  font-size: 0.875rem;
+  font-size: var(--text-sm);
 }
 
 .results thead th {
   padding-block: 0.5rem;
   color: var(--text-muted);
-  font-size: 0.75rem;
+  font-size: var(--text-xs);
   font-weight: 600;
   vertical-align: bottom;
 }
@@ -556,7 +614,7 @@ button[aria-disabled='true'] {
   display: block;
   margin-top: 0.125rem;
   color: var(--text-muted);
-  font-size: 0.75rem;
+  font-size: var(--text-xs);
 }
 
 .visually-hidden {
@@ -603,7 +661,7 @@ th.col-volume select {
   display: block;
   margin-top: 0.125rem;
   color: var(--text-muted);
-  font-size: 0.75rem;
+  font-size: var(--text-xs);
 }
 
 .tag-default {
@@ -613,7 +671,7 @@ th.col-volume select {
   padding: 0 0.375rem;
   background: var(--danger-bg);
   color: var(--danger);
-  font-size: 0.75rem;
+  font-size: var(--text-xs);
   font-weight: 600;
 }
 
@@ -665,7 +723,7 @@ th.col-volume select {
 .group-card dt,
 .detail-field dt {
   color: var(--text-muted);
-  font-size: 0.75rem;
+  font-size: var(--text-xs);
 }
 
 .bond-card dd,
@@ -704,12 +762,20 @@ th.col-volume select {
   white-space: nowrap;
 }
 
+/* On phones the ratings table wraps its cells, so 16 px text stays inside a 320 px screen. */
+@media (max-width: 40rem) {
+  .detail-ratings th,
+  .detail-ratings td {
+    white-space: normal;
+  }
+}
+
 /* Result states. */
 .stale-banner {
   margin: 0 0 0.625rem;
   border-radius: 0.5rem;
   padding: 0.5625rem 0.875rem;
-  font-size: 0.875rem;
+  font-size: var(--text-sm);
   background: var(--warn-bg);
   color: var(--warn-text);
 }
@@ -758,14 +824,14 @@ th.col-volume select {
 
 .site-title h1 {
   margin: 0 0 0.875rem;
-  font-size: 1.375rem;
+  font-size: var(--text-xl);
   font-weight: 600;
 }
 
 .glossary-button {
   border: 0;
   padding: 0.375rem 0;
-  font-size: 0.875rem;
+  font-size: var(--text-sm);
   background: none;
   color: var(--accent);
   text-decoration: underline;
@@ -777,7 +843,7 @@ th.col-volume select {
   margin: 0 0 0.625rem;
   border-radius: 0.5rem;
   padding: 0.5625rem 0.875rem;
-  font-size: 0.875rem;
+  font-size: var(--text-sm);
   background: var(--info-bg);
 }
 
@@ -814,7 +880,7 @@ th.col-volume select {
 
 .glossary-header h2 {
   margin: 0;
-  font-size: 1.1875rem;
+  font-size: var(--text-lg);
 }
 
 .glossary-terms {
@@ -839,14 +905,14 @@ th.col-volume select {
   display: block;
   margin-top: 0.25rem;
   color: var(--text-muted);
-  font-size: 0.875rem;
+  font-size: var(--text-sm);
 }
 
 .rating-pill {
   display: inline-block;
   border-radius: 0.375rem;
   padding: 0.125rem 0.4375rem;
-  font-size: 0.8125rem;
+  font-size: var(--text-xs);
   font-weight: 600;
   white-space: nowrap;
 }
@@ -881,7 +947,8 @@ th.col-volume select {
 
 .how-to-buy h2 {
   margin: 0 0 0.375rem;
-  font-size: 1rem;
+  font-size: var(--text-md);
+  letter-spacing: -0.011em;
 }
 
 .how-to-buy p {
@@ -922,7 +989,7 @@ th.col-volume select {
 .bond-bar h1 {
   overflow: hidden;
   margin: 0.25rem 0;
-  font-size: 1.375rem;
+  font-size: var(--text-xl);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -966,7 +1033,7 @@ th.col-volume select {
 }
 
 .bond-section h2 {
-  font-size: 1.125rem;
+  font-size: var(--text-lg);
 }
 
 .bond-fields {
@@ -1063,7 +1130,7 @@ th.col-volume select {
 .row-cash-flow > summary::before {
   content: '▶';
   color: var(--accent);
-  font-size: 0.75rem;
+  font-size: var(--text-xs);
   transition: transform 150ms ease;
 }
 
@@ -1080,7 +1147,7 @@ th.col-volume select {
 
 .row-cash-flow-hint {
   color: var(--text-muted);
-  font-size: 0.875rem;
+  font-size: var(--text-sm);
 }
 
 .row-cash-flow-body {
@@ -1099,7 +1166,7 @@ th.col-volume select {
   width: 2.125rem;
   height: 2.125rem;
   padding: 0;
-  font-size: 1.25rem;
+  font-size: var(--text-lg);
   line-height: 1;
 }
 
@@ -1113,7 +1180,7 @@ th.col-volume select {
 .row-cash-note {
   margin: 0.75rem 0 0;
   color: var(--text-muted);
-  font-size: 0.8125rem;
+  font-size: var(--text-sm);
 }
 
 .row-cash-flows {
@@ -1123,7 +1190,7 @@ th.col-volume select {
 .row-cash-table {
   width: 100%;
   border-collapse: collapse;
-  font-size: 0.875rem;
+  font-size: var(--text-sm);
   font-variant-numeric: tabular-nums;
 }
 
@@ -1141,7 +1208,7 @@ th.col-volume select {
 
 .row-cash-table thead th {
   color: var(--text-muted);
-  font-size: 0.75rem;
+  font-size: var(--text-xs);
 }
 
 .row-cash-table tfoot th,

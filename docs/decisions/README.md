@@ -14,6 +14,7 @@ File name: `NNNN-short-title.md`, numbered from `0001`. Each number is used once
 - [0006 — A bond's own page](0006-bond-details-page.md)
 - [0007 — The bond page's liquidity chart](0007-liquidity-chart.md)
 - [0008 — Make the row detail match the reference design's row expansion](0008-row-detail-like-prototype.md)
+- [0009 — A five-step type scale with 16 px body text](0009-type-scale.md)
 
 ## Template
 
