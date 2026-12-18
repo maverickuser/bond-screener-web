@@ -134,9 +134,9 @@ for (const theme of ['light', 'dark'] as const) {
   }) => {
     await page.emulateMedia({ colorScheme: theme });
     await openScreener(page, originOf(baseURL), undefined, { path: `/?bond=${DETAIL_ISIN}` });
-    await expect(page.getByRole('region', { name: 'Bonds from this issuer' })).toContainText(
-      'this bond',
-    );
+    // No query by accessible name on a page axe scans: in Firefox, a named role query and an axe
+    // scan of the same document crash the page (CI, PR #30); the sections are found by id instead
+    await expect(page.locator('#bond-issuer')).toContainText('this bond');
     const results = await new AxeBuilder({ page }).analyze();
     expect(results.violations).toEqual([]);
   });
@@ -154,9 +154,7 @@ for (const width of [360, 641, 700] as const) {
     await title.evaluate((node, name) => {
       node.textContent = name;
     }, LONG_NAME);
-    await expect(page.getByRole('region', { name: 'Overview' })).toContainText(
-      'IssuerExample Issuer 001 Limited',
-    );
+    await expect(page.locator('#bond-facts')).toContainText('IssuerExample Issuer 001 Limited');
     const results = await new AxeBuilder({ page }).analyze();
     expect(results.violations).toEqual([]);
   });
