@@ -100,7 +100,7 @@ const BACKGROUNDS = {
   '.drawer-backdrop': [null, 'backdrop'],
   '.filter-drawer': ['text', 'bg'],
   '.histogram-bar-in': [null, 'accent'],
-  '.results thead th': ['text', 'surface'],
+  '.rail-column': ['text', 'surface'],
   '.bond-row:hover': ['text', 'surface'],
   '.bond-detail': ['text', 'surface'],
   '.tag-default': ['danger', 'danger-bg'],

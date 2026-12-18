@@ -81,7 +81,7 @@ describe('U-WEB-14 BondDetail', () => {
       ['ISIN', 'INE001A07AB1'],
       ['BSE scrip code', '958123'],
       ['Rating', 'AAA'],
-      ['Rating agency', 'CRISIL Ratings'],
+      ['Rating agency', 'CRISIL'],
       ['Rating date', '8 Jun 2026'],
       ['Outlook', 'Stable'],
       ['Security', 'Unsecured'],
@@ -104,7 +104,7 @@ describe('U-WEB-14 BondDetail', () => {
     render(<BondDetail bond={BOND} id="detail-1" />);
 
     expect(agencyRows()).toEqual([
-      ['CRISIL Ratings', 'AAA', '8 Jun 2026', 'Stable'],
+      ['CRISIL', 'AAA', '8 Jun 2026', 'Stable'],
       ['ICRA', 'D', '1 Oct 2026', 'Not on record'],
     ]);
   });
@@ -116,7 +116,7 @@ describe('U-WEB-14 BondDetail', () => {
     expect(screen.getByText('Default on record')).toBeTruthy();
     expect(
       Array.from(document.querySelectorAll('.detail-default li')).map((item) => item.textContent),
-    ).toEqual(['ICRA rates this bond D', 'CARE Ratings rates this bond D']);
+    ).toEqual(['ICRA rates this bond D', 'CARE rates this bond D']);
   });
 
   it('shows one note per unnamed agency rated D, without duplicate keys (review R2)', () => {

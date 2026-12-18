@@ -25,7 +25,7 @@ describe('U-WEB-23 RatingPill', () => {
     const pill = container.querySelector('.rating-pill');
     expect(pill?.className).toBe('rating-pill rating-pill-aa');
     expect(pill?.textContent).toBe('AA+');
-    expect(container.textContent).toBe('AA+ · ICRA Limited');
+    expect(container.textContent).toBe('AA+ · ICRA');
   });
 
   it('shows an unrated bond as a neutral "Unrated" pill with no agency', () => {

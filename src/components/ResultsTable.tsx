@@ -4,6 +4,7 @@
 // that open their detail; and the infinite-scroll sentinel.
 import { useEffect, useEffectEvent, useId, useRef, useState, type ReactNode } from 'react';
 import {
+  bondCellParts,
   bondCellText,
   groupCellText,
   groupCounts,
@@ -123,7 +124,8 @@ function PeriodSelect(props: Pick<ResultsTableProps, 'volumePeriod' | 'onVolumeP
 function BondName({ bond }: { readonly bond: BondView }) {
   return (
     <>
-      <span className="bond-issuer">{bondCellText('bond', bond, '')}</span>{' '}
+      <span className="bond-issuer">{bondCellText('bond', bond, '')}</span>
+      <span className="visually-hidden"> </span>
       <span className="bond-isin">{bond.isin}</span>
       {bond.defaultOnRecord && <span className="tag-default">Default on record</span>}
     </>
@@ -132,17 +134,29 @@ function BondName({ bond }: { readonly bond: BondView }) {
 
 /**
  * BondCell renders a bond's cell: the rating as a pill tinted by its grade (decision 0003), every
- * other column as its cell text.
+ * other column as its main value with any second line below it in muted text (the reference
+ * design's two-line cell). The " · " between them is visually hidden, so the cell's text, and what
+ * a screen reader reads, is still the cell text.
  */
 function BondCell(props: {
   readonly id: ColumnId;
   readonly bond: BondView;
   readonly asOfDate: string;
 }) {
-  return props.id === 'rating' ? (
-    <RatingPill rating={props.bond.rating} />
-  ) : (
-    <>{bondCellText(props.id, props.bond, props.asOfDate)}</>
+  if (props.id === 'rating') {
+    return <RatingPill rating={props.bond.rating} />;
+  }
+  const { main, sub } = bondCellParts(props.id, props.bond, props.asOfDate);
+  return (
+    <>
+      <span className="cell-main">{main}</span>
+      {sub !== null && (
+        <span className="cell-sub">
+          <span className="visually-hidden"> · </span>
+          {sub}
+        </span>
+      )}
+    </>
   );
 }
 

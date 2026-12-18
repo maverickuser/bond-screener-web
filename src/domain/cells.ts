@@ -26,53 +26,79 @@ export function ratingText(rating: RatingView | GradeNotch | null): string {
   return rating.notch ?? RATING_GRADE_CHIP_LABELS[rating.grade];
 }
 
-/** agencyText returns a rating's agency name as sent, else its agency group's label. */
+/**
+ * agencyText returns a rating's short agency label ("CRISIL", "CARE", "India Ratings"), as the
+ * filter chips show it, so rows never show a registered name such as "CRISIL RATINGS LIMITED". An
+ * agency outside the four groups shows its name as sent, else "Others".
+ */
 export function agencyText(rating: RatingView): string {
-  return rating.agencyName ?? RATING_AGENCY_CHIP_LABELS[rating.agency];
+  return rating.agency === 'OTHER'
+    ? (rating.agencyName ?? RATING_AGENCY_CHIP_LABELS.OTHER)
+    : RATING_AGENCY_CHIP_LABELS[rating.agency];
 }
 
-/** joined returns "a · b", or just "Not on record" when both parts are. */
-function joined(first: string, second: string): string {
-  return first === NOT_ON_RECORD && second === NOT_ON_RECORD
-    ? NOT_ON_RECORD
-    : `${first} · ${second}`;
+/**
+ * CellParts are a cell's main value and its second, muted line (the reference design's two-line
+ * cell); `sub` is null when the cell has one line.
+ */
+export interface CellParts {
+  readonly main: string;
+  readonly sub: string | null;
 }
 
-/** bondCellText returns the text of one column of a bond row, or of its card field. */
-export function bondCellText(id: ColumnId, bond: BondView, asOfDate: string): string {
+/** pair returns both parts, or just "Not on record" when both parts are. */
+function pair(main: string, sub: string): CellParts {
+  return main === NOT_ON_RECORD && sub === NOT_ON_RECORD
+    ? { main: NOT_ON_RECORD, sub: null }
+    : { main, sub };
+}
+
+/** single returns a one-line cell. */
+function single(main: string): CellParts {
+  return { main, sub: null };
+}
+
+/** bondCellParts returns the main value and second line of one column of a bond row. */
+export function bondCellParts(id: ColumnId, bond: BondView, asOfDate: string): CellParts {
   switch (id) {
     case 'bond':
-      return bond.issuerName ?? NOT_ON_RECORD;
+      return single(bond.issuerName ?? NOT_ON_RECORD);
     case 'rating':
       return bond.rating === null
-        ? ratingText(null)
-        : `${ratingText(bond.rating)} · ${agencyText(bond.rating)}`;
+        ? single(ratingText(null))
+        : { main: ratingText(bond.rating), sub: agencyText(bond.rating) };
     case 'coupon':
-      return `${formatPercent(bond.couponRate)} · ${INTEREST_FREQUENCY_LABELS[bond.interestFrequency]}`;
+      return {
+        main: formatPercent(bond.couponRate),
+        sub: INTEREST_FREQUENCY_LABELS[bond.interestFrequency],
+      };
     case 'maturity':
-      return joined(
+      return pair(
         formatDate(bond.redemptionDate),
         formatTimeLeft(bond.redemptionDate, bond.matured, asOfDate),
       );
     case 'price':
-      return joined(
-        formatRupees(bond.lastTrade.closePrice),
-        formatRupees(bond.lastTrade.faceValue),
-      );
+      return pair(formatRupees(bond.lastTrade.closePrice), formatRupees(bond.lastTrade.faceValue));
     case 'volume':
-      return formatNumber(bond.tradedVolume);
+      return single(formatNumber(bond.tradedVolume));
     case 'income':
-      return formatRupees(bond.incomePerLakhFaceValuePerYear);
+      return single(formatRupees(bond.incomePerLakhFaceValuePerYear));
     case 'security':
-      return BACKING_LABELS[bond.backing];
+      return single(BACKING_LABELS[bond.backing]);
     case 'ratedOn':
-      return joined(
+      return pair(
         formatDate(bond.rating?.ratingDate ?? null),
         bond.rating?.outlook ?? NOT_ON_RECORD,
       );
     case 'issuerType':
-      return ISSUER_TYPE_LABELS[bond.issuerType];
+      return single(ISSUER_TYPE_LABELS[bond.issuerType]);
   }
+}
+
+/** bondCellText returns the text of one column of a bond row, or of its card field: "a · b". */
+export function bondCellText(id: ColumnId, bond: BondView, asOfDate: string): string {
+  const { main, sub } = bondCellParts(id, bond, asOfDate);
+  return sub === null ? main : `${main} · ${sub}`;
 }
 
 /** spanned returns "low to high", or one value when both ends are the same. */
