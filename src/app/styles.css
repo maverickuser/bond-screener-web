@@ -433,8 +433,8 @@ button[aria-disabled='true'] {
 }
 
 .info-button {
-  width: 1.5rem;
-  height: 1.5rem;
+  width: 1.25rem;
+  height: 1.25rem;
   border-radius: 50%;
   padding: 0;
   font-size: var(--text-xs);
@@ -461,8 +461,11 @@ button[aria-disabled='true'] {
   border-bottom: 0;
 }
 
+/* The filter rail is a dense panel (decision 0011): its section headings are the only 14 px text in
+   it; options, inputs, legends and notes are 12 px, so the headings lead and the rail matches the
+   table's density. On touch screens chips and inputs keep 14 and 16 px. */
 .flag-field {
-  font-size: var(--text-sm);
+  font-size: var(--text-xs);
 }
 
 .rail-heading {
@@ -488,7 +491,8 @@ button[aria-disabled='true'] {
 }
 
 .chip-group > legend,
-.range-filter > legend {
+.range-filter > legend,
+.issuer-filter > legend {
   float: left;
   margin-right: 0.375rem;
   padding: 0;
@@ -506,10 +510,48 @@ button[aria-disabled='true'] {
 }
 
 .chip {
+  min-height: 1.75rem;
   border-radius: 999px;
-  padding: 0.375rem 0.6875rem;
-  font-size: var(--text-sm);
+  padding: 0.25rem 0.625rem;
+  font-size: var(--text-xs);
   line-height: var(--leading-tight);
+}
+
+/* Issuers are a list: one left-aligned row each, the name wrapping and the count at the right. */
+.issuer-list {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0.25rem;
+}
+
+.issuer-list .chip {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 0.5rem;
+  border-radius: 0.375rem;
+  text-align: left;
+}
+
+.issuer-search {
+  width: 100%;
+  margin-top: 0.375rem;
+}
+
+.filter-rail input:not([type='range']):not([type='checkbox']) {
+  height: 1.75rem;
+  font-size: var(--text-xs);
+}
+
+@media (pointer: coarse) {
+  .filter-rail .chip {
+    font-size: var(--text-sm);
+  }
+
+  .filter-rail input:not([type='range']):not([type='checkbox']) {
+    height: 2.25rem;
+    font-size: max(var(--text-md), 1em);
+  }
 }
 
 .chip-count {
@@ -537,12 +579,14 @@ button[aria-disabled='true'] {
 .issuer-limit {
   margin: 0.375rem 0 0;
   color: var(--text-muted);
-  font-size: var(--text-sm);
+  font-size: var(--text-xs);
+  line-height: var(--leading-snug);
 }
 
 /* The legend floats so an info button sits beside it, not in it; the content after it clears. */
 .chip-group > legend ~ :not(.info),
-.range-filter > legend ~ :not(.info) {
+.range-filter > legend ~ :not(.info),
+.issuer-filter > legend ~ * {
   clear: both;
 }
 
@@ -585,13 +629,13 @@ button[aria-disabled='true'] {
 }
 
 .range-end input[type='number'] {
-  width: 5.5rem;
+  width: 4.5rem;
 }
 
 /* The price filter's text boxes keep a fixed width, wide enough for "No maximum", so the slider
    beside them keeps its room (without it a text box takes its default 20 characters). */
 .range-end input[type='text'] {
-  width: 7.5rem;
+  width: 6.25rem;
 }
 
 /* The table: numeric cells never wrap (headers may); a wide table scrolls in .results-column. */
