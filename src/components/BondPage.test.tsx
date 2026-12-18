@@ -1,0 +1,277 @@
+// U-WEB-25: the bond page (decision 0006) renders every section from the details answer as sent:
+// the bar and section links, issue and maturity dates, the cover and collateral, the trading table,
+// the cash flows for the number of bonds with their totals, and the issuer's bonds.
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import type { BondDetailView, BondPageView, BondView } from '../domain/viewTypes';
+import { BondPage, QUANTITY_HINT, SECTIONS, type BondPageProps } from './BondPage';
+
+afterEach(() => {
+  cleanup();
+});
+
+const BOND: BondView = {
+  isin: 'INE831R08076',
+  issuerName: 'ACME FINANCE',
+  bseScripCode: null,
+  rating: null,
+  ratings: [],
+  couponRate: { value: 8.94, unit: 'PERCENT' },
+  incomePerLakhFaceValuePerYear: null,
+  interestFrequency: 'YEARLY',
+  structure: 'REGULAR',
+  redemptionDate: '2029-06-08',
+  matured: false,
+  lastTrade: { tradeDate: '2026-11-27', closePrice: 1001.5, faceValue: 1000, tradedVolume: 4 },
+  tradedVolume: 4,
+  backing: 'SECURED',
+  repaymentPriority: 'SENIOR',
+  issuerType: 'NON_PSU',
+  defaultOnRecord: false,
+  creditEnhanced: false,
+};
+
+const DETAIL: BondDetailView = {
+  latestTradeDate: '2026-11-27',
+  asOfDate: '2026-11-28',
+  volumePeriod: '1M',
+  bond: BOND,
+  issueDate: '2019-06-10',
+  securityCover: { value: { value: 125.5, unit: 'PERCENT' }, basis: 'principal and interest' },
+  collateralAssets: [
+    { assetType: 'Receivables', description: 'Book debts', remarks: 'First charge' },
+    { assetType: null, description: null, remarks: null },
+  ],
+  trading: {
+    issuerBondCount: 3,
+    periods: [
+      { period: '1W', bond: 0, issuer: 12 },
+      { period: '6M', bond: 1400, issuer: null },
+    ],
+  },
+  cashFlows: {
+    quantity: 3,
+    payments: [
+      {
+        dueDate: '2027-06-08',
+        kind: 'INTEREST',
+        perBond: { interest: 89.4, principal: 0, total: 89.4 },
+        forQuantity: { interest: 268.2, principal: 0, total: 268.2 },
+      },
+      {
+        dueDate: '2029-06-08',
+        kind: 'FULL_REDEMPTION',
+        perBond: { interest: null, principal: null, total: 1089.4 },
+        forQuantity: { interest: null, principal: null, total: 3268.2 },
+      },
+    ],
+    totalPerBond: { interest: null, principal: null, total: 1178.8 },
+    totalForQuantity: { interest: null, principal: null, total: 3536.4 },
+  },
+};
+
+const ISSUER_BONDS: BondPageView = {
+  latestTradeDate: '2026-11-27',
+  asOfDate: '2026-11-28',
+  volumePeriod: '1M',
+  items: [BOND, { ...BOND, isin: 'INE831R08084', couponRate: null }],
+  groups: null,
+  nextToken: null,
+};
+
+/** renderPage renders the page with every prop set to a loaded page, then `props` over them. */
+function renderPage(props: Partial<BondPageProps> = {}) {
+  const handlers = { onQuantityChange: vi.fn(), onRetry: vi.fn() };
+  render(
+    <BondPage
+      isin="INE831R08076"
+      status="loaded"
+      detail={DETAIL}
+      quantityText="3"
+      quantityValid
+      issuerBonds={ISSUER_BONDS}
+      {...handlers}
+      {...props}
+    />,
+  );
+  return handlers;
+}
+
+/** section returns the page section titled `name`. */
+function section(name: string): HTMLElement {
+  return screen.getByRole('region', { name });
+}
+
+describe('U-WEB-25: the bond page (decision 0006)', () => {
+  it('shows the bar with the bond figures and a link to every section', () => {
+    renderPage();
+    const bar = screen.getByRole('banner');
+    expect(within(bar).getByRole('link', { name: '← All bonds' }).getAttribute('href')).toBe('/');
+    expect(within(bar).getByRole('heading', { level: 1 }).textContent).toBe('ACME FINANCE');
+    expect(bar.textContent).toContain('Coupon 8.94%');
+    expect(bar.textContent).toContain('Matures 8 Jun 2029');
+    expect(bar.textContent).toContain('Price ₹1,001.5');
+    const links = within(screen.getByRole('navigation', { name: 'Sections' })).getAllByRole('link');
+    expect(links.map((link) => link.getAttribute('href'))).toEqual(
+      SECTIONS.map((entry) => `#${entry.id}`),
+    );
+    for (const entry of SECTIONS) {
+      expect(document.getElementById(entry.id)).not.toBeNull();
+    }
+  });
+
+  it('shows the issuer, coupon, issue and maturity dates and the detail fields without a link to itself', () => {
+    renderPage();
+    const overview = section('Overview');
+    expect(overview.textContent).toContain('IssuerACME FINANCE');
+    expect(overview.textContent).toContain('Coupon8.94%');
+    expect(overview.textContent).toContain('Issue date10 Jun 2019');
+    expect(overview.textContent).toContain('Maturity date8 Jun 2029');
+    expect(within(overview).queryByText(/Open the bond page/)).toBeNull();
+    expect(within(overview).getByText('How to buy')).toBeTruthy();
+  });
+
+  it('shows the cover with its basis and each collateral asset as recorded', () => {
+    renderPage();
+    const security = section('Security and collateral');
+    expect(security.textContent).toContain('125.5% of principal and interest');
+    const items = within(security).getAllByRole('listitem');
+    expect(items.map((item) => item.textContent)).toEqual([
+      'Receivables: Book debts (First charge)',
+      'Not on record',
+    ]);
+  });
+
+  it('says when no cover or collateral is on record', () => {
+    renderPage({
+      detail: {
+        ...DETAIL,
+        securityCover: { value: null, basis: null },
+        collateralAssets: [],
+      },
+    });
+    const security = section('Security and collateral');
+    expect(security.textContent).toContain('Security coverNot on record');
+    expect(security.textContent).toContain('No collateral asset on record');
+    cleanup();
+    renderPage({ detail: { ...DETAIL, securityCover: null } });
+    expect(section('Security and collateral').textContent).toContain('Security coverNot on record');
+    cleanup();
+    renderPage({ detail: { ...DETAIL, securityCover: { value: null, basis: 'principal' } } });
+    const noValue = section('Security and collateral').textContent;
+    expect(noValue).toContain('Security coverNot on record');
+    expect(noValue).not.toContain('of principal');
+  });
+
+  it('shows each period traded by the bond and by all the issuer’s bonds', () => {
+    renderPage();
+    const rows = within(section('Trading')).getAllByRole('row');
+    expect(rows.map((row) => row.textContent)).toEqual([
+      'PeriodThis bondAll 3 of the issuer’s bonds',
+      '1 week012',
+      '6 months1,400Not on record',
+    ]);
+    cleanup();
+    renderPage({ detail: { ...DETAIL, trading: { issuerBondCount: null, periods: [] } } });
+    expect(section('Trading').textContent).toContain('All the issuer’s bonds');
+  });
+
+  it('shows the payments for the number of bonds with the totals as sent', () => {
+    renderPage();
+    const flows = section('Cash flows');
+    expect(within(flows).getByRole('table').getAttribute('aria-busy')).toBe('false');
+    expect(within(flows).getByRole('table').querySelector('caption')?.textContent).toBe(
+      'Payments due after 28 Nov 2026 for 3 bonds, as scheduled with NSDL',
+    );
+    const rows = within(flows).getAllByRole('row');
+    expect(rows.map((row) => row.textContent)).toEqual([
+      'DatePaymentInterestPrincipalTotal',
+      '8 Jun 2027Interest₹268.2₹0₹268.2',
+      '8 Jun 2029Final repaymentNot on recordNot on record₹3,268.2',
+      'Total you receiveNot on recordNot on record₹3,536.4',
+      'Per bondNot on recordNot on record₹1,178.8',
+    ]);
+  });
+
+  it('sends the typed number of bonds and explains an invalid one', () => {
+    const { onQuantityChange } = renderPage({ quantityText: '0', quantityValid: false });
+    const box = screen.getByLabelText('Number of bonds');
+    expect(box.getAttribute('aria-invalid')).toBe('true');
+    expect(screen.getByText(QUANTITY_HINT).id).toBe(box.getAttribute('aria-describedby'));
+    expect(QUANTITY_HINT).toBe('Enter a whole number of bonds from 1 to 10,000.');
+    fireEvent.change(box, { target: { value: '12' } });
+    expect(onQuantityChange).toHaveBeenCalledWith('12');
+  });
+
+  it('says when no payment is on record, and one bond in the singular', () => {
+    renderPage({
+      status: 'loading',
+      detail: { ...DETAIL, cashFlows: { ...DETAIL.cashFlows, quantity: 1, payments: [] } },
+    });
+    expect(section('Cash flows').textContent).toContain('No future payment on record');
+    cleanup();
+    renderPage({
+      status: 'loading',
+      detail: { ...DETAIL, cashFlows: { ...DETAIL.cashFlows, quantity: 1 } },
+    });
+    const table = within(section('Cash flows')).getByRole('table');
+    expect(table.getAttribute('aria-busy')).toBe('true');
+    expect(table.querySelector('caption')?.textContent).toContain('for 1 bond,');
+  });
+
+  it('lists the issuer’s bonds with this one marked and a link to all of them', () => {
+    renderPage();
+    const issuer = section('Bonds from this issuer');
+    const items = within(issuer).getAllByRole('listitem');
+    expect(items[0]?.getAttribute('aria-current')).toBe('page');
+    expect(items[0]?.textContent).toContain('INE831R08076 (this bond)');
+    expect(
+      within(items[1] as HTMLElement)
+        .getByRole('link')
+        .getAttribute('href'),
+    ).toBe('/?bond=INE831R08084');
+    expect(items[1]?.textContent).toContain('Not on record');
+    expect(
+      within(issuer)
+        .getByRole('link', { name: 'See all of ACME FINANCE’s bonds in the screener' })
+        .getAttribute('href'),
+    ).toBe('/?includeMatured=true&issuer=ACME%20FINANCE');
+  });
+
+  it('waits for the issuer’s bonds, and says when the bond has no issuer name', () => {
+    renderPage({ issuerBonds: null });
+    expect(section('Bonds from this issuer').textContent).toContain('Loading the issuer’s bonds…');
+    cleanup();
+    renderPage({ detail: { ...DETAIL, bond: { ...BOND, issuerName: null } } });
+    expect(section('Overview').textContent).toContain('IssuerNot on record');
+    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Not on record');
+    expect(section('Bonds from this issuer').textContent).toContain('No issuer name on record');
+  });
+
+  it('shows loading, not found and a failure with Try again before any answer', () => {
+    renderPage({ status: 'loading', detail: null });
+    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('INE831R08076');
+    expect(screen.queryByRole('navigation')).toBeNull();
+    expect(screen.getByRole('status').textContent).toBe('Loading the bond…');
+    cleanup();
+    renderPage({ status: 'notFound', detail: null });
+    expect(screen.getByRole('status').textContent).toBe(
+      'No bond with ISIN INE831R08076 is in the screener. Back to all bonds',
+    );
+    cleanup();
+    const { onRetry } = renderPage({ status: 'error', detail: null });
+    expect(screen.getByRole('alert').textContent).toContain('The bond could not be loaded.');
+    fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
+    expect(onRetry).toHaveBeenCalledOnce();
+  });
+
+  it('keeps the last answer when a new number of bonds fails, with Try again', () => {
+    const { onRetry } = renderPage({ status: 'error' });
+    expect(screen.getByRole('alert').textContent).toContain(
+      'The cash flows for this number of bonds could not be loaded.',
+    );
+    expect(section('Cash flows')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
+    expect(onRetry).toHaveBeenCalledOnce();
+  });
+});

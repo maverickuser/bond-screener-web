@@ -2,13 +2,13 @@
 
 These files are byte-for-byte copies from [data-processing-service](https://github.com/maverickuser/data-processing-service), kept here so the site's types and mock fixtures can be checked against the API it calls (LLD section 5). Never edit them here: change them in data-processing-service, merge there, then re-sync.
 
-Source commit: `0e5697d27403fda6861b71c2236229fb6b3befb5` (origin/main, committed 2026-12-18).
+Source commit: `7eb4bd24a6e7862073042ba8ed46cc3423458050` (origin/main, committed 2026-12-18).
 
-SHA-256 of the copy: `606ae0bdb49c45f3fccf1f6994b6326c94ffc39790c0d89c1843c66b84749ef9`.
+SHA-256 of the copy: `5778bab26c2414628174c9f56e2f03ccf362a074d4252c59d3c148829a4c5039`.
 
 | Copy | Role here |
 |---|---|
-| [data-processing-service-read-openapi.yaml](data-processing-service-read-openapi.yaml) | Read OpenAPI 1.2.0; authoritative for `GET /v1/screener/bonds` and `GET /v1/screener/facets`. `src/api/generated/readApi.ts` is generated from it, and `make check-contracts` validates every Playwright fixture against it |
+| [data-processing-service-read-openapi.yaml](data-processing-service-read-openapi.yaml) | Read OpenAPI 1.3.0; authoritative for `GET /v1/screener/bonds`, `GET /v1/screener/facets` and `GET /v1/screener/bonds/{isin}`. `src/api/generated/readApi.ts` is generated from it, and `make check-contracts` validates every Playwright fixture against it |
 
 Re-sync after a merged change to the file in data-processing-service, in a `docs/` PR here. The script reads the source commit's file with `git show` (never the working tree), rewrites the two lines above and regenerates `src/api/generated`:
 

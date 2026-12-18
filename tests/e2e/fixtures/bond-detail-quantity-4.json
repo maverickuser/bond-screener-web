@@ -1,0 +1,134 @@
+{
+  "latestTradeDate": "2026-11-27",
+  "asOfDate": "2026-11-28",
+  "volumePeriod": "1M",
+  "bond": {
+    "isin": "INE001T07001",
+    "issuerName": "Example Issuer 001 Limited",
+    "bseScripCode": "950001",
+    "rating": {
+      "grade": "AA",
+      "notch": "AA+",
+      "text": null,
+      "agency": "ICRA",
+      "agencyName": "ICRA",
+      "ratingDate": "2026-06-08",
+      "outlook": "Stable"
+    },
+    "ratings": [
+      {
+        "grade": "AA",
+        "notch": "AA+",
+        "text": null,
+        "agency": "ICRA",
+        "agencyName": "ICRA",
+        "ratingDate": "2026-06-08",
+        "outlook": "Stable"
+      }
+    ],
+    "couponRate": {
+      "value": 7.25,
+      "unit": "PERCENT"
+    },
+    "incomePerLakhFaceValuePerYear": 7250,
+    "interestFrequency": "QUARTERLY",
+    "structure": "REGULAR",
+    "redemptionDate": "2028-02-15",
+    "matured": false,
+    "lastTrade": {
+      "tradeDate": "2026-11-27",
+      "closePrice": 100010,
+      "faceValue": 100000,
+      "tradedVolume": 2
+    },
+    "tradedVolume": 199,
+    "backing": "SECURED",
+    "repaymentPriority": "SENIOR",
+    "issuerType": "GOVERNMENT_PSU",
+    "defaultOnRecord": false,
+    "creditEnhanced": false
+  },
+  "issueDate": "2021-06-10",
+  "securityCover": {
+    "value": {
+      "value": 110,
+      "unit": "PERCENT"
+    },
+    "basis": "principal and interest"
+  },
+  "collateralAssets": [
+    {
+      "assetType": "Receivables",
+      "description": "Book debts of the company",
+      "remarks": "First pari passu charge"
+    }
+  ],
+  "trading": {
+    "issuerBondCount": 2,
+    "periods": [
+      {
+        "period": "1W",
+        "bond": 0,
+        "issuer": 5
+      },
+      {
+        "period": "1M",
+        "bond": 12,
+        "issuer": 40
+      },
+      {
+        "period": "3M",
+        "bond": 30,
+        "issuer": 95
+      },
+      {
+        "period": "6M",
+        "bond": 61,
+        "issuer": 180
+      }
+    ]
+  },
+  "cashFlows": {
+    "quantity": 4,
+    "payments": [
+      {
+        "dueDate": "2027-06-10",
+        "kind": "INTEREST",
+        "perBond": {
+          "interest": 92.5,
+          "principal": 0,
+          "total": 92.5
+        },
+        "forQuantity": {
+          "interest": 370,
+          "principal": 0,
+          "total": 370
+        }
+      },
+      {
+        "dueDate": "2028-06-10",
+        "kind": "FULL_REDEMPTION",
+        "perBond": {
+          "interest": 92.5,
+          "principal": 1000,
+          "total": 1092.5
+        },
+        "forQuantity": {
+          "interest": 370,
+          "principal": 4000,
+          "total": 4370
+        }
+      }
+    ],
+    "totalPerBond": {
+      "interest": 185,
+      "principal": 1000,
+      "total": 1185
+    },
+    "totalForQuantity": {
+      "interest": 740,
+      "principal": 4000,
+      "total": 4740
+    }
+  }
+}

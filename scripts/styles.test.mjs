@@ -115,6 +115,7 @@ const BACKGROUNDS = {
   '.rating-pill-low': ['text', 'grade-low'],
   '.rating-pill-none': ['text', 'surface'],
   '.how-to-buy-note': ['warn-text', 'warn-bg'],
+  '.bond-bar': ['text', 'bg'],
 };
 
 /** UI_PAIRS are borders and focus rings against their backgrounds: AA needs 3:1 (WCAG 1.4.11). */

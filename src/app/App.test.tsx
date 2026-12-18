@@ -1,14 +1,20 @@
 // App wiring (LLD 2, 4.1, 4.2): the page joins the URL, the preferences and the query lifecycle to
 // the components, with a fake client, fake timers, a fake history, store, media queries and observer.
 // Unit counterparts of I-WEB-01 and I-WEB-02, and the W10a, W10b and W13 hand-offs.
-import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ScreenerClient } from '../api/client';
 import { ApiError } from '../api/errors';
-import type { BondsRequest, FacetsRequest } from '../api/queries';
+import type { BondDetailRequest, BondsRequest, FacetsRequest } from '../api/queries';
 import type { ObserverFactory } from '../components/ResultsTable';
 import { CARDS_MEDIA_QUERY, DRAWER_MEDIA_QUERY } from '../components/ScreenerLayout';
-import type { BondPageView, BondView, FacetsView, RatingView } from '../domain/viewTypes';
+import type {
+  BondDetailView,
+  BondPageView,
+  BondView,
+  FacetsView,
+  RatingView,
+} from '../domain/viewTypes';
 import { PREFERENCES_KEY, type KeyValueStore } from '../state/preferences';
 import { QUERY_DEBOUNCE_MS } from '../state/queryLifecycle';
 import type { HistoryPort } from '../state/url';
@@ -17,8 +23,8 @@ import type { AppDeps, MediaQuery } from './deps';
 
 /** Pending is one call the fake client received, settled by the test. */
 interface Pending {
-  readonly kind: 'bonds' | 'facets';
-  readonly request: BondsRequest | FacetsRequest;
+  readonly kind: 'bonds' | 'facets' | 'detail';
+  readonly request: BondsRequest | FacetsRequest | BondDetailRequest;
   readonly signal: AbortSignal;
   resolve(value: unknown): void;
   reject(error: unknown): void;
@@ -36,13 +42,17 @@ class FakeClient implements ScreenerClient {
     return this.record<FacetsView>('facets', request, signal);
   }
 
+  getBondDetail(request: BondDetailRequest, signal: AbortSignal): Promise<BondDetailView> {
+    return this.record<BondDetailView>('detail', request, signal);
+  }
+
   /** kinds returns the kinds of every call so far. */
   kinds(): string[] {
     return this.calls.map((call) => call.kind);
   }
 
   /** last returns the last call of `kind`. */
-  last(kind: 'bonds' | 'facets'): Pending {
+  last(kind: 'bonds' | 'facets' | 'detail'): Pending {
     const found = this.calls.filter((call) => call.kind === kind).at(-1);
     if (found === undefined) {
       throw new Error(`no ${kind} call`);
@@ -51,8 +61,8 @@ class FakeClient implements ScreenerClient {
   }
 
   private record<T>(
-    kind: 'bonds' | 'facets',
-    request: BondsRequest | FacetsRequest,
+    kind: 'bonds' | 'facets' | 'detail',
+    request: BondsRequest | FacetsRequest | BondDetailRequest,
     signal: AbortSignal,
   ): Promise<T> {
     return new Promise<T>((resolve, reject) => {
@@ -276,7 +286,7 @@ async function flush(ms = 0): Promise<void> {
 }
 
 /** answer resolves the last call of `kind` with `body` and lets the page render it. */
-async function answer(kind: 'bonds' | 'facets', body: unknown): Promise<void> {
+async function answer(kind: 'bonds' | 'facets' | 'detail', body: unknown): Promise<void> {
   client.last(kind).resolve(body);
   await flush();
 }
@@ -673,5 +683,147 @@ describe('App: list states (AC-15, AC-16)', () => {
     });
     expect(screen.getByRole('heading', { name: 'No bonds match all of these' })).toBeTruthy();
     expect(screen.queryByRole('button', { name: /^Remove ‘Rating AAA’/ })).toBeNull();
+  });
+});
+
+/** detail is a bond's details answer for `quantity` bonds, with one payment. */
+function detail(
+  isin: string,
+  quantity: number,
+  issuerName: string | null = 'ACME',
+): BondDetailView {
+  const amounts = { interest: 90, principal: 0, total: 90 };
+  return {
+    latestTradeDate: '2026-11-27',
+    asOfDate: '2026-11-28',
+    volumePeriod: '1M',
+    bond: { ...bond(isin), issuerName },
+    issueDate: '2020-01-01',
+    securityCover: null,
+    collateralAssets: [],
+    trading: { issuerBondCount: 1, periods: [] },
+    cashFlows: {
+      quantity,
+      payments: [
+        { dueDate: '2027-01-01', kind: 'INTEREST', perBond: amounts, forQuantity: amounts },
+      ],
+      totalPerBond: amounts,
+      totalForQuantity: amounts,
+    },
+  };
+}
+
+describe('U-WEB-25: the bond page wiring (decision 0006)', () => {
+  it('opens the bond page for ?bond=<ISIN>, sending no screener call, then lists the issuer', async () => {
+    history.current = 'bond=inea00000001';
+    render(<App deps={deps} />);
+    await flush();
+
+    expect(client.kinds()).toEqual(['detail']);
+    expect(client.last('detail').request).toEqual({ isin: 'INEA00000001', quantity: 1 });
+    expect(screen.getByRole('status').textContent).toBe('Loading the bond…');
+
+    await answer('detail', detail('INEA00000001', 1));
+    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('ACME');
+    expect(client.kinds()).toEqual(['detail', 'bonds']);
+    const issuerCall = client.last('bonds').request as BondsRequest;
+    expect(issuerCall.filters.issuers).toEqual(['ACME']);
+    expect(issuerCall.filters.includeMatured).toBe(true);
+    expect(issuerCall.sort).toEqual({ key: 'maturity', order: 'asc' });
+    await answer('bonds', page(['A', 'B']));
+    expect(screen.getByText(/See all of ACME/)).toBeTruthy();
+    expect(history.writes).toEqual([]);
+  });
+
+  it('asks again for a valid number of bonds after the pause, aborting the call it replaces', async () => {
+    history.current = 'bond=INEA00000001';
+    render(<App deps={deps} />);
+    await flush();
+    await answer('detail', detail('INEA00000001', 1, null));
+    expect(client.kinds()).toEqual(['detail']);
+
+    const box = screen.getByLabelText('Number of bonds');
+    fireEvent.change(box, { target: { value: '0' } });
+    await flush(1000);
+    expect(client.kinds()).toEqual(['detail']);
+    expect(box.getAttribute('aria-invalid')).toBe('true');
+
+    fireEvent.change(box, { target: { value: '2' } });
+    await flush(100);
+    fireEvent.change(box, { target: { value: '25' } });
+    await flush(299);
+    expect(client.kinds()).toEqual(['detail']);
+    await flush(1);
+    expect(client.last('detail').request).toEqual({ isin: 'INEA00000001', quantity: 25 });
+
+    fireEvent.change(box, { target: { value: '30' } });
+    await flush(300);
+    const replaced = client.calls.filter((call) => call.kind === 'detail')[1];
+    expect(replaced?.signal.aborted).toBe(true);
+    await answer('detail', detail('INEA00000001', 30, null));
+    expect(screen.getByText(/for 30 bonds/)).toBeTruthy();
+  });
+
+  it('shows a bond outside the universe as not found and another failure with Try again', async () => {
+    history.current = 'bond=INEA00000001';
+    render(<App deps={deps} />);
+    await flush();
+    client.last('detail').reject(new ApiError('client', 404));
+    await flush();
+    expect(screen.getByRole('status').textContent).toContain('No bond with ISIN INEA00000001');
+
+    cleanup();
+    render(<App deps={deps} />);
+    await flush();
+    client.last('detail').reject(new ApiError('server', 500));
+    await flush();
+    fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
+    await flush();
+    expect(client.kinds().filter((kind) => kind === 'detail')).toHaveLength(3);
+    await answer('detail', detail('INEA00000001', 1));
+    expect(screen.getByText('Loading the issuer’s bonds…')).toBeTruthy();
+    client.last('bonds').reject(new ApiError('server', 500));
+    await flush();
+    const issuerSection = screen.getByRole('region', { name: 'Bonds from this issuer' });
+    expect(within(issuerSection).getByRole('alert').textContent).toContain(
+      'The issuer’s bonds could not be loaded.',
+    );
+    const bondsCalls = client.kinds().filter((kind) => kind === 'bonds').length;
+    fireEvent.click(within(issuerSection).getByRole('button', { name: 'Try again' }));
+    await flush();
+    expect(client.kinds().filter((kind) => kind === 'bonds')).toHaveLength(bondsCalls + 1);
+    await answer('bonds', page(['A']));
+    expect(screen.getByText(/See all of ACME/)).toBeTruthy();
+  });
+
+  it('keeps the latest answer when a replaced call answers or fails after it', async () => {
+    history.current = 'bond=INEA00000001';
+    render(<App deps={deps} />);
+    await flush();
+    await answer('detail', detail('INEA00000001', 1, null));
+    const box = screen.getByLabelText('Number of bonds');
+    fireEvent.change(box, { target: { value: '25' } });
+    await flush(300);
+    const replaced = client.last('detail');
+    fireEvent.change(box, { target: { value: '30' } });
+    await flush(300);
+    await answer('detail', detail('INEA00000001', 30, null));
+    replaced.resolve(detail('INEA00000001', 25, null));
+    await flush();
+    expect(screen.getByText(/for 30 bonds/)).toBeTruthy();
+    replaced.reject(new ApiError('server', 500));
+    await flush();
+    expect(screen.queryByRole('alert')).toBeNull();
+  });
+
+  it('ignores an aborted call when the page closes', async () => {
+    history.current = 'bond=INEA00000001';
+    const { unmount } = render(<App deps={deps} />);
+    await flush();
+    const call = client.last('detail');
+    unmount();
+    expect(call.signal.aborted).toBe(true);
+    call.reject(new DOMException('aborted', 'AbortError'));
+    await flush();
   });
 });

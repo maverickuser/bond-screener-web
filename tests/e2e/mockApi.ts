@@ -3,6 +3,8 @@
 // can assert exactly which requests the page sent. A request to any other origin is aborted and
 // recorded, so a test can assert there were none. Nothing reaches a real API.
 import type { Page } from '@playwright/test';
+import bondDetailQuantity4 from './fixtures/bond-detail-quantity-4.json' with { type: 'json' };
+import bondDetail from './fixtures/bond-detail.json' with { type: 'json' };
 import bondsEmpty from './fixtures/bonds-empty.json' with { type: 'json' };
 import bondsPage1 from './fixtures/bonds-page-1.json' with { type: 'json' };
 import bondsPage2 from './fixtures/bonds-page-2.json' with { type: 'json' };
@@ -34,7 +36,12 @@ export const FIXTURES = {
   groupsPage1,
   groupPage1,
   groupPage2,
+  bondDetail,
+  bondDetailQuantity4,
 } as const;
+
+/** DETAIL_ISIN is the bond whose details the mock answers (decision 0006); any other is a 404. */
+export const DETAIL_ISIN = bondDetail.bond.isin;
 
 /** PAGE_2_TOKEN is the first page's nextToken, which asks for the second page. */
 export const PAGE_2_TOKEN = bondsPage1.nextToken;
@@ -56,7 +63,9 @@ export const FIXED_NOW = new Date('2026-11-28T06:00:00Z');
 
 /** ApiCall is one request the page sent to the mocked API; unknown endpoints are 'other'. */
 export interface ApiCall {
-  readonly endpoint: 'bonds' | 'facets' | 'other';
+  readonly endpoint: 'bonds' | 'facets' | 'bond' | 'other';
+  /** isin is the path ISIN of a bond details call. */
+  readonly isin?: string;
   readonly params: URLSearchParams;
 }
 
@@ -80,6 +89,10 @@ const ENDPOINTS: Readonly<Record<string, ApiCall['endpoint']>> = {
 function bodyOf(endpoint: ApiCall['endpoint'], params: URLSearchParams): unknown {
   if (endpoint === 'facets') {
     return facets;
+  }
+  if (endpoint === 'bond') {
+    const quantity = params.get('quantity');
+    return quantity === null ? bondDetail : quantity === '4' ? bondDetailQuantity4 : null;
   }
   if (endpoint === 'other') {
     return null;
@@ -209,8 +222,17 @@ export async function mockScreenerApi(
   );
   await page.route(`${origin}/v1/screener/**`, async (route) => {
     const url = new URL(route.request().url());
-    const endpoint = ENDPOINTS[url.pathname] ?? 'other';
-    const call: ApiCall = { endpoint, params: url.searchParams };
+    const detail = /^\/v1\/screener\/bonds\/([^/]+)$/.exec(url.pathname);
+    const endpoint = detail === null ? (ENDPOINTS[url.pathname] ?? 'other') : 'bond';
+    const call: ApiCall =
+      detail === null
+        ? { endpoint, params: url.searchParams }
+        : { endpoint, params: url.searchParams, isin: decodeURIComponent(detail[1] ?? '') };
+    if (call.isin !== undefined && call.isin !== DETAIL_ISIN) {
+      traffic.calls.push(call);
+      await route.fulfill({ status: 404, contentType: 'application/problem+json', body: '{}' });
+      return;
+    }
     traffic.calls.push(call);
     if (!failed && options.failOnce?.(call) === true) {
       failed = true;

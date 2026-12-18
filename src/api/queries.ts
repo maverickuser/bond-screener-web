@@ -58,6 +58,21 @@ export function toFacetsQuery(filters: ScreenerFilters, issuerSearch?: string): 
   return canonicalQuery({ ...filterParams(filters), issuerSearch });
 }
 
+/** BondDetailRequest is one bond details call: the ISIN and the number of bonds to work out. */
+export interface BondDetailRequest {
+  readonly isin: string;
+  readonly quantity: number;
+}
+
+/**
+ * bondDetailUrl returns the relative URL of a bond details request; quantity 1, the API's default,
+ * is left out so the common page shares one cache entry. The ISIN is encoded as a path segment.
+ */
+export function bondDetailUrl(request: BondDetailRequest): string {
+  const path = `${BONDS_PATH}/${encodeURIComponent(request.isin)}`;
+  return withQuery(path, canonicalQuery({ quantity: String(request.quantity) }));
+}
+
 /** withQuery joins a path and a query string, leaving out "?" when the query is empty. */
 function withQuery(path: string, query: string): string {
   return query === '' ? path : `${path}?${query}`;

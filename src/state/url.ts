@@ -25,6 +25,7 @@ import {
   type ScreenerFilters,
 } from '../domain/filters';
 import { DEFAULT_SORT, effectiveOrder, isSortKey, type ScreenerSort } from '../domain/sort';
+import { BOND_PARAM, ISIN_PATTERN } from '../domain/bondPage';
 
 // The API limits live in domain, so the filter rail refuses the same input this reader drops.
 export { MAX_ISSUER_LENGTH, MAX_ISSUERS, MAX_SEARCH_LENGTH } from '../domain/filters';
@@ -155,6 +156,18 @@ export function readFilters(search: string): UrlState {
     creditEnhanced: flag(params, 'creditEnhanced'),
   };
   return { filters, sort: sortOf(params) };
+}
+
+/**
+ * readBond returns the ISIN of the bond page a query string opens (`bond=<ISIN>`, decision 0006),
+ * upper-cased, or null when there is none, more than one, or one that is not 12 letters or digits.
+ */
+export function readBond(search: string): string | null {
+  const values = new URLSearchParams(search).getAll(BOND_PARAM);
+  const [isin] = values;
+  return values.length === 1 && isin !== undefined && ISIN_PATTERN.test(isin)
+    ? isin.toUpperCase()
+    : null;
 }
 
 /** rawQuery returns the canonical query of filters and sort, before the reader's checks. */

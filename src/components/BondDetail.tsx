@@ -4,6 +4,7 @@
 import { useId, useState } from 'react';
 import { agencyText, defaultNotes, ratingText } from '../domain/cells';
 import { formatDate, formatNumber, formatRupees, NOT_ON_RECORD } from '../domain/format';
+import { bondHref } from '../domain/bondPage';
 import { mayBeRestricted } from '../domain/howToBuy';
 import { BACKING_LABELS, ISSUER_TYPE_LABELS, REPAYMENT_PRIORITY_LABELS } from '../domain/labels';
 import type { BondView } from '../domain/viewTypes';
@@ -14,6 +15,8 @@ export interface BondDetailProps {
   readonly id: string;
   /** copyText writes text to the clipboard; without it the card has no Copy button. */
   readonly copyText?: ((text: string) => Promise<void>) | undefined;
+  /** pageLink adds the link to the bond's own page (decision 0006); the page itself leaves it out. */
+  readonly pageLink?: boolean;
 }
 
 /** COPY_LABELS are the Copy button's text before a copy, after it worked and after it failed. */
@@ -103,11 +106,16 @@ function Field({ label, value }: { readonly label: string; readonly value: strin
  * value; "Default on record" naming each agency rating it D; and "Not on record" for NSE symbol,
  * BSE security name and outstanding principal, which have no source in v1 (AC-7).
  */
-export function BondDetail({ bond, id, copyText }: BondDetailProps) {
+export function BondDetail({ bond, id, copyText, pageLink = true }: BondDetailProps) {
   const lead = bond.rating;
   const notes = defaultNotes(bond);
   return (
     <div className="bond-detail" id={id}>
+      {pageLink && (
+        <p className="bond-page-link">
+          <a href={bondHref(bond.isin)}>Open the bond page: cash flows, trading and collateral</a>
+        </p>
+      )}
       <HowToBuy bond={bond} copyText={copyText} />
       <dl>
         <Field label="ISIN" value={bond.isin} />

@@ -11,6 +11,7 @@ File name: `NNNN-short-title.md`, numbered from `0001`. Each number is used once
 - [0003 — Add the reference prototype's UI that needs no new data](0003-prototype-ui-gaps-without-data.md)
 - [0004 — Filter by price and by credit enhancement](0004-price-filter-and-credit-enhancement.md)
 - [0005 — Match the reference prototype's typography and cell layout](0005-match-prototype-typography.md)
+- [0006 — A bond's own page](0006-bond-details-page.md)
 
 ## Template
 

@@ -1,7 +1,7 @@
 // Shape checks of the two response bodies (LLD 3.2): every required property of the domain view
 // types is present with its JSON type, so components can render what the client returns. Enum
 // members are checked as strings; W12b checks the view types against the generated types.
-import type { BondPageView, FacetsView } from '../domain/viewTypes';
+import type { BondDetailView, BondPageView, FacetsView } from '../domain/viewTypes';
 
 /** Check reports whether a parsed JSON value has a shape. */
 type Check = (value: unknown) => boolean;
@@ -123,6 +123,29 @@ const facets = shape({
   creditEnhancedCount: num,
 });
 
+const amounts = shape({ interest: nullable(num), principal: nullable(num), total: nullable(num) });
+const bondDetail = shape({
+  latestTradeDate: nullable(text),
+  asOfDate: text,
+  volumePeriod: text,
+  bond,
+  issueDate: nullable(text),
+  securityCover: nullable(shape({ value: nullable(percent), basis: nullable(text) })),
+  collateralAssets: listOf(
+    shape({ assetType: nullable(text), description: nullable(text), remarks: nullable(text) }),
+  ),
+  trading: shape({
+    issuerBondCount: nullable(num),
+    periods: listOf(shape({ period: text, bond: num, issuer: nullable(num) })),
+  }),
+  cashFlows: shape({
+    quantity: num,
+    payments: listOf(shape({ dueDate: text, kind: text, perBond: amounts, forQuantity: amounts })),
+    totalPerBond: amounts,
+    totalForQuantity: amounts,
+  }),
+});
+
 /** isBondPage reports whether a parsed body has the shape of a bonds page. */
 export function isBondPage(value: unknown): value is BondPageView {
   return bondPage(value);
@@ -131,4 +154,9 @@ export function isBondPage(value: unknown): value is BondPageView {
 /** isFacets reports whether a parsed body has the shape of a facets response. */
 export function isFacets(value: unknown): value is FacetsView {
   return facets(value);
+}
+
+/** isBondDetail reports whether a parsed body has the shape of one bond's details. */
+export function isBondDetail(value: unknown): value is BondDetailView {
+  return bondDetail(value);
 }

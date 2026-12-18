@@ -129,6 +129,26 @@ export interface paths {
         readonly patch?: never;
         readonly trace?: never;
     };
+    readonly "/v1/screener/bonds/{isin}": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        /**
+         * One bond's details, with its future payments worked out for a number of bonds
+         * @description A bond of the screener's universe (since 1.3.0, decision 0014): its list row, issue date, security cover and collateral assets, its own and its issuer's traded volume over four periods, and its future scheduled payments with interest and principal apart, on one bond and on quantity bonds, with their totals. Every sum and product is in the response, so the site only renders.
+         */
+        readonly get: operations["getScreenerBondDetail"];
+        readonly put?: never;
+        readonly post?: never;
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
     readonly "/v1/screener/facets": {
         readonly parameters: {
             readonly query?: never;
@@ -470,6 +490,76 @@ export interface components {
             readonly groups: readonly components["schemas"]["ScreenerIssuerGroup"][] | null;
             readonly nextToken: string | null;
         };
+        /** @description Rupee amounts, exact; a part that cannot be told apart is null. */
+        readonly ScreenerAmounts: {
+            readonly interest: number | null;
+            /** @description Face value repaid. */
+            readonly principal: number | null;
+            /** @description The amount paid; null when NSDL gives none. */
+            readonly total: number | null;
+        };
+        readonly ScreenerPayment: {
+            /** Format: date */
+            readonly dueDate: string;
+            /** @enum {string} */
+            readonly kind: "INTEREST" | "PARTIAL_REDEMPTION" | "FULL_REDEMPTION" | "OTHER";
+            readonly perBond: components["schemas"]["ScreenerAmounts"];
+            readonly forQuantity: components["schemas"]["ScreenerAmounts"];
+        };
+        /** @description One bond's details (since 1.3.0, decision 0014). */
+        readonly ScreenerBondDetail: {
+            /**
+             * Format: date
+             * @description Latest BSE trade date held.
+             */
+            readonly latestTradeDate: string | null;
+            /**
+             * Format: date
+             * @description The serving copy's as-of date; payments due after it are listed.
+             */
+            readonly asOfDate: string;
+            /**
+             * @description The period of bond.tradedVolume.
+             * @constant
+             */
+            readonly volumePeriod: "1M";
+            readonly bond: components["schemas"]["ScreenerBond"];
+            /**
+             * Format: date
+             * @description The allotment date.
+             */
+            readonly issueDate: string | null;
+            /** @description The asset cover and what it is measured on; null when not recorded. */
+            readonly securityCover: {
+                readonly value: components["schemas"]["Percent"] | null;
+                readonly basis: string | null;
+            } | null;
+            /** @description Recorded collateral assets in recording order; empty for an unsecured bond. */
+            readonly collateralAssets: readonly {
+                readonly assetType: string | null;
+                readonly description: string | null;
+                readonly remarks: string | null;
+            }[];
+            readonly trading: {
+                /** @description Bonds of the universe with this bond's issuer name, matured ones included; null without a name. */
+                readonly issuerBondCount: number | null;
+                readonly periods: readonly {
+                    /** @enum {string} */
+                    readonly period: "1W" | "1M" | "3M" | "6M";
+                    /** @description Units of this bond traded. */
+                    readonly bond: number;
+                    /** @description Units of the issuer's bonds traded; null without an issuer name. */
+                    readonly issuer: number | null;
+                }[];
+            };
+            readonly cashFlows: {
+                readonly quantity: number;
+                /** @description NSDL's scheduled payments due after asOfDate, by date; interest before a redemption on the same date. */
+                readonly payments: readonly components["schemas"]["ScreenerPayment"][];
+                readonly totalPerBond: components["schemas"]["ScreenerAmounts"];
+                readonly totalForQuantity: components["schemas"]["ScreenerAmounts"];
+            };
+        };
         readonly ScreenerCount: {
             readonly value: string;
             readonly count: number;
@@ -577,6 +667,16 @@ export interface components {
         };
         /** @description The request did not come through the bond screener's CloudFront distribution: the origin header is missing or wrong. Checked before anything else; the detail is fixed. */
         readonly ScreenerForbidden: {
+            headers: {
+                readonly "Cache-Control": components["headers"]["ScreenerNoStore"];
+                readonly [name: string]: unknown;
+            };
+            content: {
+                readonly "application/problem+json": components["schemas"]["Problem"];
+            };
+        };
+        /** @description The ISIN is not in the screener's universe (since 1.3.0). */
+        readonly ScreenerNotFound: {
             headers: {
                 readonly "Cache-Control": components["headers"]["ScreenerNoStore"];
                 readonly [name: string]: unknown;
@@ -874,6 +974,38 @@ export interface operations {
             };
             readonly 400: components["responses"]["ScreenerBadRequest"];
             readonly 403: components["responses"]["ScreenerForbidden"];
+            readonly 500: components["responses"]["ScreenerServerError"];
+            readonly 503: components["responses"]["ScreenerUnavailable"];
+        };
+    };
+    readonly getScreenerBondDetail: {
+        readonly parameters: {
+            readonly query?: {
+                /** @description Number of bonds the forQuantity amounts are for. */
+                readonly quantity?: number;
+            };
+            readonly header?: never;
+            readonly path: {
+                /** @description 12 letters or digits, either case. */
+                readonly isin: string;
+            };
+            readonly cookie?: never;
+        };
+        readonly requestBody?: never;
+        readonly responses: {
+            /** @description The bond's details */
+            readonly 200: {
+                headers: {
+                    readonly "Cache-Control": components["headers"]["ScreenerCacheControl"];
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["ScreenerBondDetail"];
+                };
+            };
+            readonly 400: components["responses"]["ScreenerBadRequest"];
+            readonly 403: components["responses"]["ScreenerForbidden"];
+            readonly 404: components["responses"]["ScreenerNotFound"];
             readonly 500: components["responses"]["ScreenerServerError"];
             readonly 503: components["responses"]["ScreenerUnavailable"];
         };
