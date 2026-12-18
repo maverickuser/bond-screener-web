@@ -34,6 +34,23 @@ test('I-WEB-17: the chart draws the bond’s series, then the issuer’s 12 mont
   await trading.getByLabel('Bars').selectOption('MONTH');
   await expect(figure).toContainText('All 2 of the issuer’s bonds: 300 traded on BSE');
   await expect(bars).toHaveCount(3);
+  // The issuer's band reaches 100%: its line is drawn above the bars, below the caption, unclipped
+  const caption = await figure.locator('figcaption').boundingBox();
+  const lines = await figure.locator('.liquidity-band').all();
+  const high = await lines[1]?.boundingBox();
+  const plotBox = await figure.locator('.liquidity-plot').boundingBox();
+  expect(caption).not.toBeNull();
+  expect(high).not.toBeNull();
+  expect(plotBox).not.toBeNull();
+  if (caption === null || high === null || high === undefined || plotBox === null) {
+    return;
+  }
+  expect(high.height).toBeGreaterThanOrEqual(2);
+  expect(high.y).toBeLessThan(plotBox.y);
+  expect(high.y).toBeGreaterThanOrEqual(caption.y + caption.height);
+  expect(
+    await figure.locator('.liquidity-plot').evaluate((node) => getComputedStyle(node).overflow),
+  ).toBe('visible');
   await expect(bars.nth(0)).toHaveAttribute('aria-label', '1 Sep 2026 to 30 Sep 2026: 60 traded');
 
   const series = traffic.calls.filter((call) => call.endpoint === 'volumes');
@@ -62,6 +79,14 @@ test('I-WEB-17: 12 months of daily bars stay inside the plot at 360 px', async (
     return;
   }
   expect(list.width).toBeLessThanOrEqual(plot.width);
+  // The bars are painted: no separator covers them at this width, and the tallest has its height
+  const painted = await figure
+    .locator('.liquidity-bar')
+    .evaluateAll((bars) =>
+      bars.map((bar) => [getComputedStyle(bar).boxShadow, bar.getBoundingClientRect().height]),
+    );
+  expect(painted.every(([shadow]) => shadow === 'none')).toBe(true);
+  expect(Math.max(...painted.map(([, height]) => Number(height)))).toBeGreaterThan(100);
   expect(last.x + last.width).toBeLessThanOrEqual(plot.x + plot.width + 0.5);
   const overflow = await page.evaluate(
     () => document.documentElement.scrollWidth - document.documentElement.clientWidth,

@@ -1033,14 +1033,16 @@ th.col-volume select {
   padding: 0;
 }
 
+/* The top margin keeps a band line at 100% (drawn just above the plot) clear of the caption. */
 .liquidity-plot {
   position: relative;
   height: 10rem;
-  overflow: hidden;
+  margin-top: 0.5rem;
   border-bottom: 1px solid var(--border);
 }
 
-/* A band line is dashed in --text on a --bg halo, so it reads over the bars as on the page. */
+/* A band line is dashed in --text on a --bg halo. The halo carries the contrast over the bars (--bg
+   on --accent is above 3:1 in both themes); --text on --accent alone is not. */
 .liquidity-band {
   position: absolute;
   right: 0;
@@ -1051,8 +1053,9 @@ th.col-volume select {
   box-shadow: 0 0 0 2px var(--bg);
 }
 
-/* Bars share the plot's width and shrink below a pixel if they must (12 months of days on a phone);
-   an inset shadow, which takes no width, separates them. */
+/* Bars share the plot's width and shrink below a pixel if they must (12 months of days on a phone).
+   Above the phone breakpoint an inset shadow, which takes no width, separates them; on a phone they
+   would be narrower than the shadow, so dense bars read as one area. */
 .liquidity-bars {
   position: relative;
   display: flex;
@@ -1068,7 +1071,12 @@ th.col-volume select {
   min-width: 0;
   height: var(--bar-height, 0%);
   background: var(--accent);
-  box-shadow: inset 1px 0 0 var(--bg);
+}
+
+@media (min-width: 40.0625rem) {
+  .liquidity-bar {
+    box-shadow: inset 1px 0 0 var(--bg);
+  }
 }
 
 .liquidity-band-note {
