@@ -493,6 +493,12 @@ button[aria-disabled='true'] {
   width: 5.5rem;
 }
 
+/* The price filter's text boxes keep a fixed width, wide enough for "No maximum", so the slider
+   beside them keeps its room (without it a text box takes its default 20 characters). */
+.range-end input[type='text'] {
+  width: 7.5rem;
+}
+
 /* The table: numeric cells never wrap (headers may); a wide table scrolls in .results-column. */
 .results table {
   width: 100%;

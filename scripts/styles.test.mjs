@@ -242,6 +242,12 @@ describe('component styles (W16b)', () => {
     expect(rulesFor('.histogram-label')).toContain('clip-path: inset(50%);');
   });
 
+  it("keeps a range's boxes, and the price filter's text boxes, at a fixed width beside the slider", () => {
+    expect(rulesFor(".range-end input[type='range']")).toContain('flex: 1 1 auto;');
+    expect(rulesFor(".range-end input[type='number']")).toContain('width: 5.5rem;');
+    expect(rulesFor(".range-end input[type='text']")).toContain('width: 7.5rem;');
+  });
+
   it('shows pressed chips in the accent with their count, and dims zero-count chips with a checked pair', () => {
     expect(rulesFor('.chips')).toContain('flex-wrap: wrap;');
     expect(rulesFor(".chip[aria-pressed='true'] .chip-count")).toContain('color: inherit;');
