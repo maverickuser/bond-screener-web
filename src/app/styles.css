@@ -762,6 +762,14 @@ th.col-volume select {
   white-space: nowrap;
 }
 
+/* On phones the ratings table wraps its cells, so 16 px text stays inside a 320 px screen. */
+@media (max-width: 40rem) {
+  .detail-ratings th,
+  .detail-ratings td {
+    white-space: normal;
+  }
+}
+
 /* Result states. */
 .stale-banner {
   margin: 0 0 0.625rem;

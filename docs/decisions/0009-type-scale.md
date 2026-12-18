@@ -28,5 +28,6 @@ Inter itself stays: it is the type face of many such products, self-hosted, and 
 ## Consequences
 
 - Body text and text fields grow from 15 to 16 px; table density (14 px cells, 12 px second lines) is unchanged.
+- At 16 px the How to buy card's ratings table, whose cells never wrapped, was wider than a 320–360 px phone (I-WEB-17 failed in CI by 1 px at 360 px). Its cells now wrap at 40 rem and below.
 - U-WEB-20 checks the scale: every `font-size` is a token (or the text-field minimum), the body and text-field rules, heading weight, leading and tracking, only weights 400 and 600, and the fallback face.
 - LLD 4.2 records the scale. No behaviour, API or contract change, and nothing is computed.
