@@ -127,7 +127,7 @@ describe('U-WEB-25: the bond page (decision 0006)', () => {
     expect(overview.textContent).toContain('Coupon8.94%');
     expect(overview.textContent).toContain('Issue date10 Jun 2019');
     expect(overview.textContent).toContain('Maturity date8 Jun 2029');
-    expect(within(overview).queryByText(/Open the bond page/)).toBeNull();
+    expect(within(overview).queryByText(/View full details/)).toBeNull();
     expect(within(overview).getByText('How to buy')).toBeTruthy();
   });
 

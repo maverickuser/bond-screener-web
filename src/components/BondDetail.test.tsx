@@ -4,7 +4,7 @@
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { BondView, RatingView } from '../domain/viewTypes';
-import { BondDetail, COPY_LABELS, RESTRICTED_NOTE } from './BondDetail';
+import { BondDetail, COPY_LABELS, FULL_DETAILS_LABEL, RESTRICTED_NOTE } from './BondDetail';
 
 afterEach(() => {
   cleanup();
@@ -167,14 +167,14 @@ describe('U-WEB-14 BondDetail', () => {
   });
 });
 
-describe('U-WEB-21 How to buy (decision 0003)', () => {
+describe('U-WEB-21 How to buy on the bond page (decisions 0003, 0008)', () => {
   /** card returns the How to buy region. */
   function card(): HTMLElement {
     return screen.getByRole('region', { name: 'How to buy' });
   }
 
   it('says where to buy, the ISIN, the minimum at the last price and to use a limit order', () => {
-    render(<BondDetail bond={{ ...BOND, repaymentPriority: 'SENIOR' }} id="d" />);
+    render(<BondDetail bond={{ ...BOND, repaymentPriority: 'SENIOR' }} id="d" pageLink={false} />);
 
     const text = card().textContent;
     expect(text).toContain('Listed bond. Buy it on the exchange through your broker.');
@@ -187,7 +187,7 @@ describe('U-WEB-21 How to buy (decision 0003)', () => {
 
   it('says only "Minimum: 1 bond." without a last price', () => {
     const bond: BondView = { ...BOND, lastTrade: { ...BOND.lastTrade, closePrice: null } };
-    render(<BondDetail bond={bond} id="d" />);
+    render(<BondDetail bond={bond} id="d" pageLink={false} />);
 
     expect(card().textContent).toContain('Minimum: 1 bond.');
     expect(card().textContent).not.toContain('about');
@@ -204,14 +204,14 @@ describe('U-WEB-21 How to buy (decision 0003)', () => {
       },
     ],
   ])('adds the restricted-issue note for %s', (_name, bond) => {
-    render(<BondDetail bond={bond} id="d" />);
+    render(<BondDetail bond={bond} id="d" pageLink={false} />);
 
     expect(within(card()).getByText(RESTRICTED_NOTE)).toBeTruthy();
   });
 
   it('copies the ISIN and says it was copied', async () => {
     const copyText = vi.fn(() => Promise.resolve());
-    render(<BondDetail bond={BOND} id="d" copyText={copyText} />);
+    render(<BondDetail bond={BOND} id="d" copyText={copyText} pageLink={false} />);
 
     fireEvent.click(screen.getByRole('button', { name: COPY_LABELS.idle }));
 
@@ -221,10 +221,60 @@ describe('U-WEB-21 How to buy (decision 0003)', () => {
 
   it('asks the reader to copy by hand when the clipboard refuses', async () => {
     const copyText = vi.fn(() => Promise.reject(new Error('denied')));
-    render(<BondDetail bond={BOND} id="d" copyText={copyText} />);
+    render(<BondDetail bond={BOND} id="d" copyText={copyText} pageLink={false} />);
 
     fireEvent.click(screen.getByRole('button', { name: COPY_LABELS.idle }));
 
     expect(await screen.findByRole('button', { name: COPY_LABELS.failed })).toBeTruthy();
+  });
+});
+
+/** required returns a value the test expects to exist, and fails the test when it does not. */
+function required<T>(value: T | null | undefined): T {
+  if (value === null || value === undefined) {
+    throw new Error('expected a value');
+  }
+  return value;
+}
+
+describe('U-WEB-27 row detail like the reference design (decision 0008)', () => {
+  it('has no How to buy card, and ends with the View full details link to the bond page', () => {
+    const { container } = render(
+      <BondDetail bond={BOND} id="d" copyText={() => Promise.resolve()} />,
+    );
+
+    expect(screen.queryByRole('region', { name: 'How to buy' })).toBeNull();
+    expect(screen.queryByRole('button', { name: COPY_LABELS.idle })).toBeNull();
+    const link = screen.getByRole('link', { name: FULL_DETAILS_LABEL });
+    expect(link.getAttribute('href')).toBe('/?bond=INE001A07AB1');
+    expect(container.querySelector('.bond-detail')?.lastElementChild).toBe(link);
+  });
+
+  it('shows the Cash flow section after the fields and before the ratings', () => {
+    const { container } = render(
+      <BondDetail bond={BOND} id="d" cashFlow={<section aria-label="Cash flow slot" />} />,
+    );
+
+    const parts = [...(container.querySelector('.bond-detail')?.children ?? [])];
+    const slot = screen.getByRole('region', { name: 'Cash flow slot' });
+    expect(parts.indexOf(slot)).toBeGreaterThan(
+      parts.indexOf(required(container.querySelector('dl'))),
+    );
+    expect(parts.indexOf(slot)).toBeLessThan(parts.indexOf(screen.getByRole('table')));
+  });
+
+  it('on the page has neither the link nor the Cash flow section', () => {
+    render(
+      <BondDetail
+        bond={BOND}
+        id="d"
+        pageLink={false}
+        cashFlow={<section aria-label="Cash flow slot" />}
+      />,
+    );
+
+    expect(screen.queryByRole('link', { name: FULL_DETAILS_LABEL })).toBeNull();
+    expect(screen.queryByRole('region', { name: 'Cash flow slot' })).toBeNull();
+    expect(screen.getByRole('region', { name: 'How to buy' })).toBeTruthy();
   });
 });

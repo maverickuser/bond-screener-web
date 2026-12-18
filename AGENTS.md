@@ -78,11 +78,13 @@ src/
                           the page layout (ScreenerLayout.tsx: rail or Filters button, start note,
                           footer; FilterDrawer.tsx: the modal bottom drawer), the glossary button
                           and dialog (Glossary.tsx), the rating pill (RatingPill.tsx), the
-                          modal focus trap (focusTrap.ts), the bond page (BondPage.tsx) and its
-                          liquidity chart (LiquidityChart.tsx)
+                          modal focus trap (focusTrap.ts), the bond page (BondPage.tsx), its
+                          liquidity chart (LiquidityChart.tsx) and the row detail's Cash flow
+                          section (RowCashFlow.tsx)
   app/                    App.tsx (the screener page joining URL, preferences, query lifecycle and
                           components, or the bond page for ?bond=), BondScreen.tsx (the bond
-                          page's details, issuer and volume series calls), hooks.ts (lifecycle state, media queries), deps.ts (injected
+                          page's details, issuer and volume series calls), RowCashFlowLoader.tsx (the
+                          row Cash flow's details calls), hooks.ts (lifecycle state, media queries), deps.ts (injected
                           browser dependencies), mountApp.tsx and the main.tsx entry; styles.css (the
                           site stylesheet: Inter, light and dark palettes, reduced motion, layout,
                           component styles)

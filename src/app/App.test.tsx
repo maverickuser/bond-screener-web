@@ -933,3 +933,79 @@ describe('U-WEB-26: the liquidity chart wiring (decision 0007)', () => {
     unmount();
   });
 });
+
+/** required returns a value the test expects to exist, and fails the test when it does not. */
+function required<T>(value: T | null | undefined): T {
+  if (value === null || value === undefined) {
+    throw new Error('expected a value');
+  }
+  return value;
+}
+
+describe('U-WEB-27: the row Cash flow wiring (decision 0008)', () => {
+  /** openCashFlow opens bond A's row detail, then its Cash flow section. */
+  async function openCashFlow(): Promise<HTMLDetailsElement> {
+    await loaded();
+    fireEvent.click(required(document.querySelector('.bond-row')));
+    await flush();
+    expect(client.kinds()).toEqual(['bonds', 'facets']);
+    const section = required(document.querySelector<HTMLDetailsElement>('.row-cash-flow'));
+    section.open = true;
+    fireEvent(section, new Event('toggle'));
+    await flush();
+    return section;
+  }
+
+  it('asks for the payments only once opened, then again for another number of bonds', async () => {
+    const section = await openCashFlow();
+    expect(client.last('detail').request).toEqual({ isin: 'A', quantity: 1 });
+    expect(within(section).getByRole('status').textContent).toBe('Loading the payments…');
+    await answer('detail', detail('A', 1));
+    expect(within(section).getByRole('table')).toBeTruthy();
+
+    fireEvent.click(within(section).getByRole('button', { name: 'One bond more' }));
+    await flush(299);
+    expect(client.kinds().filter((kind) => kind === 'detail')).toHaveLength(1);
+    await flush(1);
+    expect(client.last('detail').request).toEqual({ isin: 'A', quantity: 2 });
+    await answer('detail', detail('A', 2));
+    expect(within(section).getByText(/for 2 bonds/)).toBeTruthy();
+
+    fireEvent.change(within(section).getByLabelText('Number of bonds'), {
+      target: { value: '0' },
+    });
+    await flush(1000);
+    expect(client.kinds().filter((kind) => kind === 'detail')).toHaveLength(2);
+  });
+
+  it('offers Try again after a failure, ignores a replaced answer, and aborts on close', async () => {
+    const section = await openCashFlow();
+    client.last('detail').reject(new ApiError('server', 500));
+    await flush();
+    fireEvent.click(within(section).getByRole('button', { name: 'Try again' }));
+    await flush();
+    expect(client.kinds().filter((kind) => kind === 'detail')).toHaveLength(2);
+    const replaced = client.last('detail');
+
+    fireEvent.change(within(section).getByLabelText('Number of bonds'), {
+      target: { value: '5' },
+    });
+    await flush(300);
+    expect(replaced.signal.aborted).toBe(true);
+    await answer('detail', detail('A', 5));
+    replaced.resolve(detail('A', 1));
+    replaced.reject(new ApiError('server', 500));
+    await flush();
+    expect(within(section).getByText(/for 5 bonds/)).toBeTruthy();
+    expect(within(section).queryByRole('alert')).toBeNull();
+
+    fireEvent.change(within(section).getByLabelText('Number of bonds'), {
+      target: { value: '6' },
+    });
+    await flush(300);
+    const open = client.last('detail');
+    fireEvent.click(required(document.querySelector('.bond-row')));
+    await flush();
+    expect(open.signal.aborted).toBe(true);
+  });
+});
