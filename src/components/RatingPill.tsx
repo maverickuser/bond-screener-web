@@ -10,8 +10,8 @@ export interface RatingPillProps {
 }
 
 /**
- * RatingPill renders the rating's notch (or grade) in a pill whose class names its tone, then
- * " · " and the agency; an unrated bond shows only an "Unrated" pill. The text equals the rating
+ * RatingPill renders the rating's notch (or grade) in a pill whose class names its tone, then the
+ * agency on a muted second line (the " · " before it is visually hidden); an unrated bond shows only an "Unrated" pill. The text equals the rating
  * cell's text, so the table, its cards and screen readers read the same words.
  */
 export function RatingPill({ rating }: RatingPillProps) {
@@ -20,7 +20,12 @@ export function RatingPill({ rating }: RatingPillProps) {
       <span className={`rating-pill rating-pill-${ratingTone(rating?.grade ?? null)}`}>
         {ratingText(rating)}
       </span>
-      {rating !== null && ` · ${agencyText(rating)}`}
+      {rating !== null && (
+        <span className="cell-sub">
+          <span className="visually-hidden"> · </span>
+          {agencyText(rating)}
+        </span>
+      )}
     </>
   );
 }

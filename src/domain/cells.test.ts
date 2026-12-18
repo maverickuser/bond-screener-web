@@ -3,6 +3,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   agencyText,
+  bondCellParts,
   bondCellText,
   defaultNotes,
   groupCellText,
@@ -74,7 +75,7 @@ describe('U-WEB-14 cell text', () => {
   it('formats every column of a bond row as sent', () => {
     expect(COLUMN_IDS.map((id) => bondCellText(id, BOND, '2026-11-30'))).toEqual([
       'Example Finance Limited',
-      'AAA · CRISIL Ratings',
+      'AAA · CRISIL',
       '8.94% · Pays monthly',
       '8 Jun 2029 · 2.5 yrs left',
       '₹1,14,200.5 · ₹1,00,000',
@@ -154,11 +155,34 @@ describe('U-WEB-14 cell text', () => {
     expect(groupCounts(empty)).toEqual(['1 bond']);
   });
 
-  it('names a rating by notch, else grade, and an agency by name, else its group', () => {
+  it('names a rating by notch, else grade, and a known agency by its short label', () => {
     expect(ratingText({ ...CRISIL_AAA, notch: null, grade: 'UNRATED' })).toBe('Unrated');
     expect(ratingText({ grade: 'BELOW_BBB', notch: 'BB+' })).toBe('BB+');
     expect(agencyText(ICRA_D)).toBe('ICRA');
+    expect(agencyText({ ...CRISIL_AAA, agencyName: 'CRISIL RATINGS LIMITED' })).toBe('CRISIL');
+    expect(agencyText({ ...ICRA_D, agency: 'INDIA_RATINGS', agencyName: 'INDIA RATING' })).toBe(
+      'India Ratings',
+    );
+    expect(agencyText({ ...ICRA_D, agency: 'OTHER', agencyName: 'Acuite Ratings' })).toBe(
+      'Acuite Ratings',
+    );
     expect(agencyText({ ...ICRA_D, agency: 'OTHER' })).toBe('Others');
+  });
+
+  it('splits a two-part cell into its main value and second line', () => {
+    expect(bondCellParts('coupon', BOND, '2026-12-01')).toEqual({
+      main: '8.94%',
+      sub: 'Pays monthly',
+    });
+    expect(bondCellParts('rating', BOND, '2026-12-01')).toEqual({ main: 'AAA', sub: 'CRISIL' });
+    expect(bondCellParts('rating', { ...BOND, rating: null }, '2026-12-01')).toEqual({
+      main: 'Unrated',
+      sub: null,
+    });
+    expect(bondCellParts('volume', BOND, '2026-12-01').sub).toBeNull();
+    expect(
+      bondCellParts('ratedOn', { ...BOND, rating: { ...ICRA_D, ratingDate: null } }, '2026-12-01'),
+    ).toEqual({ main: 'Not on record', sub: null });
   });
 
   it('names each agency rating the bond D, even when the lead rating is not D (AC-13)', () => {
@@ -166,7 +190,7 @@ describe('U-WEB-14 cell text', () => {
 
     expect(defaultNotes({ ...BOND, ratings: [CRISIL_AAA, ICRA_D, care] })).toEqual([
       'ICRA rates this bond D',
-      'CARE Ratings rates this bond D',
+      'CARE rates this bond D',
     ]);
     expect(defaultNotes({ ...BOND, defaultOnRecord: false })).toEqual([]);
   });

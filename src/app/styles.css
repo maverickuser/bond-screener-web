@@ -29,7 +29,10 @@
   --surface: light-dark(#f4f5f7, #1b2027);
   --text: light-dark(#1a1d23, #e8eaed);
   --text-muted: light-dark(#4f5663, #a9b0bb);
-  --border: light-dark(#767d8a, #6b7380);
+  --border: light-dark(#858b96, #6b7380);
+  /* --line draws dividers and table rules, which identify no control, so it needs no 3:1 (the
+     reference design's light rule); controls keep --border. */
+  --line: light-dark(#dfe2e7, #303843);
   --accent: light-dark(#1d4ed8, #7aa7ff);
   --accent-text: light-dark(#ffffff, #0b1220);
   --focus: light-dark(#1d4ed8, #7aa7ff);
@@ -83,7 +86,7 @@ input[type='text'],
 input[type='search'],
 input[type='number'] {
   border: 1px solid var(--border);
-  border-radius: 0.375rem;
+  border-radius: 0.5rem;
   background: var(--bg);
   padding: 0.25rem 0.625rem;
   transition:
@@ -127,8 +130,15 @@ button[aria-disabled='true'] {
 }
 
 .rail-column {
-  flex: 0 0 18rem;
+  position: sticky;
+  top: 0.75rem;
+  flex: 0 0 17.5rem;
   min-width: 0;
+  max-height: calc(100vh - 1.5rem);
+  overflow-y: auto;
+  border-radius: 0.75rem;
+  padding: 0.25rem 0.875rem 0.75rem;
+  background: var(--surface);
 }
 
 .results-column {
@@ -212,10 +222,11 @@ button[aria-disabled='true'] {
 }
 
 .site-footer {
-  margin-top: 2rem;
-  border-top: 1px solid var(--border);
+  margin-top: 2.25rem;
+  border-top: 1px solid var(--line);
   color: var(--text-muted);
   font-size: 0.8125rem;
+  line-height: 1.55;
 }
 
 /* Components (W16b): the results header, toolbar, search box, info buttons, the rail's sections,
@@ -282,6 +293,15 @@ button[aria-disabled='true'] {
   margin-bottom: 0.75rem;
 }
 
+/* Toolbar, preset and Filters buttons, and selects, are 34 px tall as in the reference design. */
+.toolbar button,
+.toolbar select,
+.preset,
+.filters-button {
+  min-height: 2.125rem;
+  padding-inline: 0.6875rem;
+}
+
 .sort-select,
 .period-select {
   gap: 0.375rem;
@@ -297,6 +317,8 @@ button[aria-disabled='true'] {
 
 .search-box input {
   min-width: min(24rem, 100%);
+  height: 2.5rem;
+  padding-inline: 0.75rem;
 }
 
 .search-suggestions {
@@ -338,7 +360,15 @@ button[aria-disabled='true'] {
 
 .rail-section {
   padding: 0.75rem 0;
-  border-bottom: 1px solid var(--border);
+  border-bottom: 1px solid var(--line);
+}
+
+.rail-section:last-child {
+  border-bottom: 0;
+}
+
+.flag-field {
+  font-size: 0.8125rem;
 }
 
 .rail-heading {
@@ -349,7 +379,7 @@ button[aria-disabled='true'] {
 
 .rail-heading h2 {
   margin: 0 0 0.5rem;
-  font-size: 1rem;
+  font-size: 0.875rem;
   font-weight: 600;
 }
 
@@ -367,8 +397,9 @@ button[aria-disabled='true'] {
   float: left;
   margin-right: 0.375rem;
   padding: 0;
-  font-size: 0.875rem;
-  font-weight: 600;
+  color: var(--text-muted);
+  font-size: 0.75rem;
+  font-weight: 400;
 }
 
 .chips,
@@ -381,8 +412,9 @@ button[aria-disabled='true'] {
 
 .chip {
   border-radius: 999px;
-  padding: 0.125rem 0.625rem;
+  padding: 0.375rem 0.6875rem;
   font-size: 0.8125rem;
+  line-height: 1.2;
 }
 
 .chip-count {
@@ -470,16 +502,19 @@ button[aria-disabled='true'] {
 
 .results th,
 .results td {
-  padding: 0.5rem 0.75rem;
-  border-bottom: 1px solid var(--border);
+  padding: 0.75rem 0.625rem;
+  border-bottom: 1px solid var(--line);
   text-align: left;
   vertical-align: top;
+  font-size: 0.875rem;
 }
 
 .results thead th {
-  background: var(--surface);
-  font-size: 0.8125rem;
+  padding-block: 0.5rem;
+  color: var(--text-muted);
+  font-size: 0.75rem;
   font-weight: 600;
+  vertical-align: bottom;
 }
 
 .results th button {
@@ -489,8 +524,42 @@ button[aria-disabled='true'] {
   font-weight: 600;
 }
 
+/* Numbers line up on the right, as in the reference design. */
+.results th.col-coupon,
+.results td.col-coupon,
+.results th.col-price,
+.results td.col-price,
+.results th.col-volume,
+.results td.col-volume,
+.results th.col-income,
+.results td.col-income {
+  text-align: right;
+}
+
 .results.compact td {
-  padding-block: 0.25rem;
+  padding-block: 0.375rem;
+}
+
+.results.compact .cell-sub,
+.results.compact .bond-isin {
+  display: none;
+}
+
+/* A cell's second line: muted, smaller, under its main value. */
+.cell-sub {
+  display: block;
+  margin-top: 0.125rem;
+  color: var(--text-muted);
+  font-size: 0.75rem;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
 
 td.col-maturity,
@@ -518,15 +587,17 @@ th.col-volume select {
   background: var(--surface);
 }
 
-.group-issuer {
+.group-issuer,
+.bond-issuer {
   font-weight: 600;
 }
 
 .bond-isin,
 .group-count {
   display: block;
+  margin-top: 0.125rem;
   color: var(--text-muted);
-  font-size: 0.8125rem;
+  font-size: 0.75rem;
 }
 
 .tag-default {
@@ -629,10 +700,10 @@ th.col-volume select {
 
 /* Result states. */
 .stale-banner {
-  margin: 0 0 0.75rem;
-  border-left: 4px solid var(--warn-text);
-  border-radius: 0.375rem;
-  padding: 0.5rem 0.75rem;
+  margin: 0 0 0.625rem;
+  border-radius: 0.5rem;
+  padding: 0.5625rem 0.875rem;
+  font-size: 0.875rem;
   background: var(--warn-bg);
   color: var(--warn-text);
 }
@@ -680,12 +751,15 @@ th.col-volume select {
 }
 
 .site-title h1 {
-  margin: 0 0 0.75rem;
+  margin: 0 0 0.875rem;
+  font-size: 1.375rem;
+  font-weight: 600;
 }
 
 .glossary-button {
   border: 0;
-  padding: 0.25rem 0;
+  padding: 0.375rem 0;
+  font-size: 0.875rem;
   background: none;
   color: var(--accent);
   text-decoration: underline;
@@ -694,9 +768,10 @@ th.col-volume select {
 }
 
 .start-note {
-  margin: 0 0 0.75rem;
-  border-radius: 0.375rem;
-  padding: 0.5rem 0.75rem;
+  margin: 0 0 0.625rem;
+  border-radius: 0.5rem;
+  padding: 0.5625rem 0.875rem;
+  font-size: 0.875rem;
   background: var(--info-bg);
 }
 
@@ -764,7 +839,8 @@ th.col-volume select {
 .rating-pill {
   display: inline-block;
   border-radius: 0.375rem;
-  padding: 0.0625rem 0.4375rem;
+  padding: 0.125rem 0.4375rem;
+  font-size: 0.8125rem;
   font-weight: 600;
   white-space: nowrap;
 }
