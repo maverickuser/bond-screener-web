@@ -204,3 +204,39 @@ export interface BondDetailView {
     readonly totalForQuantity: AmountsView;
   };
 }
+
+/** SeriesPeriod is a volume series' window: a volume period of at least a week (DPS decision 0015). */
+export type SeriesPeriod = Exclude<VolumePeriod, '1D'>;
+
+/** VolumeScope is whose trading a volume series sums: the bond alone or all its issuer's bonds. */
+export type VolumeScope = 'BOND' | 'ISSUER';
+
+/** VolumeBucket is the length of one bar of a volume series. */
+export type VolumeBucket = 'DAY' | 'WEEK' | 'MONTH';
+
+/** VolumeBarView is one bar: its first and last market day, units, and height as the API drew it. */
+export interface VolumeBarView {
+  readonly firstDay: IsoDate;
+  readonly lastDay: IsoDate;
+  readonly units: number;
+  readonly heightPercent: number;
+}
+
+/** VolumesView is the body of GET /v1/screener/bonds/{isin}/volumes (DPS decision 0015). */
+export interface VolumesView {
+  readonly latestTradeDate: IsoDate;
+  readonly asOfDate: IsoDate;
+  readonly scope: VolumeScope;
+  readonly period: SeriesPeriod;
+  readonly bucket: VolumeBucket;
+  readonly firstDay: IsoDate;
+  readonly bondCount: number;
+  readonly totalUnits: number;
+  readonly bars: readonly VolumeBarView[];
+  readonly band: {
+    readonly low: number;
+    readonly high: number;
+    readonly lowPercent: number;
+    readonly highPercent: number;
+  } | null;
+}

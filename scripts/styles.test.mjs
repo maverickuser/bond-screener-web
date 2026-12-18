@@ -116,6 +116,7 @@ const BACKGROUNDS = {
   '.rating-pill-none': ['text', 'surface'],
   '.how-to-buy-note': ['warn-text', 'warn-bg'],
   '.bond-bar': ['text', 'bg'],
+  '.liquidity-bar': [null, 'accent'],
 };
 
 /** UI_PAIRS are borders and focus rings against their backgrounds: AA needs 3:1 (WCAG 1.4.11). */
@@ -327,6 +328,32 @@ describe('component styles (W16b)', () => {
     );
     expect(rulesFor('.list-error')).toContain('color: var(--danger);');
     expect(rulesFor('.list-busy')).toContain('color: var(--text-muted);');
+  });
+});
+
+describe('liquidity chart (decision 0007)', () => {
+  it('draws the band lines in --text on a --bg halo, at 3:1 or more for a graphic in both themes', () => {
+    const body = block('.liquidity-band');
+    expect(body).toMatch(/border-top: 2px dashed var\(--text\)/);
+    expect(body).toMatch(/box-shadow: 0 0 0 2px var\(--bg\)/);
+    for (const theme of ['light', 'dark']) {
+      expect(contrast(PALETTE.text[theme], PALETTE.bg[theme])).toBeGreaterThanOrEqual(3);
+    }
+  });
+
+  it('lets the bars shrink below a pixel with no gap, so a year of days fits a phone', () => {
+    expect(block('.liquidity-bars')).not.toMatch(/gap:/);
+    expect(block('.liquidity-bar')).toMatch(/min-width: 0;/);
+    // The separator is no part of the bar's own rule: on a phone it would cover a bar thinner than it
+    expect(block('.liquidity-bar')).not.toMatch(/box-shadow/);
+    // Nothing clips a band line at 100%, which is drawn just above the plot
+    expect(block('.liquidity-plot')).not.toMatch(/overflow/);
+  });
+
+  it('keeps the --bg halo at 3:1 or more against the bars in both themes', () => {
+    for (const theme of ['light', 'dark']) {
+      expect(contrast(PALETTE.bg[theme], PALETTE.accent[theme])).toBeGreaterThanOrEqual(3);
+    }
   });
 });
 

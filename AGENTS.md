@@ -2,13 +2,13 @@
 
 This file follows the open [AGENTS.md](https://github.com/agentsmd/agents.md) convention. It is the entry point for any coding agent or new contributor and links to detailed documents rather than repeating them.
 
-Only the toolchain, the quality gates, CI, a placeholder app shell, the domain (`src/domain`: filters, canonical query, sort, volume period, formatting, view types, presets, active tags, enum labels, columns, cell text, explanations, histogram bars, the stale rule, empty-state suggestions), the info button with its popover, the filter rail, the search box, the results header, the toolbar with its columns menu, the results table with its cards, row detail and paging states, the stale banner, empty state and list states, and the page layout with its filter drawer and footer (`src/components`), the app wiring that joins them to the state and API modules (`src/app`: the screener page, its hooks and injected browser dependencies), the site stylesheet with its light and dark palettes, component styles and self-hosted Inter (`src/app/styles.css`, `public/fonts`), the state module's URL codec, preferences storage, random source and query lifecycle (`src/state`), the API client (`src/api`: `HttpScreenerClient` and `withRetries`), the Playwright suite on a mocked API under the production headers (`tests/e2e`: I-WEB-01 to I-WEB-16: behaviour, responsive layout, accessibility with axe-core, CSP and first paint), the JS budget in `make build` (`scripts/check_bundle.mjs`), the contract checks (`make check-contracts`: the read OpenAPI copy of data-processing-service with its provenance, the types generated from it in `src/api/generated`, and Ajv validation of the Playwright fixtures), the Terraform root (never applied from a workstation) and the gated deploy workflow (`.github/workflows/deploy.yml`, active since the owner set its secrets; decision 0002) with the S-WEB-01 smoke script are built, and the site is deployed at `https://bonds.kagent.app`. `docs/plans/implementation-status.md` records what is built, verified and deployed. Only claim a module, command or feature exists after inspecting the checkout.
+Only the toolchain, the quality gates, CI, a placeholder app shell, the domain (`src/domain`: filters, canonical query, sort, volume period, formatting, view types, presets, active tags, enum labels, columns, cell text, explanations, histogram bars, the stale rule, empty-state suggestions), the info button with its popover, the filter rail, the search box, the results header, the toolbar with its columns menu, the results table with its cards, row detail and paging states, the stale banner, empty state and list states, and the page layout with its filter drawer and footer (`src/components`), the app wiring that joins them to the state and API modules (`src/app`: the screener page, its hooks and injected browser dependencies), the site stylesheet with its light and dark palettes, component styles and self-hosted Inter (`src/app/styles.css`, `public/fonts`), the state module's URL codec, preferences storage, random source and query lifecycle (`src/state`), the API client (`src/api`: `HttpScreenerClient` and `withRetries`), the Playwright suite on a mocked API under the production headers (`tests/e2e`: I-WEB-01 to I-WEB-17: behaviour, responsive layout, accessibility with axe-core, CSP and first paint), the JS budget in `make build` (`scripts/check_bundle.mjs`), the contract checks (`make check-contracts`: the read OpenAPI copy of data-processing-service with its provenance, the types generated from it in `src/api/generated`, and Ajv validation of the Playwright fixtures), the Terraform root (never applied from a workstation) and the gated deploy workflow (`.github/workflows/deploy.yml`, active since the owner set its secrets; decision 0002) with the S-WEB-01 smoke script are built, and the site is deployed at `https://bonds.kagent.app`. `docs/plans/implementation-status.md` records what is built, verified and deployed. Only claim a module, command or feature exists after inspecting the checkout.
 
 ## Purpose
 
 A public, read-only single-page app at `https://bonds.kagent.app` that renders the bond screener for Indian corporate bonds and NCDs:
 
-- It is a thin client of data-processing-service's `GET /v1/screener/bonds`, `GET /v1/screener/facets` and, for a bond's own page at `/?bond=<ISIN>` (decision 0006), `GET /v1/screener/bonds/{isin}`, called same-origin through this repository's CloudFront distribution.
+- It is a thin client of data-processing-service's `GET /v1/screener/bonds`, `GET /v1/screener/facets` and, for a bond's own page at `/?bond=<ISIN>` (decision 0006), `GET /v1/screener/bonds/{isin}` with its volume series `GET /v1/screener/bonds/{isin}/volumes` (decision 0007), called same-origin through this repository's CloudFront distribution.
 - Every filter, search, sort, page, group and count comes from the API; the client formats what it returns.
 - It is static: React and Vite build output on S3 behind CloudFront.
 
@@ -34,7 +34,7 @@ eslint.config.js          ESLint, including the module and global-owner rules of
 vite.config.ts            Vite build, the preview server's production headers, and Vitest unit tests
                           with V8 coverage
 playwright.config.ts      Playwright on the built site (vite preview, with the production headers) in
-                          Chromium, WebKit and Firefox, and the responsive spec on a WebKit iPhone
+                          Chromium, WebKit and Firefox, and the responsive, bond page and liquidity specs on a WebKit iPhone
 tsconfig.json             strict TypeScript for src/; tsconfig.node.json for config files, scripts and tests/
                           (Node only); tsconfig.e2e.json for tests/e2e (Node and the DOM library)
 index.html                Vite entry page; links src/app/styles.css
@@ -61,7 +61,7 @@ src/
                           the How to buy note rule (howToBuy.ts) and the bond page's links,
                           labels and number check (bondPage.ts)
   api/                    client.ts (ScreenerClient and HttpScreenerClient, the only fetch caller), queries.ts
-                          (canonical bonds and facets paths), shape.ts (response shape checks), errors.ts
+                          (canonical bonds, facets, bond details and volume series paths), shape.ts (response shape checks), errors.ts
                           (ApiError kinds), retries.ts (withRetries), contract.test.ts (C-WEB-01: view
                           types equal the generated types)
   api/generated/          readApi.ts, generated from the OpenAPI copy by openapi-typescript; never edit it
@@ -78,10 +78,11 @@ src/
                           the page layout (ScreenerLayout.tsx: rail or Filters button, start note,
                           footer; FilterDrawer.tsx: the modal bottom drawer), the glossary button
                           and dialog (Glossary.tsx), the rating pill (RatingPill.tsx), the
-                          modal focus trap (focusTrap.ts) and the bond page (BondPage.tsx)
+                          modal focus trap (focusTrap.ts), the bond page (BondPage.tsx) and its
+                          liquidity chart (LiquidityChart.tsx)
   app/                    App.tsx (the screener page joining URL, preferences, query lifecycle and
                           components, or the bond page for ?bond=), BondScreen.tsx (the bond
-                          page's details and issuer calls), hooks.ts (lifecycle state, media queries), deps.ts (injected
+                          page's details, issuer and volume series calls), hooks.ts (lifecycle state, media queries), deps.ts (injected
                           browser dependencies), mountApp.tsx and the main.tsx entry; styles.css (the
                           site stylesheet: Inter, light and dark palettes, reduced motion, layout,
                           component styles)
@@ -118,7 +119,7 @@ Needs Node.js 26.13.1 (`.nvmrc`) and `npm ci`; `make test-integration` also need
 | `make test-unit` | Vitest unit tests (jsdom for `src/`, Node for `scripts/`) with a unit-only V8 coverage report in `coverage/` |
 | `make coverage-check` | Runs `make test-unit`, then fails unless line coverage of authored code under `src/` (generated types excluded) is strictly greater than 95% |
 | `make build` | Vite production build into `dist/`, then `scripts/check_bundle.mjs`, which fails above 200 KB (200,000 bytes) of gzipped JS |
-| `make test-integration` | Runs `make build`, then Playwright against the built site served by `vite preview` on one local origin with the production headers of `infra/application/site-headers.json`, with `/v1/screener/*` mocked on that origin by route interception, on Chromium, WebKit and Firefox (and the responsive spec on a WebKit iPhone profile) |
+| `make test-integration` | Runs `make build`, then Playwright against the built site served by `vite preview` on one local origin with the production headers of `infra/application/site-headers.json`, with `/v1/screener/*` mocked on that origin by route interception, on Chromium, WebKit and Firefox (and the responsive, bond page and liquidity specs on a WebKit iPhone profile) |
 | `make check-docs` | Runs the U-WEB-19 self-test (`scripts/test_check_docs.py`), then `scripts/check_docs.py`: relative links, backticked paths and the repository map in this file, `make` targets named in documents (and every Makefile target named here), and the decision-record index; each finding says how to fix it |
 | `make check-infra` | `terraform fmt -check`, a guard that no hosted zone or module is declared in `infra/application` (I-INF-04), a guard that no output references the origin secret (`scripts/check_infra_outputs.sh`), `init -backend=false`, `validate` and the mocked `terraform test` of `infra/application`; no AWS credentials |
 | `make check-contracts` | `scripts/sync_dps_openapi.sh --check`: the OpenAPI copy against the SHA-256 recorded in `docs/specs/data-processing-service-copies.md` (offline; with `DPS_DIR=<data-processing-service checkout>` also byte for byte against the recorded commit's file) and `src/api/generated` against the copy; then `scripts/check_fixtures.mjs`: every Playwright fixture against the copy's response schema (C-WEB-01, C-WEB-02) |

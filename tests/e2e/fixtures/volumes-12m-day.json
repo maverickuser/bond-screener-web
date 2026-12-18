@@ -1,0 +1,1584 @@
+{
+  "latestTradeDate": "2026-11-27",
+  "asOfDate": "2026-11-28",
+  "scope": "BOND",
+  "period": "12M",
+  "bucket": "DAY",
+  "firstDay": "2025-11-28",
+  "bondCount": 1,
+  "totalUnits": 832,
+  "bars": [
+    {
+      "firstDay": "2025-11-28",
+      "lastDay": "2025-11-28",
+      "units": 0,
+      "heightPercent": 0
+    },
+    {
+      "firstDay": "2025-12-01",
+      "lastDay": "2025-12-01",
+      "units": 3,
+      "heightPercent": 37
+    },
+    {
+      "firstDay": "2025-12-02",
+      "lastDay": "2025-12-02",
+      "units": 0,
+      "heightPercent": 0
+    },
+    {
+      "firstDay": "2025-12-03",
+      "lastDay": "2025-12-03",
+      "units": 8,
+      "heightPercent": 100
+    },
+    {
+      "firstDay": "2025-12-04",
+      "lastDay": "2025-12-04",
+      "units": 5,
+      "heightPercent": 62
+    },
+    {
+      "firstDay": "2025-12-05",
+      "lastDay": "2025-12-05",
+      "units": 0,
+      "heightPercent": 0
+    },
+    {
+      "firstDay": "2025-12-08",
+      "lastDay": "2025-12-08",
+      "units": 3,
+      "heightPercent": 37
+    },
+    {
+      "firstDay": "2025-12-09",
+      "lastDay": "2025-12-09",
+      "units": 0,
+      "heightPercent": 0
+    },
+    {
+      "firstDay": "2025-12-10",
+      "lastDay": "2025-12-10",
+      "units": 8,
+      "heightPercent": 100
+    },
+    {
+      "firstDay": "2025-12-11",
+      "lastDay": "2025-12-11",
+      "units": 5,
+      "heightPercent": 62
+    },
+    {
+      "firstDay": "2025-12-12",
+      "lastDay": "2025-12-12",
+      "units": 0,
+      "heightPercent": 0
+    },
+    {
+      "firstDay": "2025-12-15",
+      "lastDay": "2025-12-15",
+      "units": 3,
+      "heightPercent": 37
+    },
+    {
+      "firstDay": "2025-12-16",
+      "lastDay": "2025-12-16",
+      "units": 0,
+      "heightPercent": 0
+    },
+    {
+      "firstDay": "2025-12-17",
+      "lastDay": "2025-12-17",
+      "units": 8,
+      "heightPercent": 100
+    },
+    {
+      "firstDay": "2025-12-18",
+      "lastDay": "2025-12-18",
+      "units": 5,
+      "heightPercent": 62
+    },
+    {
+      "firstDay": "2025-12-19",
+      "lastDay": "2025-12-19",
+      "units": 0,
+      "heightPercent": 0
+    },
+    {
+      "firstDay": "2025-12-22",
+      "lastDay": "2025-12-22",
+      "units": 3,
+      "heightPercent": 37
+    },
+    {
+      "firstDay": "2025-12-23",
+      "lastDay": "2025-12-23",
+      "units": 0,
+      "heightPercent": 0
+    },
+    {
+      "firstDay": "2025-12-24",
+      "lastDay": "2025-12-24",
+      "units": 8,
+      "heightPercent": 100
+    },
+    {
+      "firstDay": "2025-12-25",
+      "lastDay": "2025-12-25",
+      "units": 5,
+      "heightPercent": 62
+    },
+    {
+      "firstDay": "2025-12-26",
+      "lastDay": "2025-12-26",
+      "units": 0,
+      "heightPercent": 0
+    },
+    {
+      "firstDay": "2025-12-29",
+      "lastDay": "2025-12-29",
+      "units": 3,
+      "heightPercent": 37
+    },
+    {
+      "firstDay": "2025-12-30",
+      "lastDay": "2025-12-30",
+      "units": 0,
+      "heightPercent": 0
+    },
+    {
+      "firstDay": "2025-12-31",
+      "lastDay": "2025-12-31",
+      "units": 8,
+      "heightPercent": 100
+    },
+    {
+      "firstDay": "2026-01-01",
+      "lastDay": "2026-01-01",
+      "units": 5,
+      "heightPercent": 62
+    },
+    {
+      "firstDay": "2026-01-02",
+      "lastDay": "2026-01-02",
+      "units": 0,
+      "heightPercent": 0
+    },
+    {
+      "firstDay": "2026-01-05",
+      "lastDay": "2026-01-05",
+      "units": 3,
+      "heightPercent": 37
+    },
+    {
+      "firstDay": "2026-01-06",
+      "lastDay": "2026-01-06",
+      "units": 0,
+      "heightPercent": 0
+    },
+    {
+      "firstDay": "2026-01-07",
+      "lastDay": "2026-01-07",
+      "units": 8,
+      "heightPercent": 100
+    },
+    {
+      "firstDay": "2026-01-08",
+      "lastDay": "2026-01-08",
+      "units": 5,
+      "heightPercent": 62
+    },
+    {
+      "firstDay": "2026-01-09",
+      "lastDay": "2026-01-09",
+      "units": 0,
+      "heightPercent": 0
+    },
+    {
+      "firstDay": "2026-01-12",
+      "lastDay": "2026-01-12",
+      "units": 3,
+      "heightPercent": 37
+    },
+    {
+      "firstDay": "2026-01-13",
+      "lastDay": "2026-01-13",
+      "units": 0,
+      "heightPercent": 0
+    },
+    {
+      "firstDay": "2026-01-14",
+      "lastDay": "2026-01-14",
+      "units": 8,
+      "heightPercent": 100
+    },
+    {
+      "firstDay": "2026-01-15",
+      "lastDay": "2026-01-15",
+      "units": 5,
+      "heightPercent": 62
+    },
+    {
+      "firstDay": "2026-01-16",
+      "lastDay": "2026-01-16",
+      "units": 0,
+      "heightPercent": 0
+    },
+    {
+      "firstDay": "2026-01-19",
+      "lastDay": "2026-01-19",
+      "units": 3,
+      "heightPercent": 37
+    },
+    {
+      "firstDay": "2026-01-20",
+      "lastDay": "2026-01-20",
+      "units": 0,
+      "heightPercent": 0
+    },
+    {
+      "firstDay": "2026-01-21",
+      "lastDay": "2026-01-21",
+      "units": 8,
+      "heightPercent": 100
+    },
+    {
+      "firstDay": "2026-01-22",
+      "lastDay": "2026-01-22",
+      "units": 5,
+      "heightPercent": 62
+    },
+    {
+      "firstDay": "2026-01-23",
+      "lastDay": "2026-01-23",
+      "units": 0,
+      "heightPercent": 0
+    },
+    {
+      "firstDay": "2026-01-26",
+      "lastDay": "2026-01-26",
+      "units": 3,
+      "heightPercent": 37
+    },
+    {
+      "firstDay": "2026-01-27",
+      "lastDay": "2026-01-27",
+      "units": 0,
+      "heightPercent": 0
+    },
+    {
+      "firstDay": "2026-01-28",
+      "lastDay": "2026-01-28",
+      "units": 8,
+      "heightPercent": 100
+    },
+    {
+      "firstDay": "2026-01-29",
+      "lastDay": "2026-01-29",
+      "units": 5,
+      "heightPercent": 62
+    },
+    {
+      "firstDay": "2026-01-30",
+      "lastDay": "2026-01-30",
+      "units": 0,
+      "heightPercent": 0
+    },
+    {
+      "firstDay": "2026-02-02",
+      "lastDay": "2026-02-02",
+      "units": 3,
+      "heightPercent": 37
+    },
+    {
+      "firstDay": "2026-02-03",
+      "lastDay": "2026-02-03",
+      "units": 0,
+      "heightPercent": 0
+    },
+    {
+      "firstDay": "2026-02-04",
+      "lastDay": "2026-02-04",
+      "units": 8,
+      "heightPercent": 100
+    },
+    {
+      "firstDay": "2026-02-05",
+      "lastDay": "2026-02-05",
+      "units": 5,
+      "heightPercent": 62
+    },
+    {
+      "firstDay": "2026-02-06",
+      "lastDay": "2026-02-06",
+      "units": 0,
+      "heightPercent": 0
+    },
+    {
+      "firstDay": "2026-02-09",
+      "lastDay": "2026-02-09",
+      "units": 3,
+      "heightPercent": 37
+    },
+    {
+      "firstDay": "2026-02-10",
+      "lastDay": "2026-02-10",
+      "units": 0,
+      "heightPercent": 0
+    },
+    {
+      "firstDay": "2026-02-11",
+      "lastDay": "2026-02-11",
+      "units": 8,
+      "heightPercent": 100
+    },
+    {
+      "firstDay": "2026-02-12",
+      "lastDay": "2026-02-12",
+      "units": 5,
+      "heightPercent": 62
+    },
+    {
+      "firstDay": "2026-02-13",
+      "lastDay": "2026-02-13",
+      "units": 0,
+      "heightPercent": 0
+    },
+    {
+      "firstDay": "2026-02-16",
+      "lastDay": "2026-02-16",
+      "units": 3,
+      "heightPercent": 37
+    },
+    {
+      "firstDay": "2026-02-17",
+      "lastDay": "2026-02-17",
+      "units": 0,
+      "heightPercent": 0
+    },
+    {
+      "firstDay": "2026-02-18",
+      "lastDay": "2026-02-18",
+      "units": 8,
+      "heightPercent": 100
+    },
+    {
+      "firstDay": "2026-02-19",
+      "lastDay": "2026-02-19",
+      "units": 5,
+      "heightPercent": 62
+    },
+    {
+      "firstDay": "2026-02-20",
+      "lastDay": "2026-02-20",
+      "units": 0,
+      "heightPercent": 0
+    },
+    {
+      "firstDay": "2026-02-23",
+      "lastDay": "2026-02-23",
+      "units": 3,
+      "heightPercent": 37
+    },
+    {
+      "firstDay": "2026-02-24",
+      "lastDay": "2026-02-24",
+      "units": 0,
+      "heightPercent": 0
+    },
+    {
+      "firstDay": "2026-02-25",
+      "lastDay": "2026-02-25",
+      "units": 8,
+      "heightPercent": 100
+    },
+    {
+      "firstDay": "2026-02-26",
+      "lastDay": "2026-02-26",
+      "units": 5,
+      "heightPercent": 62
+    },
+    {
+      "firstDay": "2026-02-27",
+      "lastDay": "2026-02-27",
+      "units": 0,
+      "heightPercent": 0
+    },
+    {
+      "firstDay": "2026-03-02",
+      "lastDay": "2026-03-02",
+      "units": 3,
+      "heightPercent": 37
+    },
+    {
+      "firstDay": "2026-03-03",
+      "lastDay": "2026-03-03",
+      "units": 0,
+      "heightPercent": 0
+    },
+    {
+      "firstDay": "2026-03-04",
+      "lastDay": "2026-03-04",
+      "units": 8,
+      "heightPercent": 100
+    },
+    {
+      "firstDay": "2026-03-05",
+      "lastDay": "2026-03-05",
+      "units": 5,
+      "heightPercent": 62
+    },
+    {
+      "firstDay": "2026-03-06",
+      "lastDay": "2026-03-06",
+      "units": 0,
+      "heightPercent": 0
+    },
+    {
+      "firstDay": "2026-03-09",
+      "lastDay": "2026-03-09",
+      "units": 3,
+      "heightPercent": 37
+    },
+    {
+      "firstDay": "2026-03-10",
+      "lastDay": "2026-03-10",
+      "units": 0,
+      "heightPercent": 0
+    },
+    {
+      "firstDay": "2026-03-11",
+      "lastDay": "2026-03-11",
+      "units": 8,
+      "heightPercent": 100
+    },
+    {
+      "firstDay": "2026-03-12",
+      "lastDay": "2026-03-12",
+      "units": 5,
+      "heightPercent": 62
+    },
+    {
+      "firstDay": "2026-03-13",
+      "lastDay": "2026-03-13",
+      "units": 0,
+      "heightPercent": 0
+    },
+    {
+      "firstDay": "2026-03-16",
+      "lastDay": "2026-03-16",
+      "units": 3,
+      "heightPercent": 37
+    },
+    {
+      "firstDay": "2026-03-17",
+      "lastDay": "2026-03-17",
+      "units": 0,
+      "heightPercent": 0
+    },
+    {
+      "firstDay": "2026-03-18",
+      "lastDay": "2026-03-18",
+      "units": 8,
+      "heightPercent": 100
+    },
+    {
+      "firstDay": "2026-03-19",
+      "lastDay": "2026-03-19",
+      "units": 5,
+      "heightPercent": 62
+    },
+    {
+      "firstDay": "2026-03-20",
+      "lastDay": "2026-03-20",
+      "units": 0,
+      "heightPercent": 0
+    },
+    {
+      "firstDay": "2026-03-23",
+      "lastDay": "2026-03-23",
+      "units": 3,
+      "heightPercent": 37
+    },
+    {
+      "firstDay": "2026-03-24",
+      "lastDay": "2026-03-24",
+      "units": 0,
+      "heightPercent": 0
+    },
+    {
+      "firstDay": "2026-03-25",
+      "lastDay": "2026-03-25",
+      "units": 8,
+      "heightPercent": 100
+    },
+    {
+      "firstDay": "2026-03-26",
+      "lastDay": "2026-03-26",
+      "units": 5,
+      "heightPercent": 62
+    },
+    {
+      "firstDay": "2026-03-27",
+      "lastDay": "2026-03-27",
+      "units": 0,
+      "heightPercent": 0
+    },
+    {
+      "firstDay": "2026-03-30",
+      "lastDay": "2026-03-30",
+      "units": 3,
+      "heightPercent": 37
+    },
+    {
+      "firstDay": "2026-03-31",
+      "lastDay": "2026-03-31",
+      "units": 0,
+      "heightPercent": 0
+    },
+    {
+      "firstDay": "2026-04-01",
+      "lastDay": "2026-04-01",
+      "units": 8,
+      "heightPercent": 100
+    },
+    {
+      "firstDay": "2026-04-02",
+      "lastDay": "2026-04-02",
+      "units": 5,
+      "heightPercent": 62
+    },
+    {
+      "firstDay": "2026-04-03",
+      "lastDay": "2026-04-03",
+      "units": 0,
+      "heightPercent": 0
+    },
+    {
+      "firstDay": "2026-04-06",
+      "lastDay": "2026-04-06",
+      "units": 3,
+      "heightPercent": 37
+    },
+    {
+      "firstDay": "2026-04-07",
+      "lastDay": "2026-04-07",
+      "units": 0,
+      "heightPercent": 0
+    },
+    {
+      "firstDay": "2026-04-08",
+      "lastDay": "2026-04-08",
+      "units": 8,
+      "heightPercent": 100
+    },
+    {
+      "firstDay": "2026-04-09",
+      "lastDay": "2026-04-09",
+      "units": 5,
+      "heightPercent": 62
+    },
+    {
+      "firstDay": "2026-04-10",
+      "lastDay": "2026-04-10",
+      "units": 0,
+      "heightPercent": 0
+    },
+    {
+      "firstDay": "2026-04-13",
+      "lastDay": "2026-04-13",
+      "units": 3,
+      "heightPercent": 37
+    },
+    {
+      "firstDay": "2026-04-14",
+      "lastDay": "2026-04-14",
+      "units": 0,
+      "heightPercent": 0
+    },
+    {
+      "firstDay": "2026-04-15",
+      "lastDay": "2026-04-15",
+      "units": 8,
+      "heightPercent": 100
+    },
+    {
+      "firstDay": "2026-04-16",
+      "lastDay": "2026-04-16",
+      "units": 5,
+      "heightPercent": 62
+    },
+    {
+      "firstDay": "2026-04-17",
+      "lastDay": "2026-04-17",
+      "units": 0,
+      "heightPercent": 0
+    },
+    {
+      "firstDay": "2026-04-20",
+      "lastDay": "2026-04-20",
+      "units": 3,
+      "heightPercent": 37
+    },
+    {
+      "firstDay": "2026-04-21",
+      "lastDay": "2026-04-21",
+      "units": 0,
+      "heightPercent": 0
+    },
+    {
+      "firstDay": "2026-04-22",
+      "lastDay": "2026-04-22",
+      "units": 8,
+      "heightPercent": 100
+    },
+    {
+      "firstDay": "2026-04-23",
+      "lastDay": "2026-04-23",
+      "units": 5,
+      "heightPercent": 62
+    },
+    {
+      "firstDay": "2026-04-24",
+      "lastDay": "2026-04-24",
+      "units": 0,
+      "heightPercent": 0
+    },
+    {
+      "firstDay": "2026-04-27",
+      "lastDay": "2026-04-27",
+      "units": 3,
+      "heightPercent": 37
+    },
+    {
+      "firstDay": "2026-04-28",
+      "lastDay": "2026-04-28",
+      "units": 0,
+      "heightPercent": 0
+    },
+    {
+      "firstDay": "2026-04-29",
+      "lastDay": "2026-04-29",
+      "units": 8,
+      "heightPercent": 100
+    },
+    {
+      "firstDay": "2026-04-30",
+      "lastDay": "2026-04-30",
+      "units": 5,
+      "heightPercent": 62
+    },
+    {
+      "firstDay": "2026-05-01",
+      "lastDay": "2026-05-01",
+      "units": 0,
+      "heightPercent": 0
+    },
+    {
+      "firstDay": "2026-05-04",
+      "lastDay": "2026-05-04",
+      "units": 3,
+      "heightPercent": 37
+    },
+    {
+      "firstDay": "2026-05-05",
+      "lastDay": "2026-05-05",
+      "units": 0,
+      "heightPercent": 0
+    },
+    {
+      "firstDay": "2026-05-06",
+      "lastDay": "2026-05-06",
+      "units": 8,
+      "heightPercent": 100
+    },
+    {
+      "firstDay": "2026-05-07",
+      "lastDay": "2026-05-07",
+      "units": 5,
+      "heightPercent": 62
+    },
+    {
+      "firstDay": "2026-05-08",
+      "lastDay": "2026-05-08",
+      "units": 0,
+      "heightPercent": 0
+    },
+    {
+      "firstDay": "2026-05-11",
+      "lastDay": "2026-05-11",
+      "units": 3,
+      "heightPercent": 37
+    },
+    {
+      "firstDay": "2026-05-12",
+      "lastDay": "2026-05-12",
+      "units": 0,
+      "heightPercent": 0
+    },
+    {
+      "firstDay": "2026-05-13",
+      "lastDay": "2026-05-13",
+      "units": 8,
+      "heightPercent": 100
+    },
+    {
+      "firstDay": "2026-05-14",
+      "lastDay": "2026-05-14",
+      "units": 5,
+      "heightPercent": 62
+    },
+    {
+      "firstDay": "2026-05-15",
+      "lastDay": "2026-05-15",
+      "units": 0,
+      "heightPercent": 0
+    },
+    {
+      "firstDay": "2026-05-18",
+      "lastDay": "2026-05-18",
+      "units": 3,
+      "heightPercent": 37
+    },
+    {
+      "firstDay": "2026-05-19",
+      "lastDay": "2026-05-19",
+      "units": 0,
+      "heightPercent": 0
+    },
+    {
+      "firstDay": "2026-05-20",
+      "lastDay": "2026-05-20",
+      "units": 8,
+      "heightPercent": 100
+    },
+    {
+      "firstDay": "2026-05-21",
+      "lastDay": "2026-05-21",
+      "units": 5,
+      "heightPercent": 62
+    },
+    {
+      "firstDay": "2026-05-22",
+      "lastDay": "2026-05-22",
+      "units": 0,
+      "heightPercent": 0
+    },
+    {
+      "firstDay": "2026-05-25",
+      "lastDay": "2026-05-25",
+      "units": 3,
+      "heightPercent": 37
+    },
+    {
+      "firstDay": "2026-05-26",
+      "lastDay": "2026-05-26",
+      "units": 0,
+      "heightPercent": 0
+    },
+    {
+      "firstDay": "2026-05-27",
+      "lastDay": "2026-05-27",
+      "units": 8,
+      "heightPercent": 100
+    },
+    {
+      "firstDay": "2026-05-28",
+      "lastDay": "2026-05-28",
+      "units": 5,
+      "heightPercent": 62
+    },
+    {
+      "firstDay": "2026-05-29",
+      "lastDay": "2026-05-29",
+      "units": 0,
+      "heightPercent": 0
+    },
+    {
+      "firstDay": "2026-06-01",
+      "lastDay": "2026-06-01",
+      "units": 3,
+      "heightPercent": 37
+    },
+    {
+      "firstDay": "2026-06-02",
+      "lastDay": "2026-06-02",
+      "units": 0,
+      "heightPercent": 0
+    },
+    {
+      "firstDay": "2026-06-03",
+      "lastDay": "2026-06-03",
+      "units": 8,
+      "heightPercent": 100
+    },
+    {
+      "firstDay": "2026-06-04",
+      "lastDay": "2026-06-04",
+      "units": 5,
+      "heightPercent": 62
+    },
+    {
+      "firstDay": "2026-06-05",
+      "lastDay": "2026-06-05",
+      "units": 0,
+      "heightPercent": 0
+    },
+    {
+      "firstDay": "2026-06-08",
+      "lastDay": "2026-06-08",
+      "units": 3,
+      "heightPercent": 37
+    },
+    {
+      "firstDay": "2026-06-09",
+      "lastDay": "2026-06-09",
+      "units": 0,
+      "heightPercent": 0
+    },
+    {
+      "firstDay": "2026-06-10",
+      "lastDay": "2026-06-10",
+      "units": 8,
+      "heightPercent": 100
+    },
+    {
+      "firstDay": "2026-06-11",
+      "lastDay": "2026-06-11",
+      "units": 5,
+      "heightPercent": 62
+    },
+    {
+      "firstDay": "2026-06-12",
+      "lastDay": "2026-06-12",
+      "units": 0,
+      "heightPercent": 0
+    },
+    {
+      "firstDay": "2026-06-15",
+      "lastDay": "2026-06-15",
+      "units": 3,
+      "heightPercent": 37
+    },
+    {
+      "firstDay": "2026-06-16",
+      "lastDay": "2026-06-16",
+      "units": 0,
+      "heightPercent": 0
+    },
+    {
+      "firstDay": "2026-06-17",
+      "lastDay": "2026-06-17",
+      "units": 8,
+      "heightPercent": 100
+    },
+    {
+      "firstDay": "2026-06-18",
+      "lastDay": "2026-06-18",
+      "units": 5,
+      "heightPercent": 62
+    },
+    {
+      "firstDay": "2026-06-19",
+      "lastDay": "2026-06-19",
+      "units": 0,
+      "heightPercent": 0
+    },
+    {
+      "firstDay": "2026-06-22",
+      "lastDay": "2026-06-22",
+      "units": 3,
+      "heightPercent": 37
+    },
+    {
+      "firstDay": "2026-06-23",
+      "lastDay": "2026-06-23",
+      "units": 0,
+      "heightPercent": 0
+    },
+    {
+      "firstDay": "2026-06-24",
+      "lastDay": "2026-06-24",
+      "units": 8,
+      "heightPercent": 100
+    },
+    {
+      "firstDay": "2026-06-25",
+      "lastDay": "2026-06-25",
+      "units": 5,
+      "heightPercent": 62
+    },
+    {
+      "firstDay": "2026-06-26",
+      "lastDay": "2026-06-26",
+      "units": 0,
+      "heightPercent": 0
+    },
+    {
+      "firstDay": "2026-06-29",
+      "lastDay": "2026-06-29",
+      "units": 3,
+      "heightPercent": 37
+    },
+    {
+      "firstDay": "2026-06-30",
+      "lastDay": "2026-06-30",
+      "units": 0,
+      "heightPercent": 0
+    },
+    {
+      "firstDay": "2026-07-01",
+      "lastDay": "2026-07-01",
+      "units": 8,
+      "heightPercent": 100
+    },
+    {
+      "firstDay": "2026-07-02",
+      "lastDay": "2026-07-02",
+      "units": 5,
+      "heightPercent": 62
+    },
+    {
+      "firstDay": "2026-07-03",
+      "lastDay": "2026-07-03",
+      "units": 0,
+      "heightPercent": 0
+    },
+    {
+      "firstDay": "2026-07-06",
+      "lastDay": "2026-07-06",
+      "units": 3,
+      "heightPercent": 37
+    },
+    {
+      "firstDay": "2026-07-07",
+      "lastDay": "2026-07-07",
+      "units": 0,
+      "heightPercent": 0
+    },
+    {
+      "firstDay": "2026-07-08",
+      "lastDay": "2026-07-08",
+      "units": 8,
+      "heightPercent": 100
+    },
+    {
+      "firstDay": "2026-07-09",
+      "lastDay": "2026-07-09",
+      "units": 5,
+      "heightPercent": 62
+    },
+    {
+      "firstDay": "2026-07-10",
+      "lastDay": "2026-07-10",
+      "units": 0,
+      "heightPercent": 0
+    },
+    {
+      "firstDay": "2026-07-13",
+      "lastDay": "2026-07-13",
+      "units": 3,
+      "heightPercent": 37
+    },
+    {
+      "firstDay": "2026-07-14",
+      "lastDay": "2026-07-14",
+      "units": 0,
+      "heightPercent": 0
+    },
+    {
+      "firstDay": "2026-07-15",
+      "lastDay": "2026-07-15",
+      "units": 8,
+      "heightPercent": 100
+    },
+    {
+      "firstDay": "2026-07-16",
+      "lastDay": "2026-07-16",
+      "units": 5,
+      "heightPercent": 62
+    },
+    {
+      "firstDay": "2026-07-17",
+      "lastDay": "2026-07-17",
+      "units": 0,
+      "heightPercent": 0
+    },
+    {
+      "firstDay": "2026-07-20",
+      "lastDay": "2026-07-20",
+      "units": 3,
+      "heightPercent": 37
+    },
+    {
+      "firstDay": "2026-07-21",
+      "lastDay": "2026-07-21",
+      "units": 0,
+      "heightPercent": 0
+    },
+    {
+      "firstDay": "2026-07-22",
+      "lastDay": "2026-07-22",
+      "units": 8,
+      "heightPercent": 100
+    },
+    {
+      "firstDay": "2026-07-23",
+      "lastDay": "2026-07-23",
+      "units": 5,
+      "heightPercent": 62
+    },
+    {
+      "firstDay": "2026-07-24",
+      "lastDay": "2026-07-24",
+      "units": 0,
+      "heightPercent": 0
+    },
+    {
+      "firstDay": "2026-07-27",
+      "lastDay": "2026-07-27",
+      "units": 3,
+      "heightPercent": 37
+    },
+    {
+      "firstDay": "2026-07-28",
+      "lastDay": "2026-07-28",
+      "units": 0,
+      "heightPercent": 0
+    },
+    {
+      "firstDay": "2026-07-29",
+      "lastDay": "2026-07-29",
+      "units": 8,
+      "heightPercent": 100
+    },
+    {
+      "firstDay": "2026-07-30",
+      "lastDay": "2026-07-30",
+      "units": 5,
+      "heightPercent": 62
+    },
+    {
+      "firstDay": "2026-07-31",
+      "lastDay": "2026-07-31",
+      "units": 0,
+      "heightPercent": 0
+    },
+    {
+      "firstDay": "2026-08-03",
+      "lastDay": "2026-08-03",
+      "units": 3,
+      "heightPercent": 37
+    },
+    {
+      "firstDay": "2026-08-04",
+      "lastDay": "2026-08-04",
+      "units": 0,
+      "heightPercent": 0
+    },
+    {
+      "firstDay": "2026-08-05",
+      "lastDay": "2026-08-05",
+      "units": 8,
+      "heightPercent": 100
+    },
+    {
+      "firstDay": "2026-08-06",
+      "lastDay": "2026-08-06",
+      "units": 5,
+      "heightPercent": 62
+    },
+    {
+      "firstDay": "2026-08-07",
+      "lastDay": "2026-08-07",
+      "units": 0,
+      "heightPercent": 0
+    },
+    {
+      "firstDay": "2026-08-10",
+      "lastDay": "2026-08-10",
+      "units": 3,
+      "heightPercent": 37
+    },
+    {
+      "firstDay": "2026-08-11",
+      "lastDay": "2026-08-11",
+      "units": 0,
+      "heightPercent": 0
+    },
+    {
+      "firstDay": "2026-08-12",
+      "lastDay": "2026-08-12",
+      "units": 8,
+      "heightPercent": 100
+    },
+    {
+      "firstDay": "2026-08-13",
+      "lastDay": "2026-08-13",
+      "units": 5,
+      "heightPercent": 62
+    },
+    {
+      "firstDay": "2026-08-14",
+      "lastDay": "2026-08-14",
+      "units": 0,
+      "heightPercent": 0
+    },
+    {
+      "firstDay": "2026-08-17",
+      "lastDay": "2026-08-17",
+      "units": 3,
+      "heightPercent": 37
+    },
+    {
+      "firstDay": "2026-08-18",
+      "lastDay": "2026-08-18",
+      "units": 0,
+      "heightPercent": 0
+    },
+    {
+      "firstDay": "2026-08-19",
+      "lastDay": "2026-08-19",
+      "units": 8,
+      "heightPercent": 100
+    },
+    {
+      "firstDay": "2026-08-20",
+      "lastDay": "2026-08-20",
+      "units": 5,
+      "heightPercent": 62
+    },
+    {
+      "firstDay": "2026-08-21",
+      "lastDay": "2026-08-21",
+      "units": 0,
+      "heightPercent": 0
+    },
+    {
+      "firstDay": "2026-08-24",
+      "lastDay": "2026-08-24",
+      "units": 3,
+      "heightPercent": 37
+    },
+    {
+      "firstDay": "2026-08-25",
+      "lastDay": "2026-08-25",
+      "units": 0,
+      "heightPercent": 0
+    },
+    {
+      "firstDay": "2026-08-26",
+      "lastDay": "2026-08-26",
+      "units": 8,
+      "heightPercent": 100
+    },
+    {
+      "firstDay": "2026-08-27",
+      "lastDay": "2026-08-27",
+      "units": 5,
+      "heightPercent": 62
+    },
+    {
+      "firstDay": "2026-08-28",
+      "lastDay": "2026-08-28",
+      "units": 0,
+      "heightPercent": 0
+    },
+    {
+      "firstDay": "2026-08-31",
+      "lastDay": "2026-08-31",
+      "units": 3,
+      "heightPercent": 37
+    },
+    {
+      "firstDay": "2026-09-01",
+      "lastDay": "2026-09-01",
+      "units": 0,
+      "heightPercent": 0
+    },
+    {
+      "firstDay": "2026-09-02",
+      "lastDay": "2026-09-02",
+      "units": 8,
+      "heightPercent": 100
+    },
+    {
+      "firstDay": "2026-09-03",
+      "lastDay": "2026-09-03",
+      "units": 5,
+      "heightPercent": 62
+    },
+    {
+      "firstDay": "2026-09-04",
+      "lastDay": "2026-09-04",
+      "units": 0,
+      "heightPercent": 0
+    },
+    {
+      "firstDay": "2026-09-07",
+      "lastDay": "2026-09-07",
+      "units": 3,
+      "heightPercent": 37
+    },
+    {
+      "firstDay": "2026-09-08",
+      "lastDay": "2026-09-08",
+      "units": 0,
+      "heightPercent": 0
+    },
+    {
+      "firstDay": "2026-09-09",
+      "lastDay": "2026-09-09",
+      "units": 8,
+      "heightPercent": 100
+    },
+    {
+      "firstDay": "2026-09-10",
+      "lastDay": "2026-09-10",
+      "units": 5,
+      "heightPercent": 62
+    },
+    {
+      "firstDay": "2026-09-11",
+      "lastDay": "2026-09-11",
+      "units": 0,
+      "heightPercent": 0
+    },
+    {
+      "firstDay": "2026-09-14",
+      "lastDay": "2026-09-14",
+      "units": 3,
+      "heightPercent": 37
+    },
+    {
+      "firstDay": "2026-09-15",
+      "lastDay": "2026-09-15",
+      "units": 0,
+      "heightPercent": 0
+    },
+    {
+      "firstDay": "2026-09-16",
+      "lastDay": "2026-09-16",
+      "units": 8,
+      "heightPercent": 100
+    },
+    {
+      "firstDay": "2026-09-17",
+      "lastDay": "2026-09-17",
+      "units": 5,
+      "heightPercent": 62
+    },
+    {
+      "firstDay": "2026-09-18",
+      "lastDay": "2026-09-18",
+      "units": 0,
+      "heightPercent": 0
+    },
+    {
+      "firstDay": "2026-09-21",
+      "lastDay": "2026-09-21",
+      "units": 3,
+      "heightPercent": 37
+    },
+    {
+      "firstDay": "2026-09-22",
+      "lastDay": "2026-09-22",
+      "units": 0,
+      "heightPercent": 0
+    },
+    {
+      "firstDay": "2026-09-23",
+      "lastDay": "2026-09-23",
+      "units": 8,
+      "heightPercent": 100
+    },
+    {
+      "firstDay": "2026-09-24",
+      "lastDay": "2026-09-24",
+      "units": 5,
+      "heightPercent": 62
+    },
+    {
+      "firstDay": "2026-09-25",
+      "lastDay": "2026-09-25",
+      "units": 0,
+      "heightPercent": 0
+    },
+    {
+      "firstDay": "2026-09-28",
+      "lastDay": "2026-09-28",
+      "units": 3,
+      "heightPercent": 37
+    },
+    {
+      "firstDay": "2026-09-29",
+      "lastDay": "2026-09-29",
+      "units": 0,
+      "heightPercent": 0
+    },
+    {
+      "firstDay": "2026-09-30",
+      "lastDay": "2026-09-30",
+      "units": 8,
+      "heightPercent": 100
+    },
+    {
+      "firstDay": "2026-10-01",
+      "lastDay": "2026-10-01",
+      "units": 5,
+      "heightPercent": 62
+    },
+    {
+      "firstDay": "2026-10-02",
+      "lastDay": "2026-10-02",
+      "units": 0,
+      "heightPercent": 0
+    },
+    {
+      "firstDay": "2026-10-05",
+      "lastDay": "2026-10-05",
+      "units": 3,
+      "heightPercent": 37
+    },
+    {
+      "firstDay": "2026-10-06",
+      "lastDay": "2026-10-06",
+      "units": 0,
+      "heightPercent": 0
+    },
+    {
+      "firstDay": "2026-10-07",
+      "lastDay": "2026-10-07",
+      "units": 8,
+      "heightPercent": 100
+    },
+    {
+      "firstDay": "2026-10-08",
+      "lastDay": "2026-10-08",
+      "units": 5,
+      "heightPercent": 62
+    },
+    {
+      "firstDay": "2026-10-09",
+      "lastDay": "2026-10-09",
+      "units": 0,
+      "heightPercent": 0
+    },
+    {
+      "firstDay": "2026-10-12",
+      "lastDay": "2026-10-12",
+      "units": 3,
+      "heightPercent": 37
+    },
+    {
+      "firstDay": "2026-10-13",
+      "lastDay": "2026-10-13",
+      "units": 0,
+      "heightPercent": 0
+    },
+    {
+      "firstDay": "2026-10-14",
+      "lastDay": "2026-10-14",
+      "units": 8,
+      "heightPercent": 100
+    },
+    {
+      "firstDay": "2026-10-15",
+      "lastDay": "2026-10-15",
+      "units": 5,
+      "heightPercent": 62
+    },
+    {
+      "firstDay": "2026-10-16",
+      "lastDay": "2026-10-16",
+      "units": 0,
+      "heightPercent": 0
+    },
+    {
+      "firstDay": "2026-10-19",
+      "lastDay": "2026-10-19",
+      "units": 3,
+      "heightPercent": 37
+    },
+    {
+      "firstDay": "2026-10-20",
+      "lastDay": "2026-10-20",
+      "units": 0,
+      "heightPercent": 0
+    },
+    {
+      "firstDay": "2026-10-21",
+      "lastDay": "2026-10-21",
+      "units": 8,
+      "heightPercent": 100
+    },
+    {
+      "firstDay": "2026-10-22",
+      "lastDay": "2026-10-22",
+      "units": 5,
+      "heightPercent": 62
+    },
+    {
+      "firstDay": "2026-10-23",
+      "lastDay": "2026-10-23",
+      "units": 0,
+      "heightPercent": 0
+    },
+    {
+      "firstDay": "2026-10-26",
+      "lastDay": "2026-10-26",
+      "units": 3,
+      "heightPercent": 37
+    },
+    {
+      "firstDay": "2026-10-27",
+      "lastDay": "2026-10-27",
+      "units": 0,
+      "heightPercent": 0
+    },
+    {
+      "firstDay": "2026-10-28",
+      "lastDay": "2026-10-28",
+      "units": 8,
+      "heightPercent": 100
+    },
+    {
+      "firstDay": "2026-10-29",
+      "lastDay": "2026-10-29",
+      "units": 5,
+      "heightPercent": 62
+    },
+    {
+      "firstDay": "2026-10-30",
+      "lastDay": "2026-10-30",
+      "units": 0,
+      "heightPercent": 0
+    },
+    {
+      "firstDay": "2026-11-02",
+      "lastDay": "2026-11-02",
+      "units": 3,
+      "heightPercent": 37
+    },
+    {
+      "firstDay": "2026-11-03",
+      "lastDay": "2026-11-03",
+      "units": 0,
+      "heightPercent": 0
+    },
+    {
+      "firstDay": "2026-11-04",
+      "lastDay": "2026-11-04",
+      "units": 8,
+      "heightPercent": 100
+    },
+    {
+      "firstDay": "2026-11-05",
+      "lastDay": "2026-11-05",
+      "units": 5,
+      "heightPercent": 62
+    },
+    {
+      "firstDay": "2026-11-06",
+      "lastDay": "2026-11-06",
+      "units": 0,
+      "heightPercent": 0
+    },
+    {
+      "firstDay": "2026-11-09",
+      "lastDay": "2026-11-09",
+      "units": 3,
+      "heightPercent": 37
+    },
+    {
+      "firstDay": "2026-11-10",
+      "lastDay": "2026-11-10",
+      "units": 0,
+      "heightPercent": 0
+    },
+    {
+      "firstDay": "2026-11-11",
+      "lastDay": "2026-11-11",
+      "units": 8,
+      "heightPercent": 100
+    },
+    {
+      "firstDay": "2026-11-12",
+      "lastDay": "2026-11-12",
+      "units": 5,
+      "heightPercent": 62
+    },
+    {
+      "firstDay": "2026-11-13",
+      "lastDay": "2026-11-13",
+      "units": 0,
+      "heightPercent": 0
+    },
+    {
+      "firstDay": "2026-11-16",
+      "lastDay": "2026-11-16",
+      "units": 3,
+      "heightPercent": 37
+    },
+    {
+      "firstDay": "2026-11-17",
+      "lastDay": "2026-11-17",
+      "units": 0,
+      "heightPercent": 0
+    },
+    {
+      "firstDay": "2026-11-18",
+      "lastDay": "2026-11-18",
+      "units": 8,
+      "heightPercent": 100
+    },
+    {
+      "firstDay": "2026-11-19",
+      "lastDay": "2026-11-19",
+      "units": 5,
+      "heightPercent": 62
+    },
+    {
+      "firstDay": "2026-11-20",
+      "lastDay": "2026-11-20",
+      "units": 0,
+      "heightPercent": 0
+    },
+    {
+      "firstDay": "2026-11-23",
+      "lastDay": "2026-11-23",
+      "units": 3,
+      "heightPercent": 37
+    },
+    {
+      "firstDay": "2026-11-24",
+      "lastDay": "2026-11-24",
+      "units": 0,
+      "heightPercent": 0
+    },
+    {
+      "firstDay": "2026-11-25",
+      "lastDay": "2026-11-25",
+      "units": 8,
+      "heightPercent": 100
+    },
+    {
+      "firstDay": "2026-11-26",
+      "lastDay": "2026-11-26",
+      "units": 5,
+      "heightPercent": 62
+    },
+    {
+      "firstDay": "2026-11-27",
+      "lastDay": "2026-11-27",
+      "units": 0,
+      "heightPercent": 0
+    }
+  ],
+  "band": {
+    "low": 0,
+    "high": 5,
+    "lowPercent": 0,
+    "highPercent": 62
+  }
+}
