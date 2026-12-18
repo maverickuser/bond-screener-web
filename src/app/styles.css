@@ -703,28 +703,32 @@ th.col-volume select {
 .glossary-backdrop {
   position: fixed;
   inset: 0;
-  z-index: 50;
-  display: grid;
-  place-items: center;
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  justify-content: center;
   padding: 1rem;
   background: var(--backdrop);
 }
 
 .glossary {
-  width: min(45rem, 100%);
-  max-height: calc(100vh - 2rem);
-  max-height: calc(100dvh - 2rem);
-  overflow: auto;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  max-width: 45rem;
+  max-height: 85vh;
+  max-height: 85dvh;
   border-radius: 0.75rem;
-  padding: 1rem 1.25rem 1.25rem;
   background: var(--bg);
 }
 
 .glossary-header {
   display: flex;
-  align-items: flex-start;
+  align-items: center;
   justify-content: space-between;
   gap: 1rem;
+  padding: 0.75rem 1.25rem;
+  border-bottom: 1px solid var(--border);
 }
 
 .glossary-header h2 {
@@ -733,9 +737,13 @@ th.col-volume select {
 }
 
 .glossary-terms {
+  flex: 1 1 auto;
   display: grid;
   gap: 0.875rem;
-  margin: 1rem 0 0;
+  margin: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 1rem 1.25rem 1.25rem;
 }
 
 .glossary-terms dt {

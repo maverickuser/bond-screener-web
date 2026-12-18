@@ -14,8 +14,9 @@ export interface GlossaryDialogProps {
 
 /**
  * GlossaryDialog renders an open modal dialog titled "Bond terms in plain words": a close button
- * and every glossary term with its meaning and note. Mounting focuses the close button; Tab and
- * Shift+Tab wrap inside it; Esc, the close button and a click on the backdrop call `onClose`.
+ * and every glossary term with its meaning and note, in a list that scrolls on its own and is a Tab
+ * stop. Mounting focuses the close button; Tab and Shift+Tab wrap between the two; Esc, the close
+ * button and a click on the backdrop call `onClose`.
  */
 export function GlossaryDialog({ onClose }: GlossaryDialogProps) {
   const closeRef = useRef<HTMLButtonElement>(null);
@@ -57,7 +58,8 @@ export function GlossaryDialog({ onClose }: GlossaryDialogProps) {
             Close
           </button>
         </div>
-        <dl className="glossary-terms">
+        {/* The list scrolls on its own, so it is a Tab stop: keyboard users can scroll it. */}
+        <dl className="glossary-terms" tabIndex={0} aria-label="Terms">
           {GLOSSARY.map((entry) => (
             <div key={entry.term}>
               <dt>{entry.term}</dt>

@@ -64,15 +64,18 @@ describe('U-WEB-22 GlossaryDialog', () => {
     expect(onClose).not.toHaveBeenCalled();
   });
 
-  it('keeps Tab and Shift+Tab on its one control', () => {
+  it('wraps Tab and Shift+Tab between Close and the scrolling list of terms', () => {
     render(<GlossaryDialog onClose={() => {}} />);
     const dialog = screen.getByRole('dialog');
     const close = screen.getByRole('button', { name: 'Close' });
+    const list = document.querySelector('.glossary-terms') as HTMLElement;
+    expect(list.getAttribute('aria-label')).toBe('Terms');
 
+    expect(fireEvent.keyDown(dialog, { key: 'Tab', shiftKey: true })).toBe(false);
+    expect(document.activeElement).toBe(list);
     expect(fireEvent.keyDown(dialog, { key: 'Tab' })).toBe(false);
     expect(document.activeElement).toBe(close);
-    expect(fireEvent.keyDown(dialog, { key: 'Tab', shiftKey: true })).toBe(false);
-    expect(document.activeElement).toBe(close);
+    expect(fireEvent.keyDown(dialog, { key: 'Tab' })).toBe(true);
     expect(fireEvent.keyDown(dialog, { key: 'a' })).toBe(true);
   });
 });
