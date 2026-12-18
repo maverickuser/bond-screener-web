@@ -1,6 +1,6 @@
 // I-WEB-15 (decision 0003; LLD 4.2 "Glossary", "Rating pill", "Row detail"): the header's glossary
 // opens a modal that holds focus, closes by Esc and returns focus, and axe finds no violation with
-// it open in either theme; the start note shows under the title; the rating column shows a pill
+// it open in either theme, in every browser; the start note shows under the title; the rating column shows a pill
 // tinted by grade; the bond page, not the row detail, starts with the How to buy card (decision
 // 0008). No axe rule is disabled.
 import AxeBuilder from '@axe-core/playwright';
@@ -17,10 +17,9 @@ async function axeViolations(page: Page): Promise<string[]> {
 }
 
 for (const theme of ['light', 'dark'] as const) {
-  test(`I-WEB-15: the glossary opens as a modal, holds focus, closes by Esc and passes axe in the ${theme} theme`, async ({
+  test(`I-WEB-15: the glossary opens as a modal, holds focus and closes by Esc in the ${theme} theme`, async ({
     page,
     baseURL,
-    browserName,
   }) => {
     await page.emulateMedia({ colorScheme: theme, reducedMotion: 'reduce' });
     await openScreener(page, originOf(baseURL));
@@ -31,11 +30,6 @@ for (const theme of ['light', 'dark'] as const) {
     await expect(dialog).toBeVisible();
     await expect(dialog.getByRole('button', { name: 'Close' })).toBeFocused();
     await expect(dialog.locator('dt')).toHaveCount(12);
-    // Firefox's page crashes while axe scans the open glossary (CI, PR #27); the scan runs in
-    // Chromium and WebKit, and the behaviour below runs everywhere. Tracked in tech-debt.md.
-    if (browserName !== 'firefox') {
-      expect(await axeViolations(page)).toEqual([]);
-    }
 
     await page.keyboard.press('Tab');
     await expect(dialog.locator('.glossary-terms')).toBeFocused();
@@ -44,6 +38,22 @@ for (const theme of ['light', 'dark'] as const) {
     await page.keyboard.press('Escape');
     await expect(dialog).toHaveCount(0);
     await expect(button).toBeFocused();
+  });
+}
+
+for (const theme of ['light', 'dark'] as const) {
+  test(`I-WEB-15: axe-core finds no violation with the glossary open in the ${theme} theme`, async ({
+    page,
+    baseURL,
+  }) => {
+    // Elements are found by class, never by accessible name: in Firefox a role query by name and
+    // an axe scan of the same document crash the page (tech-debt.md), which is why this scan was
+    // once skipped there. It now runs in every browser.
+    await page.emulateMedia({ colorScheme: theme, reducedMotion: 'reduce' });
+    await openScreener(page, originOf(baseURL));
+    await page.locator('.site-title button').click();
+    await expect(page.locator('.glossary dt')).toHaveCount(12);
+    expect(await axeViolations(page)).toEqual([]);
   });
 }
 
