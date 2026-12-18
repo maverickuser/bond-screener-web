@@ -10,6 +10,7 @@ import {
   DRAWER_MEDIA_QUERY,
   Footer,
   ScreenerLayout,
+  StartNote,
   type ScreenerLayoutProps,
 } from './ScreenerLayout';
 
@@ -261,11 +262,24 @@ describe('FilterDrawer', () => {
 });
 
 describe('Footer', () => {
-  it('says "Not investment advice." with a one-line data note', () => {
+  it('says "Not investment advice." with the risk and data note, naming no data source', () => {
     render(<Footer />);
     const text = screen.getByRole('contentinfo').textContent;
     expect(text).toBe(
-      'Not investment advice. Data is shown as recorded and may be incomplete or out of date.',
+      'Not investment advice. Ratings are the opinions of rating agencies. Prices and volumes are shown as recorded and may be incomplete or out of date. Bonds carry risk, including the loss of some or all of your money. Check current prices and the offer documents, and speak to a SEBI-registered adviser if you are unsure.',
     );
+    expect(text).not.toMatch(/NSDL|BSE|NSE|exchange records/);
+  });
+});
+
+describe('StartNote (decision 0003)', () => {
+  it('says one bond is enough to start, with the title in bold', () => {
+    render(<StartNote />);
+    expect(screen.getByText('You can start with a single bond.').tagName).toBe('STRONG');
+    expect(
+      screen.getByText(
+        /All bonds here are listed, and the minimum when you buy on the exchange is 1 bond/,
+      ),
+    ).toBeTruthy();
   });
 });

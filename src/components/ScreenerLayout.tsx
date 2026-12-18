@@ -10,8 +10,26 @@ export const DRAWER_MEDIA_QUERY = '(max-width: 900px)';
 /** CARDS_MEDIA_QUERY matches the widths at which rows render as cards (`layout="cards"`, AC-19). */
 export const CARDS_MEDIA_QUERY = '(max-width: 700px)';
 
-/** FOOTER_NOTE is the footer's one-line data note (AC-20). */
-export const FOOTER_NOTE = 'Data is shown as recorded and may be incomplete or out of date.';
+/**
+ * FOOTER_NOTE is the footer's risk and data note (AC-20, decision 0003). It names no data source:
+ * ratings come from the depository dataset, not from the agencies directly.
+ */
+export const FOOTER_NOTE =
+  'Ratings are the opinions of rating agencies. Prices and volumes are shown as recorded and may be incomplete or out of date. Bonds carry risk, including the loss of some or all of your money. Check current prices and the offer documents, and speak to a SEBI-registered adviser if you are unsure.';
+
+/** START_NOTE_TITLE and START_NOTE are the header's note that one bond is enough to start (decision 0003). */
+export const START_NOTE_TITLE = 'You can start with a single bond.';
+export const START_NOTE =
+  'All bonds here are listed, and the minimum when you buy on the exchange is 1 bond, with a few exceptions.';
+
+/** StartNote renders the header's note that the minimum purchase on the exchange is one bond. */
+export function StartNote() {
+  return (
+    <p className="start-note">
+      <strong>{START_NOTE_TITLE}</strong> {START_NOTE}
+    </p>
+  );
+}
 
 /**
  * ScreenerLayoutProps describe the layout: `narrow` while DRAWER_MEDIA_QUERY matches,
@@ -28,7 +46,7 @@ export interface ScreenerLayoutProps {
   readonly results: ReactNode;
 }
 
-/** Footer says "Not investment advice." with the one-line data note (AC-20). */
+/** Footer says "Not investment advice." with the risk and data note (AC-20). */
 export function Footer() {
   return (
     <footer className="site-footer">

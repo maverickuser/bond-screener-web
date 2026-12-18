@@ -27,6 +27,8 @@ export interface AppDeps {
   /** onPopState calls `listener` after Back or Forward and returns the unsubscribe function. */
   readonly onPopState: (listener: () => void) => () => void;
   readonly createObserver: ObserverFactory;
+  /** copyText writes text to the clipboard (the detail's Copy ISIN button); it rejects on failure. */
+  readonly copyText: (text: string) => Promise<void>;
 }
 
 /** browserTimers are the page's timers. */
@@ -54,5 +56,8 @@ export function browserDeps(): AppDeps {
       };
     },
     createObserver: browserObserver,
+    copyText: async (text) => {
+      await navigator.clipboard.writeText(text);
+    },
   };
 }

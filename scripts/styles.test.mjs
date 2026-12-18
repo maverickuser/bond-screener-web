@@ -79,6 +79,12 @@ const TEXT_PAIRS = [
   ['danger', 'surface'],
   ['danger', 'danger-bg'],
   ['warn-text', 'warn-bg'],
+  ['text', 'info-bg'],
+  ['text', 'grade-aaa'],
+  ['text', 'grade-aa'],
+  ['text', 'grade-a'],
+  ['text', 'grade-bbb'],
+  ['text', 'grade-low'],
 ];
 
 /**
@@ -99,6 +105,16 @@ const BACKGROUNDS = {
   '.bond-detail': ['text', 'surface'],
   '.tag-default': ['danger', 'danger-bg'],
   '.stale-banner': ['warn-text', 'warn-bg'],
+  '.start-note': ['text', 'info-bg'],
+  '.glossary-backdrop': [null, 'backdrop'],
+  '.glossary': ['text', 'bg'],
+  '.rating-pill-aaa': ['text', 'grade-aaa'],
+  '.rating-pill-aa': ['text', 'grade-aa'],
+  '.rating-pill-a': ['text', 'grade-a'],
+  '.rating-pill-bbb': ['text', 'grade-bbb'],
+  '.rating-pill-low': ['text', 'grade-low'],
+  '.rating-pill-none': ['text', 'surface'],
+  '.how-to-buy-note': ['warn-text', 'warn-bg'],
 };
 
 /** UI_PAIRS are borders and focus rings against their backgrounds: AA needs 3:1 (WCAG 1.4.11). */

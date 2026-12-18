@@ -38,6 +38,12 @@
   --warn-text: light-dark(#6b4500, #f6d68b);
   --warn-bg: light-dark(#fff4d6, #33290f);
   --backdrop: light-dark(rgb(0 0 0 / 45%), rgb(0 0 0 / 65%));
+  --info-bg: light-dark(#e7effb, #1c2f4d);
+  --grade-aaa: light-dark(#d3e3fa, #22406b);
+  --grade-aa: light-dark(#e0ecfb, #243a5a);
+  --grade-a: light-dark(#ecf3fc, #27354a);
+  --grade-bbb: light-dark(#fcefcf, #4a3c16);
+  --grade-low: light-dark(#fadad2, #5a2b24);
 }
 
 :root[data-theme='light'] {
@@ -661,4 +667,144 @@ th.col-volume select {
     animation: none !important;
     scroll-behavior: auto !important;
   }
+}
+
+/* Decision 0003: the header's title row and glossary, the start note, the glossary dialog, the
+   rating pill tinted by grade band, and the row detail's How to buy card. */
+.site-title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.5rem 1.5rem;
+}
+
+.site-title h1 {
+  margin: 0 0 0.75rem;
+}
+
+.glossary-button {
+  border: 0;
+  padding: 0.25rem 0;
+  background: none;
+  color: var(--accent);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+.start-note {
+  margin: 0 0 0.75rem;
+  border-radius: 0.375rem;
+  padding: 0.5rem 0.75rem;
+  background: var(--info-bg);
+}
+
+.glossary-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: grid;
+  place-items: center;
+  padding: 1rem;
+  background: var(--backdrop);
+}
+
+.glossary {
+  width: min(45rem, 100%);
+  max-height: calc(100vh - 2rem);
+  max-height: calc(100dvh - 2rem);
+  overflow: auto;
+  border-radius: 0.75rem;
+  padding: 1rem 1.25rem 1.25rem;
+  background: var(--bg);
+}
+
+.glossary-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.glossary-header h2 {
+  margin: 0;
+  font-size: 1.1875rem;
+}
+
+.glossary-terms {
+  display: grid;
+  gap: 0.875rem;
+  margin: 1rem 0 0;
+}
+
+.glossary-terms dt {
+  font-weight: 600;
+}
+
+.glossary-terms dd {
+  margin: 0.125rem 0 0;
+}
+
+.glossary-note {
+  display: block;
+  margin-top: 0.25rem;
+  color: var(--text-muted);
+  font-size: 0.875rem;
+}
+
+.rating-pill {
+  display: inline-block;
+  border-radius: 0.375rem;
+  padding: 0.0625rem 0.4375rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.rating-pill-aaa {
+  background: var(--grade-aaa);
+}
+
+.rating-pill-aa {
+  background: var(--grade-aa);
+}
+
+.rating-pill-a {
+  background: var(--grade-a);
+}
+
+.rating-pill-bbb {
+  background: var(--grade-bbb);
+}
+
+.rating-pill-low {
+  background: var(--grade-low);
+}
+
+.rating-pill-none {
+  background: var(--surface);
+}
+
+.how-to-buy {
+  margin-bottom: 0.75rem;
+}
+
+.how-to-buy h2 {
+  margin: 0 0 0.375rem;
+  font-size: 1rem;
+}
+
+.how-to-buy p {
+  margin: 0.25rem 0;
+}
+
+.how-to-buy-note {
+  border-radius: 0.375rem;
+  padding: 0.5rem 0.75rem;
+  background: var(--warn-bg);
+  color: var(--warn-text);
+}
+
+.copy-button {
+  margin-left: 0.25rem;
 }

@@ -29,7 +29,7 @@ function renderBox(filters: ScreenerFilters, issuers: FacetsView['issuers'] | nu
 /** input returns the search input. */
 function input(): HTMLInputElement {
   return screen.getByRole('searchbox', {
-    name: 'Search issuer, ISIN, BSE code or bond name',
+    name: 'Search issuer, ISIN or BSE code',
   }) as HTMLInputElement;
 }
 

@@ -22,6 +22,21 @@ describe('browserDeps', () => {
     expect(deps.history.query()).toBe(location.search.replace(/^\?/, ''));
   });
 
+  it('copies text through the clipboard, and rejects when the clipboard is missing or refuses', async () => {
+    const writeText = vi.fn(() => Promise.resolve());
+    vi.stubGlobal('navigator', { clipboard: { writeText } });
+    await expect(browserDeps().copyText('INE001A07AB1')).resolves.toBeUndefined();
+    expect(writeText).toHaveBeenCalledWith('INE001A07AB1');
+
+    vi.stubGlobal('navigator', {
+      clipboard: { writeText: () => Promise.reject(new Error('denied')) },
+    });
+    await expect(browserDeps().copyText('INE001A07AB1')).rejects.toThrow('denied');
+
+    vi.stubGlobal('navigator', {});
+    await expect(browserDeps().copyText('INE001A07AB1')).rejects.toBeInstanceOf(TypeError);
+  });
+
   it('reads the clock and the page media queries', () => {
     vi.useFakeTimers({ now: new Date('2026-11-28T06:00:00Z') });
     const matchMedia = vi.fn(() => ({ matches: true }));

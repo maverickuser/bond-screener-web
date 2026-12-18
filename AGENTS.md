@@ -56,7 +56,9 @@ src/
                           format, the view types of rows, groups and facets, presets, active tags,
                           enum labels, column definitions, the cell text of rows, groups and
                           detail, the info buttons' explanations, the histogram bars, the stale
-                          rule (staleness.ts) and the empty-state suggestions (suggestions.ts)
+                          rule (staleness.ts), the empty-state suggestions (suggestions.ts), the
+                          glossary terms (glossary.ts), the rating pill's tone (ratingTone.ts) and
+                          the How to buy note rule (howToBuy.ts)
   api/                    client.ts (ScreenerClient and HttpScreenerClient, the only fetch caller), queries.ts
                           (canonical bonds and facets paths), shape.ts (response shape checks), errors.ts
                           (ApiError kinds), retries.ts (withRetries), contract.test.ts (C-WEB-01: view
@@ -72,8 +74,10 @@ src/
                           columns menu, the results table (sortable headers, group rows,
                           cards, row detail, infinite-scroll sentinel, paging states), the
                           result states (ResultStates.tsx: stale banner, empty state, list states),
-                          and the page layout (ScreenerLayout.tsx: rail or Filters button, footer;
-                          FilterDrawer.tsx: the modal bottom drawer)
+                          the page layout (ScreenerLayout.tsx: rail or Filters button, start note,
+                          footer; FilterDrawer.tsx: the modal bottom drawer), the glossary button
+                          and dialog (Glossary.tsx), the rating pill (RatingPill.tsx) and the
+                          modal focus trap (focusTrap.ts)
   app/                    App.tsx (the screener page joining URL, preferences, query lifecycle and
                           components), hooks.ts (lifecycle state, media queries), deps.ts (injected
                           browser dependencies), mountApp.tsx and the main.tsx entry; styles.css (the

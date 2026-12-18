@@ -3,6 +3,7 @@
 // nothing here filters, sorts or counts.
 import { useEffect, useState } from 'react';
 import { FilterRail } from '../components/FilterRail';
+import { GlossaryButton } from '../components/Glossary';
 import { ResultsHeader } from '../components/ResultsHeader';
 import { ResultsTable } from '../components/ResultsTable';
 import { EmptyState, ListStatus, StaleBanner } from '../components/ResultStates';
@@ -10,6 +11,7 @@ import {
   CARDS_MEDIA_QUERY,
   DRAWER_MEDIA_QUERY,
   ScreenerLayout,
+  StartNote,
 } from '../components/ScreenerLayout';
 import { Toolbar } from '../components/Toolbar';
 import { emptyFilters, type ScreenerFilters } from '../domain/filters';
@@ -132,6 +134,7 @@ function Screener({ deps, lifecycle, landing }: ScreenerProps) {
         onLoadMore={lifecycle.loadMore}
         paging={paging}
         createObserver={deps.createObserver}
+        copyText={deps.copyText}
       />
     );
   // A failed or retried facets call is shown when the list itself is loaded (LLD 4.2).
@@ -143,11 +146,15 @@ function Screener({ deps, lifecycle, landing }: ScreenerProps) {
       matching={facets.data?.totals.matching ?? null}
       header={
         <>
-          <h1>Bond Screener</h1>
+          <div className="site-title">
+            <h1>Bond Screener</h1>
+            <GlossaryButton />
+          </div>
           <StaleBanner
             latestTradeDate={page?.latestTradeDate ?? facets.data?.latestTradeDate ?? null}
             now={deps.now()}
           />
+          <StartNote />
           <ResultsHeader filters={inputs.filters} facets={facets.data} onChange={changeFilters} />
         </>
       }

@@ -2,10 +2,7 @@
 // traps focus and closes by Esc, its close button or "Show N bonds".
 import { useEffect, useId, useRef, type KeyboardEvent, type ReactNode } from 'react';
 import { formatNumber } from '../domain/format';
-
-/** FOCUSABLE selects the drawer's enabled controls, the stops of its focus trap. */
-const FOCUSABLE =
-  'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), [tabindex="0"]';
+import { FOCUSABLE, keepFocusInside } from './focusTrap';
 
 /**
  * FilterDrawerProps hold the match count (`totals.matching`, null before facets load), the close
@@ -46,20 +43,7 @@ export function FilterDrawer({ matching, onClose, children }: FilterDrawerProps)
       onClose();
       return;
     }
-    if (event.key !== 'Tab') {
-      return;
-    }
-    const stops = Array.from(event.currentTarget.querySelectorAll<HTMLElement>(FOCUSABLE));
-    const first = stops[0];
-    const last = stops[stops.length - 1];
-    const active = event.currentTarget.ownerDocument.activeElement;
-    if (event.shiftKey && active === first) {
-      event.preventDefault();
-      last?.focus();
-    } else if (!event.shiftKey && active === last) {
-      event.preventDefault();
-      first?.focus();
-    }
+    keepFocusInside(event);
   }
 
   return (

@@ -1,7 +1,10 @@
-// A bond's row detail (LLD 4.2, AC-7, AC-13): every AC-13 field, every agency's current rating, the
-// recorded default with each agency rating it D, and "Not on record" for fields with no source.
+// A bond's row detail (LLD 4.2, AC-7, AC-13): the How to buy card (decision 0003), every AC-13
+// field, every agency's current rating, the recorded default with each agency rating it D, and
+// "Not on record" for fields with no source.
+import { useId, useState } from 'react';
 import { agencyText, defaultNotes, ratingText } from '../domain/cells';
 import { formatDate, formatNumber, formatRupees, NOT_ON_RECORD } from '../domain/format';
+import { mayBeRestricted } from '../domain/howToBuy';
 import { BACKING_LABELS, ISSUER_TYPE_LABELS, REPAYMENT_PRIORITY_LABELS } from '../domain/labels';
 import type { BondView } from '../domain/viewTypes';
 
@@ -9,6 +12,78 @@ import type { BondView } from '../domain/viewTypes';
 export interface BondDetailProps {
   readonly bond: BondView;
   readonly id: string;
+  /** copyText writes text to the clipboard; without it the card has no Copy button. */
+  readonly copyText?: ((text: string) => Promise<void>) | undefined;
+}
+
+/** COPY_LABELS are the Copy button's text before a copy, after it worked and after it failed. */
+export const COPY_LABELS = {
+  idle: 'Copy ISIN',
+  copied: 'Copied',
+  failed: 'Copy failed: select the ISIN and copy it',
+} as const;
+
+/** CopyButton copies the ISIN and then says whether the copy worked. */
+function CopyButton({
+  isin,
+  copyText,
+}: {
+  readonly isin: string;
+  readonly copyText: (text: string) => Promise<void>;
+}) {
+  const [state, setState] = useState<keyof typeof COPY_LABELS>('idle');
+  return (
+    <button
+      type="button"
+      className="copy-button"
+      onClick={() => {
+        copyText(isin).then(
+          () => {
+            setState('copied');
+          },
+          () => {
+            setState('failed');
+          },
+        );
+      }}
+    >
+      {COPY_LABELS[state]}
+    </button>
+  );
+}
+
+/** RESTRICTED_NOTE warns that a bond may have a higher minimum or a restricted set of buyers. */
+export const RESTRICTED_NOTE =
+  'Some bonds of this kind have a higher minimum or are restricted to certain investors. Check with your broker before you order.';
+
+/**
+ * HowToBuy renders the card: where to buy, the ISIN with its Copy button, the minimum of one bond
+ * at about its last traded price, the advice to place a limit order, and, for a face value of ₹10
+ * lakh or more or a subordinated bond, the restricted-issue note. Prices are formatted as sent.
+ */
+function HowToBuy({ bond, copyText }: Pick<BondDetailProps, 'bond' | 'copyText'>) {
+  const titleId = useId();
+  const price = bond.lastTrade.closePrice;
+  return (
+    <section className="how-to-buy" aria-labelledby={titleId}>
+      <h2 id={titleId}>How to buy</h2>
+      <p>Listed bond. Buy it on the exchange through your broker.</p>
+      <p>
+        ISIN <strong className="how-to-buy-isin">{bond.isin}</strong>{' '}
+        {copyText !== undefined && <CopyButton isin={bond.isin} copyText={copyText} />}
+      </p>
+      <p>
+        {price === null
+          ? 'Minimum: 1 bond.'
+          : `Minimum: 1 bond, about ${formatRupees(price)} at its last trade on ${formatDate(bond.lastTrade.tradeDate)}.`}
+      </p>
+      <p>
+        Search for this ISIN in your broker&apos;s app and place a <strong>limit order</strong>, so
+        you don&apos;t pay more than you intend.
+      </p>
+      {mayBeRestricted(bond) && <p className="how-to-buy-note">{RESTRICTED_NOTE}</p>}
+    </section>
+  );
 }
 
 /** Field renders one labelled value of the detail. */
@@ -22,17 +97,18 @@ function Field({ label, value }: { readonly label: string; readonly value: strin
 }
 
 /**
- * BondDetail renders the detail as a description list: ISIN, BSE scrip code, the lead rating with
+ * BondDetail renders the How to buy card, then the detail as a description list: ISIN, BSE scrip code, the lead rating with
  * its agency, date and outlook, then every agency's current rating; backing, repayment priority,
  * issuer type; the last day's volume, price date, price and face value; income per ₹1 lakh face
  * value; "Default on record" naming each agency rating it D; and "Not on record" for NSE symbol,
  * BSE security name and outstanding principal, which have no source in v1 (AC-7).
  */
-export function BondDetail({ bond, id }: BondDetailProps) {
+export function BondDetail({ bond, id, copyText }: BondDetailProps) {
   const lead = bond.rating;
   const notes = defaultNotes(bond);
   return (
     <div className="bond-detail" id={id}>
+      <HowToBuy bond={bond} copyText={copyText} />
       <dl>
         <Field label="ISIN" value={bond.isin} />
         <Field label="BSE scrip code" value={bond.bseScripCode ?? NOT_ON_RECORD} />

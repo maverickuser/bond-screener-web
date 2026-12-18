@@ -8,6 +8,7 @@ File name: `NNNN-short-title.md`, numbered from `0001`. Each number is used once
 
 - [0001 — A static React thin client on S3 and CloudFront](0001-static-thin-client-on-s3-cloudfront.md)
 - [0002 — Merge without deploying until the OIDC role and secrets exist](0002-deploy-inactive-until-oidc-role.md)
+- [0003 — Add the reference prototype's UI that needs no new data](0003-prototype-ui-gaps-without-data.md)
 
 ## Template
 
