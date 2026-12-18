@@ -5,6 +5,7 @@
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { FilterDrawer, showLabel } from './FilterDrawer';
+import { GLOSSARY_BUTTON_LABEL } from './Glossary';
 import {
   CARDS_MEDIA_QUERY,
   DRAWER_MEDIA_QUERY,
@@ -69,7 +70,9 @@ describe('ScreenerLayout', () => {
     const aside = screen.getByRole('complementary', { name: 'Filters' });
     expect(within(aside).getByRole('spinbutton', { name: 'Coupon rate minimum' })).toBeTruthy();
     expect(within(screen.getByRole('main')).getByText('Results')).toBeTruthy();
-    expect(screen.getByRole('main').textContent).toBe('HeaderToolbarResults');
+    expect(screen.getByRole('main').textContent).toBe(
+      'Bond ScreenerNew to bonds? Learn the termsHeaderToolbarResults',
+    );
     expect(screen.queryByRole('button', { name: 'Filters' })).toBeNull();
   });
 
@@ -281,5 +284,27 @@ describe('StartNote (decision 0003)', () => {
         /All bonds here are listed, and the minimum when you buy on the exchange is 1 bond/,
       ),
     ).toBeTruthy();
+  });
+});
+
+describe('U-WEB-22 glossary in the layout (decision 0003)', () => {
+  it('shows the title with the glossary button, opens it modally over an inert page, and returns focus on close', () => {
+    renderLayout();
+    expect(screen.getByRole('heading', { level: 1, name: 'Bond Screener' })).toBeTruthy();
+    const button = screen.getByRole('button', { name: GLOSSARY_BUTTON_LABEL });
+    expect(button.getAttribute('aria-haspopup')).toBe('dialog');
+    expect(button.getAttribute('aria-expanded')).toBe('false');
+
+    fireEvent.click(button);
+    const dialog = screen.getByRole('dialog', { name: 'Bond terms in plain words' });
+    expect(dialog.getAttribute('aria-modal')).toBe('true');
+    expect(document.querySelector('.screener-page')?.hasAttribute('inert')).toBe(true);
+    expect(button.getAttribute('aria-expanded')).toBe('true');
+    expect(document.activeElement).toBe(within(dialog).getByRole('button', { name: 'Close' }));
+
+    fireEvent.keyDown(dialog, { key: 'Escape' });
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(document.querySelector('.screener-page')?.hasAttribute('inert')).toBe(false);
+    expect(document.activeElement).toBe(button);
   });
 });

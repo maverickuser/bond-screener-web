@@ -3,6 +3,7 @@
 // DRAWER_MEDIA_QUERY and passes the header, toolbar, rail and results as elements.
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { FilterDrawer } from './FilterDrawer';
+import { GLOSSARY_BUTTON_LABEL, GlossaryDialog } from './Glossary';
 
 /** DRAWER_MEDIA_QUERY matches the widths at which the rail becomes a bottom drawer (AC-19). */
 export const DRAWER_MEDIA_QUERY = '(max-width: 900px)';
@@ -58,7 +59,9 @@ export function Footer() {
 }
 
 /**
- * ScreenerLayout renders the header, toolbar and results in `main`, with the rail beside them in an
+ * ScreenerLayout renders, in `main`, the title row ("Bond Screener" and the "New to bonds? Learn the
+ * terms" button, which opens the modal glossary with the rest of the page inert and returns focus
+ * to the button on close), then the header, toolbar and results, with the rail beside them in an
  * aside labelled "Filters" (left out while `filtersHidden`), then the footer. While `narrow`, a
  * Filters button replaces the aside and opens the rail in the drawer; the rest of the page is inert
  * while it is open, and closing it returns focus to the button. Widening the page closes it and, when
@@ -71,6 +74,9 @@ export function ScreenerLayout(props: ScreenerLayoutProps) {
   const asideRef = useRef<HTMLElement>(null);
   const returnFocusRef = useRef(false);
   const open = narrow && drawerOpen;
+  const [glossaryOpen, setGlossaryOpen] = useState(false);
+  const glossaryButtonRef = useRef<HTMLButtonElement>(null);
+  const returnGlossaryFocusRef = useRef(false);
 
   useEffect(() => {
     if (narrow || !drawerOpen) {
@@ -92,6 +98,20 @@ export function ScreenerLayout(props: ScreenerLayoutProps) {
     }
   }, [open]);
 
+  // The glossary returns focus to its button once the page is no longer inert, as the drawer does.
+  useEffect(() => {
+    if (!glossaryOpen && returnGlossaryFocusRef.current) {
+      returnGlossaryFocusRef.current = false;
+      glossaryButtonRef.current?.focus();
+    }
+  }, [glossaryOpen]);
+
+  /** closeGlossary closes the glossary and asks for focus to return to its button. */
+  function closeGlossary(): void {
+    returnGlossaryFocusRef.current = true;
+    setGlossaryOpen(false);
+  }
+
   /** closeDrawer closes the drawer and asks for focus to return to the Filters button. */
   function closeDrawer(): void {
     returnFocusRef.current = true;
@@ -100,7 +120,7 @@ export function ScreenerLayout(props: ScreenerLayoutProps) {
 
   return (
     <div className="screener">
-      <div className="screener-page" inert={open}>
+      <div className="screener-page" inert={open || glossaryOpen}>
         {narrow && (
           <button
             type="button"
@@ -122,6 +142,21 @@ export function ScreenerLayout(props: ScreenerLayoutProps) {
             </aside>
           )}
           <main className="results-column">
+            <div className="site-title">
+              <h1>Bond Screener</h1>
+              <button
+                type="button"
+                className="glossary-button"
+                ref={glossaryButtonRef}
+                aria-haspopup="dialog"
+                aria-expanded={glossaryOpen}
+                onClick={() => {
+                  setGlossaryOpen(true);
+                }}
+              >
+                {GLOSSARY_BUTTON_LABEL}
+              </button>
+            </div>
             {header}
             {toolbar}
             {results}
@@ -129,6 +164,7 @@ export function ScreenerLayout(props: ScreenerLayoutProps) {
         </div>
         <Footer />
       </div>
+      {glossaryOpen && <GlossaryDialog onClose={closeGlossary} />}
       {open && (
         <FilterDrawer matching={matching} onClose={closeDrawer}>
           {rail}

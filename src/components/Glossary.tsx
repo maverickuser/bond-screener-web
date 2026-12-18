@@ -1,10 +1,10 @@
-// The glossary (LLD 4.2 "Glossary", decision 0003): a header link-style button, "New to bonds? Learn
-// the terms", that opens a modal dialog of bond terms in plain words.
-import { useEffect, useId, useRef, useState, type KeyboardEvent } from 'react';
+// The glossary (LLD 4.2 "Glossary", decision 0003): the modal dialog of bond terms in plain words,
+// opened by the layout's "New to bonds? Learn the terms" button.
+import { useEffect, useId, useRef, type KeyboardEvent } from 'react';
 import { GLOSSARY } from '../domain/glossary';
 import { keepFocusInside } from './focusTrap';
 
-/** GLOSSARY_BUTTON_LABEL is the header button's text. */
+/** GLOSSARY_BUTTON_LABEL is the text of the layout's button that opens the glossary. */
 export const GLOSSARY_BUTTON_LABEL = 'New to bonds? Learn the terms';
 
 /** GlossaryDialogProps hold the callback that closes the dialog. */
@@ -72,37 +72,5 @@ export function GlossaryDialog({ onClose }: GlossaryDialogProps) {
         </dl>
       </div>
     </div>
-  );
-}
-
-/**
- * GlossaryButton renders "New to bonds? Learn the terms" and, while open, the glossary dialog.
- * Closing the dialog returns focus to the button.
- */
-export function GlossaryButton() {
-  const [open, setOpen] = useState(false);
-  const buttonRef = useRef<HTMLButtonElement>(null);
-  return (
-    <>
-      <button
-        type="button"
-        className="glossary-button"
-        ref={buttonRef}
-        aria-haspopup="dialog"
-        onClick={() => {
-          setOpen(true);
-        }}
-      >
-        {GLOSSARY_BUTTON_LABEL}
-      </button>
-      {open && (
-        <GlossaryDialog
-          onClose={() => {
-            setOpen(false);
-            buttonRef.current?.focus();
-          }}
-        />
-      )}
-    </>
   );
 }

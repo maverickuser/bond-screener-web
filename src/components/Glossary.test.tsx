@@ -1,27 +1,11 @@
 // U-WEB-22: the glossary button and dialog (decision 0003).
-import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { GLOSSARY } from '../domain/glossary';
-import { GLOSSARY_BUTTON_LABEL, GlossaryButton, GlossaryDialog } from './Glossary';
+import { GlossaryDialog } from './Glossary';
 
 afterEach(() => {
   cleanup();
-});
-
-describe('U-WEB-22 GlossaryButton', () => {
-  it('opens the modal glossary, focused on Close, and returns focus to the button on close', () => {
-    render(<GlossaryButton />);
-    const button = screen.getByRole('button', { name: GLOSSARY_BUTTON_LABEL });
-
-    fireEvent.click(button);
-    const dialog = screen.getByRole('dialog', { name: 'Bond terms in plain words' });
-    expect(dialog.getAttribute('aria-modal')).toBe('true');
-    expect(document.activeElement).toBe(within(dialog).getByRole('button', { name: 'Close' }));
-
-    fireEvent.click(within(dialog).getByRole('button', { name: 'Close' }));
-    expect(screen.queryByRole('dialog')).toBeNull();
-    expect(document.activeElement).toBe(button);
-  });
 });
 
 describe('U-WEB-22 GlossaryDialog', () => {

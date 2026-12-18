@@ -3,7 +3,6 @@
 // nothing here filters, sorts or counts.
 import { useEffect, useState } from 'react';
 import { FilterRail } from '../components/FilterRail';
-import { GlossaryButton } from '../components/Glossary';
 import { ResultsHeader } from '../components/ResultsHeader';
 import { ResultsTable } from '../components/ResultsTable';
 import { EmptyState, ListStatus, StaleBanner } from '../components/ResultStates';
@@ -146,10 +145,6 @@ function Screener({ deps, lifecycle, landing }: ScreenerProps) {
       matching={facets.data?.totals.matching ?? null}
       header={
         <>
-          <div className="site-title">
-            <h1>Bond Screener</h1>
-            <GlossaryButton />
-          </div>
           <StaleBanner
             latestTradeDate={page?.latestTradeDate ?? facets.data?.latestTradeDate ?? null}
             now={deps.now()}
