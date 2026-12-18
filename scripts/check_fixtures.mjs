@@ -27,6 +27,7 @@ export const FIXTURE_OPERATIONS = [
   { prefix: 'group-', operationId: 'listScreenerBonds', status: '200' },
   { prefix: 'facets', operationId: 'getScreenerFacets', status: '200' },
   { prefix: 'bond-detail', operationId: 'getScreenerBondDetail', status: '200' },
+  { prefix: 'volumes', operationId: 'getScreenerVolumes', status: '200' },
 ];
 
 /** SCHEMA_ID is the id under which the OpenAPI document is added to Ajv. */

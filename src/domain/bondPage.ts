@@ -3,7 +3,7 @@
 // here adds, multiplies or compares money.
 import { canonicalQuery } from './canonicalQuery';
 import { emptyFilters, filterParams } from './filters';
-import type { PaymentKind, TradingPeriod } from './viewTypes';
+import type { PaymentKind, SeriesPeriod, TradingPeriod, VolumeBucket } from './viewTypes';
 
 /** BOND_PARAM is the query parameter that opens a bond's page: `/?bond=<ISIN>`. */
 export const BOND_PARAM = 'bond';
@@ -59,4 +59,19 @@ export const TRADING_PERIOD_LABELS: Readonly<Record<TradingPeriod, string>> = {
   '1M': '1 month',
   '3M': '3 months',
   '6M': '6 months',
+};
+
+/** CHART_PERIODS are the liquidity chart's windows (decision 0007), with their labels. */
+export const CHART_PERIODS: readonly { readonly value: SeriesPeriod; readonly label: string }[] = [
+  { value: '1M', label: '1 month' },
+  { value: '3M', label: '3 months' },
+  { value: '6M', label: '6 months' },
+  { value: '12M', label: '12 months' },
+];
+
+/** BUCKET_LABELS name each bar length of the liquidity chart. */
+export const BUCKET_LABELS: Readonly<Record<VolumeBucket, string>> = {
+  DAY: 'Daily',
+  WEEK: 'Weekly',
+  MONTH: 'Monthly',
 };

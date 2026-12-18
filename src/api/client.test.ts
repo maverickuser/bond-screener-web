@@ -3,11 +3,17 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { emptyFilters } from '../domain/filters';
 import { DEFAULT_SORT } from '../domain/sort';
-import type { BondDetailView, BondPageView, BondView, FacetsView } from '../domain/viewTypes';
+import type {
+  BondDetailView,
+  BondPageView,
+  BondView,
+  FacetsView,
+  VolumesView,
+} from '../domain/viewTypes';
 import { HttpScreenerClient, TIMEOUT_MS, type FetchFn, type Timers } from './client';
 import { ApiError } from './errors';
 import type { BondsRequest, FacetsRequest } from './queries';
-import { isBondDetail, isBondPage, isFacets } from './shape';
+import { isBondDetail, isBondPage, isFacets, isVolumes } from './shape';
 
 /** bondRow is one bond row with every property present. */
 function bondRow(): BondView {
@@ -39,6 +45,22 @@ function bondRow(): BondView {
     issuerType: 'NON_PSU',
     defaultOnRecord: false,
     creditEnhanced: false,
+  };
+}
+
+/** volumesBody is a volume series with one bar and a band. */
+function volumesBody(): VolumesView {
+  return {
+    latestTradeDate: '2026-11-27',
+    asOfDate: '2026-11-28',
+    scope: 'BOND',
+    period: '3M',
+    bucket: 'DAY',
+    firstDay: '2026-08-28',
+    bondCount: 1,
+    totalUnits: 40,
+    bars: [{ firstDay: '2026-11-27', lastDay: '2026-11-27', units: 40, heightPercent: 100 }],
+    band: { low: 40, high: 40, lowPercent: 100, highPercent: 100 },
   };
 }
 
@@ -277,6 +299,25 @@ describe('HttpScreenerClient requests', () => {
       '/v1/screener/bonds/INE831R08076?quantity=25',
     ]);
     expect(calls[0]?.init.credentials).toBe('omit');
+  });
+
+  it("gets a volume series by the bond's path ISIN, with the choices that are not defaults", async () => {
+    const { client, calls } = clientAnswering(() => json(volumesBody()));
+    await expect(
+      client.getVolumes(
+        { isin: 'INE831R08076', scope: 'BOND', period: '3M', bucket: 'DAY' },
+        signal(),
+      ),
+    ).resolves.toEqual(volumesBody());
+    await client.getVolumes(
+      { isin: 'INE831R08076', scope: 'ISSUER', period: '12M', bucket: 'MONTH' },
+      signal(),
+    );
+    expect(calls.map((call) => call.url)).toEqual([
+      '/v1/screener/bonds/INE831R08076/volumes',
+      '/v1/screener/bonds/INE831R08076/volumes?bucket=MONTH&period=12M&scope=ISSUER',
+    ]);
+    expect(calls[1]?.init.credentials).toBe('omit');
   });
 
   it('reports a bond outside the universe as a client error with status 404', async () => {
@@ -542,6 +583,21 @@ describe('response shape checks', () => {
       isBondDetail({ ...detail, trading: { issuerBondCount: 2, periods: [{ period: '1W' }] } }),
     ).toBe(false);
     expect(isBondDetail({ ...detail, bond: null })).toBe(false);
+  });
+
+  it('accept a volume series with every property, and one with no bar and no band', () => {
+    expect(isVolumes(volumesBody())).toBe(true);
+    expect(isVolumes({ ...volumesBody(), bars: [], band: null })).toBe(true);
+  });
+
+  it.each(Object.keys(volumesBody()))('reject a volume series without %s', (key) => {
+    expect(isVolumes(withoutKey(volumesBody(), key))).toBe(false);
+  });
+
+  it('reject a volume series with a malformed bar or band', () => {
+    const body = volumesBody();
+    expect(isVolumes({ ...body, bars: [{ firstDay: '2026-11-27', units: 40 }] })).toBe(false);
+    expect(isVolumes({ ...body, band: { low: 1, high: 2 } })).toBe(false);
   });
 
   it.each(Object.keys(facetsBody()))('reject facets without %s', (key) => {

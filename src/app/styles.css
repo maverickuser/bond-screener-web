@@ -1148,3 +1148,61 @@ th.col-volume select {
 .row-cash-table tfoot td {
   font-weight: 600;
 }
+
+/* The liquidity chart (decision 0007): heights are the API's heightPercent, set as --bar-height. */
+.liquidity-controls fieldset {
+  display: inline-block;
+  margin: 0 1rem 0.5rem 0;
+  border: 0;
+  padding: 0;
+}
+
+/* The top margin keeps a band line at 100% (drawn just above the plot) clear of the caption. */
+.liquidity-plot {
+  position: relative;
+  height: 10rem;
+  margin-top: 0.5rem;
+  border-bottom: 1px solid var(--border);
+}
+
+/* A band line is dashed in --text on a --bg halo. The halo carries the contrast over the bars (--bg
+   on --accent is above 3:1 in both themes); --text on --accent alone is not. */
+.liquidity-band {
+  position: absolute;
+  right: 0;
+  bottom: var(--band-at, 0%);
+  left: 0;
+  z-index: 1;
+  border-top: 2px dashed var(--text);
+  box-shadow: 0 0 0 2px var(--bg);
+}
+
+/* Bars share the plot's width and shrink below a pixel if they must (12 months of days on a phone).
+   Above the phone breakpoint an inset shadow, which takes no width, separates them; on a phone they
+   would be narrower than the shadow, so dense bars read as one area. */
+.liquidity-bars {
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.liquidity-bar {
+  flex: 1 1 0;
+  min-width: 0;
+  height: var(--bar-height, 0%);
+  background: var(--accent);
+}
+
+@media (min-width: 40.0625rem) {
+  .liquidity-bar {
+    box-shadow: inset 1px 0 0 var(--bg);
+  }
+}
+
+.liquidity-band-note {
+  color: var(--text-muted);
+}

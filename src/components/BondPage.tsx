@@ -43,6 +43,8 @@ export interface BondPageProps {
   /** onIssuerRetry asks for the issuer's bonds again. */
   readonly onIssuerRetry?: () => void;
   readonly copyText?: ((text: string) => Promise<void>) | undefined;
+  /** liquidity is the liquidity chart (decision 0007), shown in the Trading section. */
+  readonly liquidity?: ReactNode;
 }
 
 /** SECTIONS are the page's sections in order: their element ids and link text. */
@@ -150,7 +152,13 @@ function SecuritySection({ detail }: { readonly detail: BondDetailView }) {
 }
 
 /** TradingSection renders the units traded per period by the bond and by all its issuer's bonds. */
-function TradingSection({ detail }: { readonly detail: BondDetailView }) {
+function TradingSection({
+  detail,
+  liquidity,
+}: {
+  readonly detail: BondDetailView;
+  readonly liquidity?: ReactNode;
+}) {
   const count = detail.trading.issuerBondCount;
   return (
     <Section id="bond-trading" title="Trading">
@@ -177,6 +185,7 @@ function TradingSection({ detail }: { readonly detail: BondDetailView }) {
           ))}
         </tbody>
       </table>
+      {liquidity}
     </Section>
   );
 }
@@ -393,7 +402,7 @@ export function BondPage(props: BondPageProps) {
           <BondDetail bond={detail.bond} id="bond-detail" copyText={copyText} pageLink={false} />
         </Section>
         <SecuritySection detail={detail} />
-        <TradingSection detail={detail} />
+        <TradingSection detail={detail} liquidity={props.liquidity} />
         <CashFlowSection {...props} detail={detail} />
         <IssuerSection
           detail={detail}

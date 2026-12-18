@@ -13,6 +13,7 @@ import type {
   BondView,
   FacetsView,
   IssuerGroupView,
+  VolumesView,
 } from '../domain/viewTypes';
 import {
   abortableSleep,
@@ -46,6 +47,11 @@ class FakeClient implements ScreenerClient {
 
   /** getBondDetail is never called by the screener's lifecycle. */
   getBondDetail(): Promise<BondDetailView> {
+    return Promise.reject(new Error('not used by the lifecycle'));
+  }
+
+  /** getVolumes is never called by the screener's lifecycle. */
+  getVolumes(): Promise<VolumesView> {
     return Promise.reject(new Error('not used by the lifecycle'));
   }
 

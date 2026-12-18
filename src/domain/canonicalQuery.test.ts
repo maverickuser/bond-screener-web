@@ -77,6 +77,13 @@ function reordered(params: QueryParams, seed: number): QueryParams {
 }
 
 describe('canonicalQuery', () => {
+  it('drops only the defaults of the endpoint it is given', () => {
+    expect(canonicalQuery({ period: '3M', quantity: '1' })).toBe('period=3M&quantity=1');
+    expect(canonicalQuery({ period: '3M', scope: 'ISSUER' }, { period: '3M', scope: 'BOND' })).toBe(
+      'scope=ISSUER',
+    );
+  });
+
   const params: QueryParams = { ...filterParams(FILTERS), sort: 'coupon', order: 'desc' };
 
   it('sorts names and values, de-duplicates, encodes, and omits defaults and empty values', () => {
