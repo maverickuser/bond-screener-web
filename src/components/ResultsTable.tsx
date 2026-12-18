@@ -21,6 +21,7 @@ import {
   type VolumePeriod,
 } from '../domain/volumePeriod';
 import { BondDetail } from './BondDetail';
+import { RatingPill } from './RatingPill';
 import { BUSY_RETRYING } from './ResultStates';
 
 /** SENTINEL_MARGIN asks for the next page while the sentinel is within 400 px below the viewport. */
@@ -82,6 +83,8 @@ export interface ResultsTableProps {
   /** paging is the next-page call's state: busy while retried, or failed with an inline Retry. */
   readonly paging: PagingStatus;
   readonly createObserver?: ObserverFactory;
+  /** copyText writes text to the clipboard, for the detail's Copy ISIN button. */
+  readonly copyText?: ((text: string) => Promise<void>) | undefined;
 }
 
 /** RowContext is what every row needs: shown columns, layout, as-of date and the open details. */
@@ -92,6 +95,7 @@ interface RowContext {
   readonly idPrefix: string;
   readonly isOpen: (isin: string) => boolean;
   readonly toggle: (isin: string) => void;
+  readonly copyText: ((text: string) => Promise<void>) | undefined;
 }
 
 /** PeriodSelect renders the traded-volume period select (AC-12). */
@@ -123,6 +127,22 @@ function BondName({ bond }: { readonly bond: BondView }) {
       <span className="bond-isin">{bond.isin}</span>
       {bond.defaultOnRecord && <span className="tag-default">Default on record</span>}
     </>
+  );
+}
+
+/**
+ * BondCell renders a bond's cell: the rating as a pill tinted by its grade (decision 0003), every
+ * other column as its cell text.
+ */
+function BondCell(props: {
+  readonly id: ColumnId;
+  readonly bond: BondView;
+  readonly asOfDate: string;
+}) {
+  return props.id === 'rating' ? (
+    <RatingPill rating={props.bond.rating} />
+  ) : (
+    <>{bondCellText(props.id, props.bond, props.asOfDate)}</>
   );
 }
 
@@ -166,7 +186,7 @@ function BondRow({
   const toggle = () => {
     ctx.toggle(bond.isin);
   };
-  const detail = open && <BondDetail bond={bond} id={detailId} />;
+  const detail = open && <BondDetail bond={bond} id={detailId} copyText={ctx.copyText} />;
   if (ctx.cards) {
     return (
       <li className="bond-card">
@@ -183,7 +203,9 @@ function BondRow({
           {ctx.columns.slice(1).map((id) => (
             <div key={id}>
               <dt>{COLUMNS[id].cardLabel}</dt>
-              <dd>{bondCellText(id, bond, ctx.asOfDate)}</dd>
+              <dd>
+                <BondCell id={id} bond={bond} asOfDate={ctx.asOfDate} />
+              </dd>
             </div>
           ))}
         </dl>
@@ -201,7 +223,7 @@ function BondRow({
                 <BondName bond={bond} />
               </RowToggle>
             ) : (
-              bondCellText(id, bond, ctx.asOfDate)
+              <BondCell id={id} bond={bond} asOfDate={ctx.asOfDate} />
             )}
           </td>
         ))}
@@ -539,6 +561,7 @@ export function ResultsTable(props: ResultsTableProps) {
     cards: props.layout === 'cards',
     asOfDate: page.asOfDate,
     idPrefix,
+    copyText: props.copyText,
     isOpen: (isin) => openIsins.has(isin),
     toggle: (isin) => {
       setOpenIsins((current) => {

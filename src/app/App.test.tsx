@@ -256,6 +256,7 @@ beforeEach(() => {
       return () => popListeners.delete(listener);
     },
     createObserver,
+    copyText: () => Promise.resolve(),
   };
 });
 

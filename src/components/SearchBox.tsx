@@ -41,8 +41,8 @@ export function SearchBox({ filters, issuers, onChange }: SearchBoxProps) {
     <span className="search-box">
       <input
         type="search"
-        aria-label="Search issuer, ISIN, BSE code or bond name"
-        placeholder="Search issuer, ISIN, BSE code or bond name"
+        aria-label="Search issuer, ISIN or BSE code"
+        placeholder="Search issuer, ISIN or BSE code"
         autoComplete="off"
         maxLength={MAX_SEARCH_LENGTH}
         value={filters.q}

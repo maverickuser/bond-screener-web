@@ -329,13 +329,13 @@ test('I-WEB-11: at 360 px Tab reaches every control of the page, and of the draw
   await expect(group).toHaveAttribute('data-reached', 'yes');
 });
 
-test('I-WEB-11: the footer says "Not investment advice." with its data note', async ({
+test('I-WEB-11: the footer says "Not investment advice." with its risk and data note', async ({
   page,
   baseURL,
 }) => {
   await open(page, baseURL, 'light');
 
   await expect(page.getByRole('contentinfo')).toHaveText(
-    'Not investment advice. Data is shown as recorded and may be incomplete or out of date.',
+    'Not investment advice. Ratings are the opinions of rating agencies. Prices and volumes are shown as recorded and may be incomplete or out of date. Bonds carry risk, including the loss of some or all of your money. Check current prices and the offer documents, and speak to a SEBI-registered adviser if you are unsure.',
   );
 });

@@ -1,10 +1,10 @@
 // U-WEB-14: the row detail lists every AC-13 field, every agency's current rating, "Default on
 // record" naming each agency rated D, and "Not on record" for nulls and the fields with no source
 // (LLD 4.2, AC-7, AC-13).
-import { cleanup, render, screen, within } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { BondView, RatingView } from '../domain/viewTypes';
-import { BondDetail } from './BondDetail';
+import { BondDetail, COPY_LABELS, RESTRICTED_NOTE } from './BondDetail';
 
 afterEach(() => {
   cleanup();
@@ -161,5 +161,67 @@ describe('U-WEB-14 BondDetail', () => {
     });
     expect(screen.getByText('No agency rating on record')).toBeTruthy();
     expect(screen.queryByRole('table')).toBeNull();
+  });
+});
+
+describe('U-WEB-21 How to buy (decision 0003)', () => {
+  /** card returns the How to buy region. */
+  function card(): HTMLElement {
+    return screen.getByRole('region', { name: 'How to buy' });
+  }
+
+  it('says where to buy, the ISIN, the minimum at the last price and to use a limit order', () => {
+    render(<BondDetail bond={{ ...BOND, repaymentPriority: 'SENIOR' }} id="d" />);
+
+    const text = card().textContent;
+    expect(text).toContain('Listed bond. Buy it on the exchange through your broker.');
+    expect(text).toContain('ISIN INE001A07AB1');
+    expect(text).toContain('Minimum: 1 bond, about ₹1,14,200.5 at its last trade on 27 Nov 2026.');
+    expect(text).toContain('place a limit order');
+    expect(within(card()).queryByText(/restricted to certain investors/)).toBeNull();
+    expect(within(card()).queryByRole('button')).toBeNull();
+  });
+
+  it('says only "Minimum: 1 bond." without a last price', () => {
+    const bond: BondView = { ...BOND, lastTrade: { ...BOND.lastTrade, closePrice: null } };
+    render(<BondDetail bond={bond} id="d" />);
+
+    expect(card().textContent).toContain('Minimum: 1 bond.');
+    expect(card().textContent).not.toContain('about');
+  });
+
+  it.each([
+    ['a subordinated bond', { ...BOND, repaymentPriority: 'SUBORDINATED' as const }],
+    [
+      'a face value of ₹10 lakh',
+      {
+        ...BOND,
+        repaymentPriority: 'SENIOR' as const,
+        lastTrade: { ...BOND.lastTrade, faceValue: 1_000_000 },
+      },
+    ],
+  ])('adds the restricted-issue note for %s', (_name, bond) => {
+    render(<BondDetail bond={bond} id="d" />);
+
+    expect(within(card()).getByText(RESTRICTED_NOTE)).toBeTruthy();
+  });
+
+  it('copies the ISIN and says it was copied', async () => {
+    const copyText = vi.fn(() => Promise.resolve());
+    render(<BondDetail bond={BOND} id="d" copyText={copyText} />);
+
+    fireEvent.click(screen.getByRole('button', { name: COPY_LABELS.idle }));
+
+    expect(copyText).toHaveBeenCalledWith('INE001A07AB1');
+    expect(await screen.findByRole('button', { name: COPY_LABELS.copied })).toBeTruthy();
+  });
+
+  it('asks the reader to copy by hand when the clipboard refuses', async () => {
+    const copyText = vi.fn(() => Promise.reject(new Error('denied')));
+    render(<BondDetail bond={BOND} id="d" copyText={copyText} />);
+
+    fireEvent.click(screen.getByRole('button', { name: COPY_LABELS.idle }));
+
+    expect(await screen.findByRole('button', { name: COPY_LABELS.failed })).toBeTruthy();
   });
 });

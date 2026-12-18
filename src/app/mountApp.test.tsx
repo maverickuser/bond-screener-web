@@ -36,6 +36,7 @@ function quietDeps(): AppDeps {
     matchMedia: media,
     onPopState: () => () => {},
     createObserver: () => ({ observe: () => {}, disconnect: () => {} }),
+    copyText: () => Promise.resolve(),
   };
 }
 
