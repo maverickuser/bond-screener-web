@@ -87,12 +87,19 @@ export function PriceFilter({ value, edges, unknownCount, onChange }: PriceFilte
     onChange(crossed ? [next[1], next[0]] : next);
   }
 
-  /** slide sets one end to an edge; past the other end it moves both ends. */
+  /**
+   * slide sets one end to an edge and keeps the other end as it is, typed price included, unless
+   * the slid end passes it; then the other end moves to the same edge.
+   */
   function slide(end: 0 | 1, index: number, stops: readonly number[]): void {
-    const other = thumbIndex(end === 0 ? 1 : 0, value[end === 0 ? 1 : 0], stops);
-    const low = end === 0 ? index : Math.min(index, other);
-    const high = end === 1 ? index : Math.max(index, other);
-    onChange([edgeText(0, low, stops), edgeText(1, high, stops)]);
+    const text = edgeText(end, index, stops);
+    const next: PriceRange = end === 0 ? [text, value[1]] : [value[0], text];
+    if (canonicalPrice(next) !== null || (next[0] === '' && next[1] === '')) {
+      onChange(next);
+      return;
+    }
+    // Crossed: both ends sit on the slid edge
+    onChange([edgeText(0, index, stops) || text, edgeText(1, index, stops) || text]);
   }
 
   return (
@@ -108,12 +115,14 @@ export function PriceFilter({ value, edges, unknownCount, onChange }: PriceFilte
                 type="range"
                 aria-label={label}
                 aria-valuetext={
-                  side === 1 && value[1] === ''
-                    ? 'No upper bound'
-                    : formatRupees(Number(value[side] === '' ? '0' : value[side]))
+                  value[side] === ''
+                    ? side === 0
+                      ? 'No lower bound'
+                      : 'No upper bound'
+                    : formatRupees(Number(value[side]))
                 }
                 min="0"
-                max={String(edges.length)}
+                max={String(side === 0 ? edges.length - 1 : edges.length)}
                 step="1"
                 value={String(thumbIndex(side, value[side], edges))}
                 onChange={(event) => {

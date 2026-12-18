@@ -35,6 +35,7 @@ describe('U-WEB-24 PriceFilter', () => {
 
     expect(slider('minimum').value).toBe('1');
     expect(slider('maximum').value).toBe('4');
+    expect(slider('minimum').max).toBe(String(EDGES.length - 1));
     expect(slider('maximum').max).toBe(String(EDGES.length));
     expect(screen.getByText('₹150 to ₹1,000')).toBeTruthy();
   });
@@ -53,6 +54,26 @@ describe('U-WEB-24 PriceFilter', () => {
       ['', '1000'],
       ['5000', '5000'],
     ]);
+  });
+
+  it('keeps a typed end between or above the edges when the other slider moves without crossing it', () => {
+    const onChange = renderPrice(['1050', '20000000']);
+
+    fireEvent.change(slider('maximum'), { target: { value: '6' } });
+    fireEvent.change(slider('minimum'), { target: { value: '2' } });
+
+    expect(onChange.mock.calls.map(([next]) => next)).toEqual([
+      ['1050', '5000'],
+      ['200', '20000000'],
+    ]);
+  });
+
+  it('keeps the minimum when it is slid to its last stop', () => {
+    const onChange = renderPrice(['1000', '']);
+
+    fireEvent.change(slider('minimum'), { target: { value: String(EDGES.length - 1) } });
+
+    expect(onChange).toHaveBeenCalledWith(['5000', '']);
   });
 
   it('applies a typed price on blur or Enter, canonical, and swaps a crossed pair', () => {
@@ -95,6 +116,10 @@ describe('U-WEB-24 PriceFilter', () => {
       screen.getByText('4 bonds have no price on record and are hidden while this is set.'),
     ).toBeTruthy();
     expect(slider('maximum').getAttribute('aria-valuetext')).toBe('No upper bound');
+    expect(slider('minimum').getAttribute('aria-valuetext')).toBe('₹100');
+    cleanup();
+    renderPrice(['', '500']);
+    expect(slider('minimum').getAttribute('aria-valuetext')).toBe('No lower bound');
   });
 
   it('summarises any, open-ended and bounded ranges', () => {
