@@ -34,7 +34,7 @@ eslint.config.js          ESLint, including the module and global-owner rules of
 vite.config.ts            Vite build, the preview server's production headers, and Vitest unit tests
                           with V8 coverage
 playwright.config.ts      Playwright on the built site (vite preview, with the production headers) in
-                          Chromium, WebKit and Firefox, and the responsive spec on a WebKit iPhone
+                          Chromium, WebKit and Firefox, and the responsive, bond page and liquidity specs on a WebKit iPhone
 tsconfig.json             strict TypeScript for src/; tsconfig.node.json for config files, scripts and tests/
                           (Node only); tsconfig.e2e.json for tests/e2e (Node and the DOM library)
 index.html                Vite entry page; links src/app/styles.css
@@ -61,7 +61,7 @@ src/
                           the How to buy note rule (howToBuy.ts) and the bond page's links,
                           labels and number check (bondPage.ts)
   api/                    client.ts (ScreenerClient and HttpScreenerClient, the only fetch caller), queries.ts
-                          (canonical bonds and facets paths), shape.ts (response shape checks), errors.ts
+                          (canonical bonds, facets, bond details and volume series paths), shape.ts (response shape checks), errors.ts
                           (ApiError kinds), retries.ts (withRetries), contract.test.ts (C-WEB-01: view
                           types equal the generated types)
   api/generated/          readApi.ts, generated from the OpenAPI copy by openapi-typescript; never edit it
@@ -119,7 +119,7 @@ Needs Node.js 26.13.1 (`.nvmrc`) and `npm ci`; `make test-integration` also need
 | `make test-unit` | Vitest unit tests (jsdom for `src/`, Node for `scripts/`) with a unit-only V8 coverage report in `coverage/` |
 | `make coverage-check` | Runs `make test-unit`, then fails unless line coverage of authored code under `src/` (generated types excluded) is strictly greater than 95% |
 | `make build` | Vite production build into `dist/`, then `scripts/check_bundle.mjs`, which fails above 200 KB (200,000 bytes) of gzipped JS |
-| `make test-integration` | Runs `make build`, then Playwright against the built site served by `vite preview` on one local origin with the production headers of `infra/application/site-headers.json`, with `/v1/screener/*` mocked on that origin by route interception, on Chromium, WebKit and Firefox (and the responsive spec on a WebKit iPhone profile) |
+| `make test-integration` | Runs `make build`, then Playwright against the built site served by `vite preview` on one local origin with the production headers of `infra/application/site-headers.json`, with `/v1/screener/*` mocked on that origin by route interception, on Chromium, WebKit and Firefox (and the responsive, bond page and liquidity specs on a WebKit iPhone profile) |
 | `make check-docs` | Runs the U-WEB-19 self-test (`scripts/test_check_docs.py`), then `scripts/check_docs.py`: relative links, backticked paths and the repository map in this file, `make` targets named in documents (and every Makefile target named here), and the decision-record index; each finding says how to fix it |
 | `make check-infra` | `terraform fmt -check`, a guard that no hosted zone or module is declared in `infra/application` (I-INF-04), a guard that no output references the origin secret (`scripts/check_infra_outputs.sh`), `init -backend=false`, `validate` and the mocked `terraform test` of `infra/application`; no AWS credentials |
 | `make check-contracts` | `scripts/sync_dps_openapi.sh --check`: the OpenAPI copy against the SHA-256 recorded in `docs/specs/data-processing-service-copies.md` (offline; with `DPS_DIR=<data-processing-service checkout>` also byte for byte against the recorded commit's file) and `src/api/generated` against the copy; then `scripts/check_fixtures.mjs`: every Playwright fixture against the copy's response schema (C-WEB-01, C-WEB-02) |

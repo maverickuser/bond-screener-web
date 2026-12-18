@@ -1,5 +1,5 @@
 // The liquidity chart (decision 0007, DPS decision 0015): a bond's or its issuer's traded units in
-// day, week or month bars over a window, with the usual range shaded. Every bar's height, the
+// day, week or month bars over a window, with the usual range as two dashed lines. Every bar's height, the
 // total and the band come from the API; the chart sets each height as sent and formats the rest.
 import { useId, type CSSProperties } from 'react';
 import { BUCKET_LABELS, CHART_PERIODS } from '../domain/bondPage';
@@ -43,7 +43,7 @@ function summaryText(volumes: VolumesView): string {
     volumes.scope === 'BOND'
       ? 'This bond'
       : `All ${formatNumber(volumes.bondCount)} of the issuer’s bonds`;
-  return `${whose}: ${formatNumber(volumes.totalUnits)} traded on BSE from ${formatDate(volumes.firstDay)} to ${formatDate(volumes.latestTradeDate)}.`;
+  return `${whose}: ${formatNumber(volumes.totalUnits)} traded on BSE from ${formatDate(volumes.firstDay)} to ${formatDate(volumes.latestTradeDate)}, in ${BUCKET_LABELS[volumes.bucket].toLowerCase()} bars.`;
 }
 
 /** LiquidityChart renders the three choices, then the bars with the band, or the call's state. */

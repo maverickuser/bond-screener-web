@@ -331,6 +331,22 @@ describe('component styles (W16b)', () => {
   });
 });
 
+describe('liquidity chart (decision 0007)', () => {
+  it('draws the band lines in --text on a --bg halo, at 3:1 or more for a graphic in both themes', () => {
+    const body = block('.liquidity-band');
+    expect(body).toMatch(/border-top: 2px dashed var\(--text\)/);
+    expect(body).toMatch(/box-shadow: 0 0 0 2px var\(--bg\)/);
+    for (const theme of ['light', 'dark']) {
+      expect(contrast(PALETTE.text[theme], PALETTE.bg[theme])).toBeGreaterThanOrEqual(3);
+    }
+  });
+
+  it('lets the bars shrink below a pixel with no gap, so a year of days fits a phone', () => {
+    expect(block('.liquidity-bars')).not.toMatch(/gap:/);
+    expect(block('.liquidity-bar')).toMatch(/min-width: 0;/);
+  });
+});
+
 describe('reduced motion', () => {
   it('turns every transition and animation off under prefers-reduced-motion', () => {
     const match =

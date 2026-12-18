@@ -1,4 +1,4 @@
-// Shape checks of the two response bodies (LLD 3.2): every required property of the domain view
+// Shape checks of the response bodies (LLD 3.2): every required property of the domain view
 // types is present with its JSON type, so components can render what the client returns. Enum
 // members are checked as strings; W12b checks the view types against the generated types.
 import type { BondDetailView, BondPageView, FacetsView, VolumesView } from '../domain/viewTypes';

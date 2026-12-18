@@ -1036,23 +1036,27 @@ th.col-volume select {
 .liquidity-plot {
   position: relative;
   height: 10rem;
+  overflow: hidden;
   border-bottom: 1px solid var(--border);
 }
 
+/* A band line is dashed in --text on a --bg halo, so it reads over the bars as on the page. */
 .liquidity-band {
   position: absolute;
   right: 0;
   bottom: var(--band-at, 0%);
   left: 0;
   z-index: 1;
-  border-top: 2px dashed var(--text-muted);
+  border-top: 2px dashed var(--text);
+  box-shadow: 0 0 0 2px var(--bg);
 }
 
+/* Bars share the plot's width and shrink below a pixel if they must (12 months of days on a phone);
+   an inset shadow, which takes no width, separates them. */
 .liquidity-bars {
   position: relative;
   display: flex;
   align-items: flex-end;
-  gap: 1px;
   height: 100%;
   margin: 0;
   padding: 0;
@@ -1061,9 +1065,10 @@ th.col-volume select {
 
 .liquidity-bar {
   flex: 1 1 0;
-  min-width: 1px;
+  min-width: 0;
   height: var(--bar-height, 0%);
   background: var(--accent);
+  box-shadow: inset 1px 0 0 var(--bg);
 }
 
 .liquidity-band-note {

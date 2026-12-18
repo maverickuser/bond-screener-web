@@ -71,8 +71,14 @@ export interface BondDetailRequest {
  */
 export function bondDetailUrl(request: BondDetailRequest): string {
   const path = `${BONDS_PATH}/${encodeURIComponent(request.isin)}`;
-  return withQuery(path, canonicalQuery({ quantity: String(request.quantity) }));
+  return withQuery(path, canonicalQuery({ quantity: String(request.quantity) }, DETAIL_DEFAULTS));
 }
+
+/** DETAIL_DEFAULTS are the bond details call's parameter defaults (DPS decision 0014). */
+const DETAIL_DEFAULTS = { quantity: '1' } as const;
+
+/** VOLUMES_DEFAULTS are the volume series call's parameter defaults (DPS decision 0015). */
+const VOLUMES_DEFAULTS = { scope: 'BOND', period: '3M', bucket: 'DAY' } as const;
 
 /** VolumesRequest is one volume series call (decision 0007): the bond, scope, period and bucket. */
 export interface VolumesRequest {
@@ -86,7 +92,7 @@ export interface VolumesRequest {
 export function volumesUrl(request: VolumesRequest): string {
   const path = `${BONDS_PATH}/${encodeURIComponent(request.isin)}/volumes`;
   const { scope, period, bucket } = request;
-  return withQuery(path, canonicalQuery({ scope, period, bucket }));
+  return withQuery(path, canonicalQuery({ scope, period, bucket }, VOLUMES_DEFAULTS));
 }
 
 /** withQuery joins a path and a query string, leaving out "?" when the query is empty. */

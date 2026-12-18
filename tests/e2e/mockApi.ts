@@ -6,6 +6,7 @@ import type { Page } from '@playwright/test';
 import bondDetailQuantity4 from './fixtures/bond-detail-quantity-4.json' with { type: 'json' };
 import bondDetail from './fixtures/bond-detail.json' with { type: 'json' };
 import volumesIssuer from './fixtures/volumes-issuer-12m-month.json' with { type: 'json' };
+import volumes12mDay from './fixtures/volumes-12m-day.json' with { type: 'json' };
 import volumes from './fixtures/volumes.json' with { type: 'json' };
 import bondsEmpty from './fixtures/bonds-empty.json' with { type: 'json' };
 import bondsPage1 from './fixtures/bonds-page-1.json' with { type: 'json' };
@@ -97,13 +98,13 @@ function bodyOf(endpoint: ApiCall['endpoint'], params: URLSearchParams): unknown
     return quantity === null ? bondDetail : quantity === '4' ? bondDetailQuantity4 : null;
   }
   if (endpoint === 'volumes') {
-    // The defaults answer the bond's series; the issuer's 12 months by month answer the other fixture
-    const query = params.toString();
-    return query === ''
-      ? volumes
-      : query === 'bucket=MONTH&period=12M&scope=ISSUER'
-        ? volumesIssuer
-        : null;
+    // The defaults answer the bond's 3 months by day; two other choices have their own fixtures
+    const answers: Readonly<Record<string, unknown>> = {
+      '': volumes,
+      'period=12M': volumes12mDay,
+      'bucket=MONTH&period=12M&scope=ISSUER': volumesIssuer,
+    };
+    return answers[params.toString()] ?? null;
   }
   if (endpoint === 'other') {
     return null;

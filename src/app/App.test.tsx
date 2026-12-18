@@ -874,7 +874,15 @@ describe('U-WEB-26: the liquidity chart wiring (decision 0007)', () => {
     await answer('volumes', series('BOND', '3M'));
     expect(screen.getByRole('figure').textContent).toContain('This bond: 40 traded');
 
+    // Another number of bonds asks for the details again, never for the series
     const first = client.last('volumes');
+    fireEvent.change(screen.getByLabelText('Number of bonds'), { target: { value: '4' } });
+    await flush(300);
+    expect(client.last('detail').request).toEqual({ isin: 'INEA00000001', quantity: 4 });
+    expect(client.kinds().filter((kind) => kind === 'volumes')).toHaveLength(1);
+    expect(first.signal.aborted).toBe(false);
+    await answer('detail', detail('INEA00000001', 4));
+
     fireEvent.change(screen.getByLabelText('Over'), { target: { value: '12M' } });
     await flush();
     const second = client.last('volumes');

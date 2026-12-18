@@ -52,7 +52,7 @@ describe('U-WEB-26: the liquidity chart (decision 0007)', () => {
       '27 Nov 2026: 250 traded',
     ]);
     expect(screen.getByRole('figure').querySelector('figcaption')?.textContent).toBe(
-      'All 3 of the issuer’s bonds: 1,250 traded on BSE from 28 Oct 2026 to 27 Nov 2026.',
+      'All 3 of the issuer’s bonds: 1,250 traded on BSE from 28 Oct 2026 to 27 Nov 2026, in weekly bars.',
     );
   });
 
