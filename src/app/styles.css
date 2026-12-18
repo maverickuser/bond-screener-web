@@ -918,7 +918,7 @@ th.col-volume select {
 
 /* Every line of the bar is one line at any width (the name is cut with an ellipsis, the figures and
    section links scroll sideways), so the bar's height never depends on the bond and the sections'
-   scroll margin always clears it. The full name is in the Overview and the issuer section. */
+   scroll margin always clears it. The Overview repeats the full name and every figure. */
 .bond-bar h1 {
   overflow: hidden;
   margin: 0.25rem 0;
@@ -954,7 +954,7 @@ th.col-volume select {
   padding-top: 1rem;
 }
 
-/* On a phone the bar drops the figures (the Overview has them) to stay short. */
+/* On a phone the bar drops the figures (the Overview repeats them) to stay short. */
 @media (max-width: 40rem) {
   .bond-bar-figures {
     display: none;

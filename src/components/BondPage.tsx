@@ -89,7 +89,9 @@ function StickyBar({
       <div className="bond-bar-title">
         <h1>{bond?.issuerName ?? (bond === null ? isin : NOT_ON_RECORD)}</h1>
         {bond !== null && (
-          <p className="bond-bar-figures">
+          // A row that may scroll sideways (just above the phone breakpoint) is a Tab stop, so
+          // keyboard users can scroll it
+          <p className="bond-bar-figures" tabIndex={0} role="group" aria-label="Key figures">
             <span>{bond.isin}</span>
             <RatingPill rating={bond.rating} />
             <span>Coupon {formatPercent(bond.couponRate)}</span>
@@ -371,6 +373,14 @@ export function BondPage(props: BondPageProps) {
         )}
         <Section id="bond-facts" title="Overview">
           <dl className="bond-fields">
+            <div className="detail-field">
+              <dt>Issuer</dt>
+              <dd>{detail.bond.issuerName ?? NOT_ON_RECORD}</dd>
+            </div>
+            <div className="detail-field">
+              <dt>Coupon</dt>
+              <dd>{formatPercent(detail.bond.couponRate)}</dd>
+            </div>
             <div className="detail-field">
               <dt>Issue date</dt>
               <dd>{formatDate(detail.issueDate)}</dd>

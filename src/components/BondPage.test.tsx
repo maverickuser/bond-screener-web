@@ -120,9 +120,11 @@ describe('U-WEB-25: the bond page (decision 0006)', () => {
     }
   });
 
-  it('shows the issue and maturity dates and the detail fields without a link to itself', () => {
+  it('shows the issuer, coupon, issue and maturity dates and the detail fields without a link to itself', () => {
     renderPage();
     const overview = section('Overview');
+    expect(overview.textContent).toContain('IssuerACME FINANCE');
+    expect(overview.textContent).toContain('Coupon8.94%');
     expect(overview.textContent).toContain('Issue date10 Jun 2019');
     expect(overview.textContent).toContain('Maturity date8 Jun 2029');
     expect(within(overview).queryByText(/Open the bond page/)).toBeNull();
@@ -241,6 +243,7 @@ describe('U-WEB-25: the bond page (decision 0006)', () => {
     expect(section('Bonds from this issuer').textContent).toContain('Loading the issuer’s bonds…');
     cleanup();
     renderPage({ detail: { ...DETAIL, bond: { ...BOND, issuerName: null } } });
+    expect(section('Overview').textContent).toContain('IssuerNot on record');
     expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Not on record');
     expect(section('Bonds from this issuer').textContent).toContain('No issuer name on record');
   });

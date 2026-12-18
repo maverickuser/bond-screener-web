@@ -141,3 +141,23 @@ for (const theme of ['light', 'dark'] as const) {
     expect(results.violations).toEqual([]);
   });
 }
+
+for (const width of [360, 641, 700] as const) {
+  test(`I-WEB-16: axe-core finds no violation at ${width} px with a long name`, async ({
+    page,
+    baseURL,
+  }) => {
+    await page.setViewportSize({ width, height: 740 });
+    await openScreener(page, originOf(baseURL), undefined, { path: `/?bond=${DETAIL_ISIN}` });
+    const title = page.getByRole('banner').getByRole('heading', { level: 1 });
+    await expect(title).toHaveText('Example Issuer 001 Limited');
+    await title.evaluate((node, name) => {
+      node.textContent = name;
+    }, LONG_NAME);
+    await expect(page.getByRole('region', { name: 'Overview' })).toContainText(
+      'IssuerExample Issuer 001 Limited',
+    );
+    const results = await new AxeBuilder({ page }).analyze();
+    expect(results.violations).toEqual([]);
+  });
+}
