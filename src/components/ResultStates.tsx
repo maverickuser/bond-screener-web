@@ -7,6 +7,7 @@ import { staleness } from '../domain/staleness';
 import { emptyStateSuggestions } from '../domain/suggestions';
 import { clearAll, removeTag } from '../domain/tags';
 import type { FacetsView, IsoDate } from '../domain/viewTypes';
+import { Notice } from './Notice';
 
 /** BUSY_RETRYING is shown while a call waits to be resent after a 429 or 503 (LLD 4.1). */
 export const BUSY_RETRYING = 'Busy, retrying';
@@ -16,25 +17,35 @@ function bondCount(count: number): string {
   return `${formatNumber(count)} ${count === 1 ? 'bond' : 'bonds'}`;
 }
 
-/** StaleBannerProps hold the data's latest trade date and the current time from the injected clock. */
+/** StaleBannerProps hold the data's latest trade date, the clock's time and the dismissal. */
 export interface StaleBannerProps {
   readonly latestTradeDate: IsoDate | null;
   readonly now: Date;
+  /** dismissedFor is the latest trade date whose banner was closed (preferences), or null. */
+  readonly dismissedFor: IsoDate | null;
+  readonly onDismiss: (latestTradeDate: IsoDate) => void;
 }
 
 /**
- * StaleBanner says how old the data is when its latest trade date is more than 7 days before today
- * in Asia/Kolkata (AC-14); otherwise, and for a null date, it renders nothing.
+ * StaleBanner says in one line how old the data is when its latest trade date is more than 7 days
+ * before today in Asia/Kolkata (AC-14); otherwise, for a null date, and when this date's banner was
+ * dismissed, it renders nothing. A newer stale date shows it again (decision 0010).
  */
-export function StaleBanner({ latestTradeDate, now }: StaleBannerProps) {
+export function StaleBanner({ latestTradeDate, now, dismissedFor, onDismiss }: StaleBannerProps) {
   const age = staleness(latestTradeDate, now);
-  if (age === null) {
+  if (age === null || latestTradeDate === null || latestTradeDate === dismissedFor) {
     return null;
   }
   return (
-    <p className="stale-banner" role="note">
-      {`The latest trade in this data is dated ${formatDate(latestTradeDate)} (${age} days ago). Prices are shown as recorded.`}
-    </p>
+    <Notice
+      tone="warn"
+      label="Data age"
+      onDismiss={() => {
+        onDismiss(latestTradeDate);
+      }}
+    >
+      {`Prices as of ${formatDate(latestTradeDate)}, the latest trade on record (${age} days ago).`}
+    </Notice>
   );
 }
 

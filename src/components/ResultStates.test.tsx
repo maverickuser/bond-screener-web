@@ -33,23 +33,50 @@ const FACETS: FacetsView = {
   maturityHistogram: { bins: [], unknownCount: 0, maturedCount: 0 },
 };
 
-describe('U-WEB-10 StaleBanner (AC-14)', () => {
-  it('shows the date and age when the latest trade is 8 days old in Asia/Kolkata', () => {
-    render(<StaleBanner latestTradeDate="2026-11-23" now={new Date('2026-11-30T18:30:00Z')} />);
-
-    expect(screen.getByRole('note').textContent).toBe(
-      'The latest trade in this data is dated 23 Nov 2026 (8 days ago). Prices are shown as recorded.',
+describe('U-WEB-10 StaleBanner (AC-14, decision 0010)', () => {
+  /** renderBanner renders the banner for 23 Nov 2026 at a time, with a dismissal spy. */
+  function renderBanner(now: string, dismissedFor: string | null = null) {
+    const onDismiss = vi.fn<(date: string) => void>();
+    const view = render(
+      <StaleBanner
+        latestTradeDate="2026-11-23"
+        now={new Date(now)}
+        dismissedFor={dismissedFor}
+        onDismiss={onDismiss}
+      />,
     );
+    return { onDismiss, ...view };
+  }
+
+  it('shows the date and age on one line when the latest trade is 8 days old in Asia/Kolkata', () => {
+    renderBanner('2026-11-30T18:30:00Z');
+
+    const note = screen.getByRole('note', { name: 'Data age' });
+    expect(note.textContent).toBe(
+      'Prices as of 23 Nov 2026, the latest trade on record (8 days ago).',
+    );
+    expect(note.className).toBe('notice notice-warn');
   });
 
-  it('shows nothing at 7 days or for a null date', () => {
-    const { rerender } = render(
-      <StaleBanner latestTradeDate="2026-11-23" now={new Date('2026-11-30T18:29:59Z')} />,
-    );
+  it('passes its date to onDismiss when its close button is pressed', () => {
+    const { onDismiss } = renderBanner('2026-11-30T18:30:00Z');
 
+    fireEvent.click(screen.getByRole('button', { name: 'Dismiss data age' }));
+
+    expect(onDismiss).toHaveBeenCalledWith('2026-11-23');
+  });
+
+  it('shows nothing at 7 days, for a null date, or when this date was dismissed, but shows a newer date', () => {
+    const { rerender } = renderBanner('2026-11-30T18:29:59Z');
     expect(screen.queryByRole('note')).toBeNull();
-    rerender(<StaleBanner latestTradeDate={null} now={new Date('2026-11-30T18:30:00Z')} />);
+
+    const props = { now: new Date('2026-11-30T18:30:00Z'), onDismiss: vi.fn() };
+    rerender(<StaleBanner latestTradeDate={null} dismissedFor={null} {...props} />);
     expect(screen.queryByRole('note')).toBeNull();
+    rerender(<StaleBanner latestTradeDate="2026-11-23" dismissedFor="2026-11-23" {...props} />);
+    expect(screen.queryByRole('note')).toBeNull();
+    rerender(<StaleBanner latestTradeDate="2026-11-23" dismissedFor="2026-11-01" {...props} />);
+    expect(screen.getByRole('note')).toBeTruthy();
   });
 });
 

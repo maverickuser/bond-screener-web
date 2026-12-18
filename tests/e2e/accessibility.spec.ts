@@ -109,7 +109,7 @@ for (const theme of THEMES) {
             ? { body: FIXTURES.bondsEmpty }
             : undefined,
     });
-    await expect(page.getByRole('note')).toBeVisible();
+    await expect(page.locator('.notice-warn')).toBeVisible();
     await expect(page.getByText('No bonds match all of these')).toBeVisible();
     expect(await axeViolations(page)).toEqual([]);
 

@@ -78,7 +78,7 @@ src/
                           the page layout (ScreenerLayout.tsx: rail or Filters button, start note,
                           footer; FilterDrawer.tsx: the modal bottom drawer), the glossary button
                           and dialog (Glossary.tsx), the rating pill (RatingPill.tsx), the
-                          modal focus trap (focusTrap.ts), the bond page (BondPage.tsx), its
+                          modal focus trap (focusTrap.ts), the dismissible notices (Notice.tsx), the bond page (BondPage.tsx), its
                           liquidity chart (LiquidityChart.tsx) and the row detail's Cash flow
                           section (RowCashFlow.tsx)
   app/                    App.tsx (the screener page joining URL, preferences, query lifecycle and

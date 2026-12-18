@@ -5,6 +5,7 @@ import { formatNumber, formatRatedAOrBetter } from '../domain/format';
 import { activePresetOf, applyPreset, PRESET_LABELS, PRESETS } from '../domain/presets';
 import { activeTags, clearAll, removeTag } from '../domain/tags';
 import type { FacetsView } from '../domain/viewTypes';
+import type { ReactNode } from 'react';
 import { SearchBox } from './SearchBox';
 
 /** ResultsHeaderProps describe the filters, the facets (null before the first response) and the change. */
@@ -12,6 +13,8 @@ export interface ResultsHeaderProps {
   readonly filters: ScreenerFilters;
   readonly facets: FacetsView | null;
   readonly onChange: (filters: ScreenerFilters) => void;
+  /** options render beside the match summary: App passes the toolbar (decision 0010). */
+  readonly options?: ReactNode;
 }
 
 /** counted returns "1 bond" or "1,234 bonds": a count with its noun, singular for one. */
@@ -57,33 +60,39 @@ function MatchSummary({ totals }: { readonly totals: FacetsView['totals'] | null
 }
 
 /**
- * ResultsHeader renders the search box, the preset buttons (pressed while their filters are the
- * current ones; a click on the active preset clears it), the match summary (empty until facets load),
+ * ResultsHeader renders two rows (decision 0010), the search box beside the preset buttons (pressed while their filters are the
+ * current ones; a click on the active preset clears it), then the match summary (empty until facets
+ * load) beside the options App passes (the toolbar),
  * and one remove button per active tag followed by "Clear all" while any filter is set. Every action
  * passes the whole new filter set to onChange.
  */
-export function ResultsHeader({ filters, facets, onChange }: ResultsHeaderProps) {
+export function ResultsHeader({ filters, facets, onChange, options }: ResultsHeaderProps) {
   const active = activePresetOf(filters);
   const tags = activeTags(filters);
   return (
     <header className="results-header">
-      <SearchBox filters={filters} issuers={facets?.issuers ?? null} onChange={onChange} />
-      <div className="presets" role="group" aria-label="Presets">
-        {PRESETS.map((preset) => (
-          <button
-            type="button"
-            key={preset}
-            className="preset"
-            aria-pressed={active === preset}
-            onClick={() => {
-              onChange(applyPreset(preset, filters));
-            }}
-          >
-            {PRESET_LABELS[preset]}
-          </button>
-        ))}
+      <div className="results-find">
+        <SearchBox filters={filters} issuers={facets?.issuers ?? null} onChange={onChange} />
+        <div className="presets" role="group" aria-label="Presets">
+          {PRESETS.map((preset) => (
+            <button
+              type="button"
+              key={preset}
+              className="preset"
+              aria-pressed={active === preset}
+              onClick={() => {
+                onChange(applyPreset(preset, filters));
+              }}
+            >
+              {PRESET_LABELS[preset]}
+            </button>
+          ))}
+        </div>
       </div>
-      <MatchSummary totals={facets?.totals ?? null} />
+      <div className="results-bar">
+        <MatchSummary totals={facets?.totals ?? null} />
+        {options}
+      </div>
       {tags.length > 0 && (
         <div className="active-tags">
           <ul aria-label="Active filters">

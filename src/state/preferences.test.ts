@@ -44,6 +44,8 @@ const DEFAULTS: Preferences = {
   compact: false,
   grouped: false,
   volumePeriod: '1M',
+  startNoteDismissed: false,
+  staleDismissedFor: null,
 };
 
 describe('preferences', () => {
@@ -63,12 +65,25 @@ describe('preferences', () => {
       compact: true,
       grouped: true,
       volumePeriod: '6M',
+      startNoteDismissed: true,
+      staleDismissedFor: '2026-10-12',
     };
 
     expect(savePreferences(preferences, () => store)).toBe(true);
 
     expect([...store.items.keys()]).toEqual(['bs-prefs']);
     expect(loadPreferences(() => store)).toEqual(preferences);
+  });
+
+  it('keeps a dismissed stale date only in YYYY-MM-DD form and the start note only when true', () => {
+    for (const [stored, expected] of [
+      [{ staleDismissedFor: '2026-10-12', startNoteDismissed: true }, ['2026-10-12', true]],
+      [{ staleDismissedFor: '12 Oct 2026', startNoteDismissed: 'yes' }, [null, false]],
+      [{ staleDismissedFor: 20261012, startNoteDismissed: 1 }, [null, false]],
+    ] as const) {
+      const loaded = loadPreferences(storing(JSON.stringify(stored)));
+      expect([loaded.staleDismissedFor, loaded.startNoteDismissed]).toEqual(expected);
+    }
   });
 
   it('stores only the preference fields', () => {
