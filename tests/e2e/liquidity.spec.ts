@@ -7,6 +7,10 @@ import AxeBuilder from '@axe-core/playwright';
 import { expect, originOf, test } from './helpers';
 import { DETAIL_ISIN, openScreener } from './mockApi';
 
+// The Trading section is found by id, not by accessible name: in Firefox a role query by name
+// followed by a style-heavy evaluation (axe, getComputedStyle over every bar) crashes the page
+// (CI, PRs #30 and #31; tech-debt.md).
+
 test('I-WEB-17: the chart draws the bond’s series, then the issuer’s 12 months by month', async ({
   page,
   baseURL,
@@ -14,7 +18,7 @@ test('I-WEB-17: the chart draws the bond’s series, then the issuer’s 12 mont
   const traffic = await openScreener(page, originOf(baseURL), undefined, {
     path: `/?bond=${DETAIL_ISIN}`,
   });
-  const trading = page.getByRole('region', { name: 'Trading' });
+  const trading = page.locator('#bond-trading');
   const figure = trading.getByRole('figure');
   await expect(figure).toContainText(
     'This bond: 218 traded on BSE from 28 Aug 2026 to 27 Nov 2026, in daily bars.',
@@ -65,7 +69,7 @@ test('I-WEB-17: 12 months of daily bars stay inside the plot at 360 px', async (
 }) => {
   await page.setViewportSize({ width: 360, height: 740 });
   await openScreener(page, originOf(baseURL), undefined, { path: `/?bond=${DETAIL_ISIN}` });
-  const trading = page.getByRole('region', { name: 'Trading' });
+  const trading = page.locator('#bond-trading');
   await trading.getByLabel('Over').selectOption('12M');
   const figure = trading.getByRole('figure');
   await expect(figure.locator('.liquidity-bar')).toHaveCount(261);
@@ -102,7 +106,7 @@ test('I-WEB-17: a failed series offers Try again, which asks once more and draws
     path: `/?bond=${DETAIL_ISIN}`,
     failOnce: (call) => call.endpoint === 'volumes',
   });
-  const trading = page.getByRole('region', { name: 'Trading' });
+  const trading = page.locator('#bond-trading');
   await expect(trading.getByRole('alert')).toContainText('The chart could not be loaded.');
   await trading.getByRole('button', { name: 'Try again' }).click();
   await expect(trading.getByRole('figure')).toContainText('This bond: 218 traded');
