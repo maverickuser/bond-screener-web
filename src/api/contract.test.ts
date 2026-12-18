@@ -15,6 +15,7 @@ import type {
 import type {
   AmountsView,
   BondDetailView,
+  VolumesView,
   BondPageView,
   BondView,
   FacetsView,
@@ -60,6 +61,7 @@ describe('C-WEB-01: view types and client return types equal the generated types
     expectTypeOf<BondPageView>().toEqualTypeOf<Schemas['ScreenerBondPage']>();
     expectTypeOf<FacetsView>().toEqualTypeOf<Schemas['ScreenerFacets']>();
     expectTypeOf<BondDetailView>().toEqualTypeOf<Schemas['ScreenerBondDetail']>();
+    expectTypeOf<VolumesView>().toEqualTypeOf<Schemas['ScreenerVolumes']>();
     expectTypeOf<AmountsView>().toEqualTypeOf<Schemas['ScreenerAmounts']>();
     expectTypeOf<PaymentView>().toEqualTypeOf<Schemas['ScreenerPayment']>();
 
@@ -71,6 +73,9 @@ describe('C-WEB-01: view types and client return types equal the generated types
     >();
     expectTypeOf<Awaited<ReturnType<ScreenerClient['getBondDetail']>>>().toEqualTypeOf<
       Ok200<'getScreenerBondDetail'>
+    >();
+    expectTypeOf<Awaited<ReturnType<ScreenerClient['getVolumes']>>>().toEqualTypeOf<
+      Ok200<'getScreenerVolumes'>
     >();
   });
 });

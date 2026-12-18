@@ -15,6 +15,9 @@ const DEFAULTS: Readonly<Record<string, string>> = {
   hideDefaults: 'false',
   creditEnhanced: 'false',
   quantity: '1',
+  scope: 'BOND',
+  period: '3M',
+  bucket: 'DAY',
   sort: DEFAULT_SORT.key,
   volumePeriod: DEFAULT_VOLUME_PERIOD,
 };

@@ -1024,3 +1024,48 @@ th.col-volume select {
   margin: 0 0 0.5rem;
   font-weight: 600;
 }
+
+/* The liquidity chart (decision 0007): heights are the API's heightPercent, set as --bar-height. */
+.liquidity-controls fieldset {
+  display: inline-block;
+  margin: 0 1rem 0.5rem 0;
+  border: 0;
+  padding: 0;
+}
+
+.liquidity-plot {
+  position: relative;
+  height: 10rem;
+  border-bottom: 1px solid var(--border);
+}
+
+.liquidity-band {
+  position: absolute;
+  right: 0;
+  bottom: var(--band-at, 0%);
+  left: 0;
+  z-index: 1;
+  border-top: 2px dashed var(--text-muted);
+}
+
+.liquidity-bars {
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  gap: 1px;
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.liquidity-bar {
+  flex: 1 1 0;
+  min-width: 1px;
+  height: var(--bar-height, 0%);
+  background: var(--accent);
+}
+
+.liquidity-band-note {
+  color: var(--text-muted);
+}

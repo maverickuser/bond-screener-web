@@ -149,6 +149,26 @@ export interface paths {
         readonly patch?: never;
         readonly trace?: never;
     };
+    readonly "/v1/screener/bonds/{isin}/volumes": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        /**
+         * A bond's or its issuer's traded volume in day, week or month bars
+         * @description A bond of the screener's universe (since 1.4.0, decision 0015): the BSE units traded by the bond, or by every bond with its issuer name, over a window ending on latestTradeDate, one bar per day, Monday-to-Sunday week or calendar month holding a market day. Each bar's height for drawing, the total and the usual range are in the response, so the site only renders. A bond without an issuer name has no ISSUER series (404).
+         */
+        readonly get: operations["getScreenerVolumes"];
+        readonly put?: never;
+        readonly post?: never;
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
     readonly "/v1/screener/facets": {
         readonly parameters: {
             readonly query?: never;
@@ -560,6 +580,57 @@ export interface components {
                 readonly totalForQuantity: components["schemas"]["ScreenerAmounts"];
             };
         };
+        /** @description A volume series (since 1.4.0, decision 0015). */
+        readonly ScreenerVolumes: {
+            /**
+             * Format: date
+             * @description The window's last day: the latest BSE trade date held.
+             */
+            readonly latestTradeDate: string;
+            /**
+             * Format: date
+             * @description The serving copy's as-of date.
+             */
+            readonly asOfDate: string;
+            /** @enum {string} */
+            readonly scope: "BOND" | "ISSUER";
+            /** @enum {string} */
+            readonly period: "1W" | "1M" | "2M" | "3M" | "4M" | "5M" | "6M" | "7M" | "8M" | "9M" | "10M" | "11M" | "12M";
+            /** @enum {string} */
+            readonly bucket: "DAY" | "WEEK" | "MONTH";
+            /**
+             * Format: date
+             * @description The window's first calendar day.
+             */
+            readonly firstDay: string;
+            /** @description The bonds summed, matured ones included. */
+            readonly bondCount: number;
+            /** @description Units traded over every bar. */
+            readonly totalUnits: number;
+            /** @description One bar per bucket holding a BSE market day, oldest first; a market day without trades adds 0. */
+            readonly bars: readonly {
+                /**
+                 * Format: date
+                 * @description The bar's first market day.
+                 */
+                readonly firstDay: string;
+                /**
+                 * Format: date
+                 * @description The bar's last market day.
+                 */
+                readonly lastDay: string;
+                readonly units: number;
+                /** @description Units as a whole percentage of the tallest bar's, rounded down; 0 when no bar has units. For drawing only. */
+                readonly heightPercent: number;
+            }[];
+            /** @description The 25th to 75th percentile of the bars' units by nearest rank, with their heights; null without bars. */
+            readonly band: {
+                readonly low: number;
+                readonly high: number;
+                readonly lowPercent: number;
+                readonly highPercent: number;
+            } | null;
+        };
         readonly ScreenerCount: {
             readonly value: string;
             readonly count: number;
@@ -675,7 +746,7 @@ export interface components {
                 readonly "application/problem+json": components["schemas"]["Problem"];
             };
         };
-        /** @description The ISIN is not in the screener's universe (since 1.3.0). */
+        /** @description The ISIN is not in the screener's universe (since 1.3.0), or, for an ISSUER volume series, the bond has no issuer name (since 1.4.0). */
         readonly ScreenerNotFound: {
             headers: {
                 readonly "Cache-Control": components["headers"]["ScreenerNoStore"];
@@ -1001,6 +1072,42 @@ export interface operations {
                 };
                 content: {
                     readonly "application/json": components["schemas"]["ScreenerBondDetail"];
+                };
+            };
+            readonly 400: components["responses"]["ScreenerBadRequest"];
+            readonly 403: components["responses"]["ScreenerForbidden"];
+            readonly 404: components["responses"]["ScreenerNotFound"];
+            readonly 500: components["responses"]["ScreenerServerError"];
+            readonly 503: components["responses"]["ScreenerUnavailable"];
+        };
+    };
+    readonly getScreenerVolumes: {
+        readonly parameters: {
+            readonly query?: {
+                /** @description The bond alone, or every bond of the universe with its issuer name. */
+                readonly scope?: "BOND" | "ISSUER";
+                /** @description The window's length, ending on latestTradeDate. */
+                readonly period?: "1W" | "1M" | "2M" | "3M" | "4M" | "5M" | "6M" | "7M" | "8M" | "9M" | "10M" | "11M" | "12M";
+                /** @description The bar length. */
+                readonly bucket?: "DAY" | "WEEK" | "MONTH";
+            };
+            readonly header?: never;
+            readonly path: {
+                /** @description 12 letters or digits, either case. */
+                readonly isin: string;
+            };
+            readonly cookie?: never;
+        };
+        readonly requestBody?: never;
+        readonly responses: {
+            /** @description The volume series */
+            readonly 200: {
+                headers: {
+                    readonly "Cache-Control": components["headers"]["ScreenerCacheControl"];
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["ScreenerVolumes"];
                 };
             };
             readonly 400: components["responses"]["ScreenerBadRequest"];

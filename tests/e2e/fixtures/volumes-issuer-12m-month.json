@@ -1,0 +1,36 @@
+{
+  "latestTradeDate": "2026-11-27",
+  "asOfDate": "2026-11-28",
+  "scope": "ISSUER",
+  "period": "12M",
+  "bucket": "MONTH",
+  "firstDay": "2025-11-28",
+  "bondCount": 2,
+  "totalUnits": 300,
+  "bars": [
+    {
+      "firstDay": "2026-09-01",
+      "lastDay": "2026-09-30",
+      "units": 60,
+      "heightPercent": 40
+    },
+    {
+      "firstDay": "2026-10-01",
+      "lastDay": "2026-10-30",
+      "units": 150,
+      "heightPercent": 100
+    },
+    {
+      "firstDay": "2026-11-02",
+      "lastDay": "2026-11-27",
+      "units": 90,
+      "heightPercent": 60
+    }
+  ],
+  "band": {
+    "low": 60,
+    "high": 150,
+    "lowPercent": 40,
+    "highPercent": 100
+  }
+}

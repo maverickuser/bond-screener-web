@@ -5,6 +5,8 @@
 import type { Page } from '@playwright/test';
 import bondDetailQuantity4 from './fixtures/bond-detail-quantity-4.json' with { type: 'json' };
 import bondDetail from './fixtures/bond-detail.json' with { type: 'json' };
+import volumesIssuer from './fixtures/volumes-issuer-12m-month.json' with { type: 'json' };
+import volumes from './fixtures/volumes.json' with { type: 'json' };
 import bondsEmpty from './fixtures/bonds-empty.json' with { type: 'json' };
 import bondsPage1 from './fixtures/bonds-page-1.json' with { type: 'json' };
 import bondsPage2 from './fixtures/bonds-page-2.json' with { type: 'json' };
@@ -63,8 +65,8 @@ export const FIXED_NOW = new Date('2026-11-28T06:00:00Z');
 
 /** ApiCall is one request the page sent to the mocked API; unknown endpoints are 'other'. */
 export interface ApiCall {
-  readonly endpoint: 'bonds' | 'facets' | 'bond' | 'other';
-  /** isin is the path ISIN of a bond details call. */
+  readonly endpoint: 'bonds' | 'facets' | 'bond' | 'volumes' | 'other';
+  /** isin is the path ISIN of a bond details or volume series call. */
   readonly isin?: string;
   readonly params: URLSearchParams;
 }
@@ -93,6 +95,15 @@ function bodyOf(endpoint: ApiCall['endpoint'], params: URLSearchParams): unknown
   if (endpoint === 'bond') {
     const quantity = params.get('quantity');
     return quantity === null ? bondDetail : quantity === '4' ? bondDetailQuantity4 : null;
+  }
+  if (endpoint === 'volumes') {
+    // The defaults answer the bond's series; the issuer's 12 months by month answer the other fixture
+    const query = params.toString();
+    return query === ''
+      ? volumes
+      : query === 'bucket=MONTH&period=12M&scope=ISSUER'
+        ? volumesIssuer
+        : null;
   }
   if (endpoint === 'other') {
     return null;
@@ -222,8 +233,10 @@ export async function mockScreenerApi(
   );
   await page.route(`${origin}/v1/screener/**`, async (route) => {
     const url = new URL(route.request().url());
-    const detail = /^\/v1\/screener\/bonds\/([^/]+)$/.exec(url.pathname);
-    const endpoint = detail === null ? (ENDPOINTS[url.pathname] ?? 'other') : 'bond';
+    const series = /^\/v1\/screener\/bonds\/([^/]+)\/volumes$/.exec(url.pathname);
+    const detail = series ?? /^\/v1\/screener\/bonds\/([^/]+)$/.exec(url.pathname);
+    const endpoint =
+      series !== null ? 'volumes' : detail === null ? (ENDPOINTS[url.pathname] ?? 'other') : 'bond';
     const call: ApiCall =
       detail === null
         ? { endpoint, params: url.searchParams }

@@ -1,0 +1,48 @@
+{
+  "latestTradeDate": "2026-11-27",
+  "asOfDate": "2026-11-28",
+  "scope": "BOND",
+  "period": "3M",
+  "bucket": "DAY",
+  "firstDay": "2026-08-28",
+  "bondCount": 1,
+  "totalUnits": 30,
+  "bars": [
+    {
+      "firstDay": "2026-11-23",
+      "lastDay": "2026-11-23",
+      "units": 0,
+      "heightPercent": 0
+    },
+    {
+      "firstDay": "2026-11-24",
+      "lastDay": "2026-11-24",
+      "units": 10,
+      "heightPercent": 50
+    },
+    {
+      "firstDay": "2026-11-25",
+      "lastDay": "2026-11-25",
+      "units": 0,
+      "heightPercent": 0
+    },
+    {
+      "firstDay": "2026-11-26",
+      "lastDay": "2026-11-26",
+      "units": 20,
+      "heightPercent": 100
+    },
+    {
+      "firstDay": "2026-11-27",
+      "lastDay": "2026-11-27",
+      "units": 0,
+      "heightPercent": 0
+    }
+  ],
+  "band": {
+    "low": 0,
+    "high": 10,
+    "lowPercent": 0,
+    "highPercent": 50
+  }
+}

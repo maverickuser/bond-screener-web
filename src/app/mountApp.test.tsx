@@ -29,6 +29,7 @@ function quietDeps(): AppDeps {
     listBonds: pending,
     getFacets: pending,
     getBondDetail: pending,
+    getVolumes: pending,
   };
   return {
     client,

@@ -2,17 +2,19 @@
 // same-origin GETs with credentials omitted, answered within 10 seconds, and every failure is an
 // ApiError, except an AbortError from a superseded request and any other unexpected error from
 // fetch, which are rethrown untouched.
-import type { BondDetailView, BondPageView, FacetsView } from '../domain/viewTypes';
+import type { BondDetailView, BondPageView, FacetsView, VolumesView } from '../domain/viewTypes';
 import { ApiError, errorForStatus, type ApiErrorKind } from './errors';
 import {
   bondDetailUrl,
   bondsUrl,
   facetsUrl,
+  volumesUrl,
   type BondDetailRequest,
   type BondsRequest,
   type FacetsRequest,
+  type VolumesRequest,
 } from './queries';
-import { isBondDetail, isBondPage, isFacets } from './shape';
+import { isBondDetail, isBondPage, isFacets, isVolumes } from './shape';
 
 /** TIMEOUT_MS is how long a call may take, body included, before it is aborted as a timeout. */
 export const TIMEOUT_MS = 10_000;
@@ -25,6 +27,8 @@ export interface ScreenerClient {
   getFacets(request: FacetsRequest, signal: AbortSignal): Promise<FacetsView>;
   /** getBondDetail returns one bond's details for a quantity, or throws ApiError (404: notFound). */
   getBondDetail(request: BondDetailRequest, signal: AbortSignal): Promise<BondDetailView>;
+  /** getVolumes returns a bond's or its issuer's volume series, or throws ApiError. */
+  getVolumes(request: VolumesRequest, signal: AbortSignal): Promise<VolumesView>;
 }
 
 /** FetchFn is the part of fetch the client uses; tests pass a fake. */
@@ -75,6 +79,11 @@ export class HttpScreenerClient implements ScreenerClient {
   /** getBondDetail calls GET /v1/screener/bonds/{isin} with quantity when it is not 1. */
   getBondDetail(request: BondDetailRequest, signal: AbortSignal): Promise<BondDetailView> {
     return this.getJson(bondDetailUrl(request), signal, isBondDetail);
+  }
+
+  /** getVolumes calls GET /v1/screener/bonds/{isin}/volumes with the values that are not defaults. */
+  getVolumes(request: VolumesRequest, signal: AbortSignal): Promise<VolumesView> {
+    return this.getJson(volumesUrl(request), signal, isVolumes);
   }
 
   /**

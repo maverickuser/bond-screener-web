@@ -5,7 +5,12 @@ import { act, cleanup, fireEvent, render, screen, within } from '@testing-librar
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ScreenerClient } from '../api/client';
 import { ApiError } from '../api/errors';
-import type { BondDetailRequest, BondsRequest, FacetsRequest } from '../api/queries';
+import type {
+  BondDetailRequest,
+  BondsRequest,
+  FacetsRequest,
+  VolumesRequest,
+} from '../api/queries';
 import type { ObserverFactory } from '../components/ResultsTable';
 import { CARDS_MEDIA_QUERY, DRAWER_MEDIA_QUERY } from '../components/ScreenerLayout';
 import type {
@@ -14,6 +19,7 @@ import type {
   BondView,
   FacetsView,
   RatingView,
+  VolumesView,
 } from '../domain/viewTypes';
 import { PREFERENCES_KEY, type KeyValueStore } from '../state/preferences';
 import { QUERY_DEBOUNCE_MS } from '../state/queryLifecycle';
@@ -23,8 +29,8 @@ import type { AppDeps, MediaQuery } from './deps';
 
 /** Pending is one call the fake client received, settled by the test. */
 interface Pending {
-  readonly kind: 'bonds' | 'facets' | 'detail';
-  readonly request: BondsRequest | FacetsRequest | BondDetailRequest;
+  readonly kind: 'bonds' | 'facets' | 'detail' | 'volumes';
+  readonly request: BondsRequest | FacetsRequest | BondDetailRequest | VolumesRequest;
   readonly signal: AbortSignal;
   resolve(value: unknown): void;
   reject(error: unknown): void;
@@ -46,13 +52,17 @@ class FakeClient implements ScreenerClient {
     return this.record<BondDetailView>('detail', request, signal);
   }
 
+  getVolumes(request: VolumesRequest, signal: AbortSignal): Promise<VolumesView> {
+    return this.record<VolumesView>('volumes', request, signal);
+  }
+
   /** kinds returns the kinds of every call so far. */
   kinds(): string[] {
     return this.calls.map((call) => call.kind);
   }
 
   /** last returns the last call of `kind`. */
-  last(kind: 'bonds' | 'facets' | 'detail'): Pending {
+  last(kind: 'bonds' | 'facets' | 'detail' | 'volumes'): Pending {
     const found = this.calls.filter((call) => call.kind === kind).at(-1);
     if (found === undefined) {
       throw new Error(`no ${kind} call`);
@@ -61,8 +71,8 @@ class FakeClient implements ScreenerClient {
   }
 
   private record<T>(
-    kind: 'bonds' | 'facets' | 'detail',
-    request: BondsRequest | FacetsRequest | BondDetailRequest,
+    kind: 'bonds' | 'facets' | 'detail' | 'volumes',
+    request: BondsRequest | FacetsRequest | BondDetailRequest | VolumesRequest,
     signal: AbortSignal,
   ): Promise<T> {
     return new Promise<T>((resolve, reject) => {
@@ -286,7 +296,10 @@ async function flush(ms = 0): Promise<void> {
 }
 
 /** answer resolves the last call of `kind` with `body` and lets the page render it. */
-async function answer(kind: 'bonds' | 'facets' | 'detail', body: unknown): Promise<void> {
+async function answer(
+  kind: 'bonds' | 'facets' | 'detail' | 'volumes',
+  body: unknown,
+): Promise<void> {
   client.last(kind).resolve(body);
   await flush();
 }
@@ -725,7 +738,7 @@ describe('U-WEB-25: the bond page wiring (decision 0006)', () => {
 
     await answer('detail', detail('INEA00000001', 1));
     expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('ACME');
-    expect(client.kinds()).toEqual(['detail', 'bonds']);
+    expect(client.kinds()).toEqual(['detail', 'bonds', 'volumes']);
     const issuerCall = client.last('bonds').request as BondsRequest;
     expect(issuerCall.filters.issuers).toEqual(['ACME']);
     expect(issuerCall.filters.includeMatured).toBe(true);
@@ -740,19 +753,19 @@ describe('U-WEB-25: the bond page wiring (decision 0006)', () => {
     render(<App deps={deps} />);
     await flush();
     await answer('detail', detail('INEA00000001', 1, null));
-    expect(client.kinds()).toEqual(['detail']);
+    expect(client.kinds().filter((kind) => kind === 'detail')).toEqual(['detail']);
 
     const box = screen.getByLabelText('Number of bonds');
     fireEvent.change(box, { target: { value: '0' } });
     await flush(1000);
-    expect(client.kinds()).toEqual(['detail']);
+    expect(client.kinds().filter((kind) => kind === 'detail')).toEqual(['detail']);
     expect(box.getAttribute('aria-invalid')).toBe('true');
 
     fireEvent.change(box, { target: { value: '2' } });
     await flush(100);
     fireEvent.change(box, { target: { value: '25' } });
     await flush(299);
-    expect(client.kinds()).toEqual(['detail']);
+    expect(client.kinds().filter((kind) => kind === 'detail')).toEqual(['detail']);
     await flush(1);
     expect(client.last('detail').request).toEqual({ isin: 'INEA00000001', quantity: 25 });
 
@@ -825,5 +838,90 @@ describe('U-WEB-25: the bond page wiring (decision 0006)', () => {
     expect(call.signal.aborted).toBe(true);
     call.reject(new DOMException('aborted', 'AbortError'));
     await flush();
+  });
+});
+
+describe('U-WEB-26: the liquidity chart wiring (decision 0007)', () => {
+  /** series is a volume series of one bar for a query. */
+  function series(scope: 'BOND' | 'ISSUER', period: '3M' | '12M'): VolumesView {
+    return {
+      latestTradeDate: '2026-11-27',
+      asOfDate: '2026-11-28',
+      scope,
+      period,
+      bucket: 'DAY',
+      firstDay: '2026-08-28',
+      bondCount: scope === 'BOND' ? 1 : 4,
+      totalUnits: 40,
+      bars: [{ firstDay: '2026-11-27', lastDay: '2026-11-27', units: 40, heightPercent: 100 }],
+      band: null,
+    };
+  }
+
+  it('asks for the bond’s 3-month daily series once the bond is known, then each choice', async () => {
+    history.current = 'bond=INEA00000001';
+    render(<App deps={deps} />);
+    await flush();
+    expect(client.kinds()).toEqual(['detail']);
+    await answer('detail', detail('INEA00000001', 1));
+    expect(client.last('volumes').request).toEqual({
+      isin: 'INEA00000001',
+      scope: 'BOND',
+      period: '3M',
+      bucket: 'DAY',
+    });
+    expect(screen.getByText('Loading the chart…')).toBeTruthy();
+    await answer('volumes', series('BOND', '3M'));
+    expect(screen.getByRole('figure').textContent).toContain('This bond: 40 traded');
+
+    const first = client.last('volumes');
+    fireEvent.change(screen.getByLabelText('Over'), { target: { value: '12M' } });
+    await flush();
+    const second = client.last('volumes');
+    expect(second.request).toMatchObject({ scope: 'BOND', period: '12M' });
+    fireEvent.click(screen.getByLabelText(/of the issuer’s bonds/));
+    await flush();
+    expect(second.signal.aborted).toBe(true);
+    expect(first.signal.aborted).toBe(true);
+    expect(client.last('volumes').request).toMatchObject({ scope: 'ISSUER', period: '12M' });
+    // The replaced call's late answer never replaces the latest one
+    second.resolve(series('BOND', '12M'));
+    await answer('volumes', series('ISSUER', '12M'));
+    expect(screen.getByRole('figure').textContent).toContain('All 4 of the issuer’s bonds');
+  });
+
+  it('shows a failed series with Try again, which asks again', async () => {
+    history.current = 'bond=INEA00000001';
+    render(<App deps={deps} />);
+    await flush();
+    await answer('detail', detail('INEA00000001', 1));
+    client.last('volumes').reject(new ApiError('server', 500));
+    await flush();
+    expect(screen.getByText(/The chart could not be loaded/)).toBeTruthy();
+    const before = client.kinds().filter((kind) => kind === 'volumes').length;
+    const chart = screen.getByText(/The chart could not be loaded/);
+    fireEvent.click(within(chart).getByRole('button', { name: 'Try again' }));
+    await flush();
+    expect(client.kinds().filter((kind) => kind === 'volumes')).toHaveLength(before + 1);
+  });
+
+  it('sends no series call for a bond outside the universe, and none after the page closes', async () => {
+    history.current = 'bond=INEA00000001';
+    const { unmount } = render(<App deps={deps} />);
+    await flush();
+    client.last('detail').reject(new ApiError('client', 404));
+    await flush();
+    expect(client.kinds()).toEqual(['detail']);
+    cleanup();
+    render(<App deps={deps} />);
+    await flush();
+    await answer('detail', detail('INEA00000001', 1, null));
+    const call = client.last('volumes');
+    expect(screen.getByLabelText(/no issuer name on record/)).toHaveProperty('disabled', true);
+    cleanup();
+    expect(call.signal.aborted).toBe(true);
+    call.reject(new DOMException('aborted', 'AbortError'));
+    await flush();
+    unmount();
   });
 });

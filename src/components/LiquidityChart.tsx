@@ -1,0 +1,171 @@
+// The liquidity chart (decision 0007, DPS decision 0015): a bond's or its issuer's traded units in
+// day, week or month bars over a window, with the usual range shaded. Every bar's height, the
+// total and the band come from the API; the chart sets each height as sent and formats the rest.
+import { useId, type CSSProperties } from 'react';
+import { BUCKET_LABELS, CHART_PERIODS } from '../domain/bondPage';
+import { formatDate, formatNumber } from '../domain/format';
+import type { SeriesPeriod, VolumeBucket, VolumeScope, VolumesView } from '../domain/viewTypes';
+
+/** ChartQuery is what the chart shows: whose trading, over which window, in which bars. */
+export interface ChartQuery {
+  readonly scope: VolumeScope;
+  readonly period: SeriesPeriod;
+  readonly bucket: VolumeBucket;
+}
+
+/** DEFAULT_CHART is the chart's first query: the bond alone, 3 months, daily bars. */
+export const DEFAULT_CHART: ChartQuery = { scope: 'BOND', period: '3M', bucket: 'DAY' };
+
+/** LiquidityChartProps hold the series as sent, its call's state and the handlers. */
+export interface LiquidityChartProps {
+  readonly query: ChartQuery;
+  readonly status: 'loading' | 'loaded' | 'error';
+  /** volumes is the last answer, kept while another query loads. */
+  readonly volumes: VolumesView | null;
+  /** issuerBondCount is the bonds of the bond's issuer, or null without an issuer name. */
+  readonly issuerBondCount: number | null;
+  readonly onChange: (query: ChartQuery) => void;
+  readonly onRetry: () => void;
+}
+
+/** barText names one bar for assistive technology: its days and the units traded. */
+function barText(firstDay: string, lastDay: string, units: number): string {
+  const days =
+    firstDay === lastDay
+      ? formatDate(firstDay)
+      : `${formatDate(firstDay)} to ${formatDate(lastDay)}`;
+  return `${days}: ${formatNumber(units)} traded`;
+}
+
+/** summaryText describes the series in one sentence, as the API sent it. */
+function summaryText(volumes: VolumesView): string {
+  const whose =
+    volumes.scope === 'BOND'
+      ? 'This bond'
+      : `All ${formatNumber(volumes.bondCount)} of the issuer’s bonds`;
+  return `${whose}: ${formatNumber(volumes.totalUnits)} traded on BSE from ${formatDate(volumes.firstDay)} to ${formatDate(volumes.latestTradeDate)}.`;
+}
+
+/** LiquidityChart renders the three choices, then the bars with the band, or the call's state. */
+export function LiquidityChart(props: LiquidityChartProps) {
+  const { query, status, volumes, issuerBondCount, onChange, onRetry } = props;
+  const periodId = useId();
+  const bucketId = useId();
+  const band = volumes?.band ?? null;
+  return (
+    <div className="liquidity" aria-busy={status === 'loading'}>
+      <h3>Liquidity</h3>
+      <div className="liquidity-controls">
+        <fieldset>
+          <legend>Whose trading</legend>
+          <label>
+            <input
+              type="radio"
+              name="liquidity-scope"
+              checked={query.scope === 'BOND'}
+              onChange={() => {
+                onChange({ ...query, scope: 'BOND' });
+              }}
+            />{' '}
+            This bond
+          </label>{' '}
+          <label>
+            <input
+              type="radio"
+              name="liquidity-scope"
+              checked={query.scope === 'ISSUER'}
+              disabled={issuerBondCount === null}
+              onChange={() => {
+                onChange({ ...query, scope: 'ISSUER' });
+              }}
+            />{' '}
+            {issuerBondCount === null
+              ? 'All the issuer’s bonds (no issuer name on record)'
+              : `All ${formatNumber(issuerBondCount)} of the issuer’s bonds`}
+          </label>
+        </fieldset>
+        <label htmlFor={periodId}>Over</label>{' '}
+        <select
+          id={periodId}
+          value={query.period}
+          onChange={(event) => {
+            const chosen = CHART_PERIODS.find((entry) => entry.value === event.target.value);
+            if (chosen !== undefined) {
+              onChange({ ...query, period: chosen.value });
+            }
+          }}
+        >
+          {CHART_PERIODS.map((entry) => (
+            <option key={entry.value} value={entry.value}>
+              {entry.label}
+            </option>
+          ))}
+        </select>{' '}
+        <label htmlFor={bucketId}>Bars</label>{' '}
+        <select
+          id={bucketId}
+          value={query.bucket}
+          onChange={(event) => {
+            const chosen = (Object.keys(BUCKET_LABELS) as VolumeBucket[]).find(
+              (bucket) => bucket === event.target.value,
+            );
+            if (chosen !== undefined) {
+              onChange({ ...query, bucket: chosen });
+            }
+          }}
+        >
+          {(Object.keys(BUCKET_LABELS) as VolumeBucket[]).map((bucket) => (
+            <option key={bucket} value={bucket}>
+              {BUCKET_LABELS[bucket]}
+            </option>
+          ))}
+        </select>
+      </div>
+      {status === 'error' && (
+        <p role="alert">
+          The chart could not be loaded.{' '}
+          <button type="button" onClick={onRetry}>
+            Try again
+          </button>
+        </p>
+      )}
+      {volumes === null ? (
+        status === 'loading' && <p role="status">Loading the chart…</p>
+      ) : volumes.bars.length === 0 ? (
+        <p>No BSE market day in this window</p>
+      ) : (
+        <figure className="liquidity-figure">
+          <figcaption>{summaryText(volumes)}</figcaption>
+          <div className="liquidity-plot">
+            {band !== null &&
+              [band.lowPercent, band.highPercent].map((at, index) => (
+                <div
+                  key={index}
+                  className="liquidity-band"
+                  style={{ '--band-at': `${at}%` } as CSSProperties}
+                  aria-hidden="true"
+                />
+              ))}
+            <ol className="liquidity-bars">
+              {volumes.bars.map((bar) => (
+                <li
+                  key={bar.firstDay}
+                  className="liquidity-bar"
+                  style={{ '--bar-height': `${bar.heightPercent}%` } as CSSProperties}
+                  aria-label={barText(bar.firstDay, bar.lastDay, bar.units)}
+                  title={barText(bar.firstDay, bar.lastDay, bar.units)}
+                />
+              ))}
+            </ol>
+          </div>
+          {band !== null && (
+            <p className="liquidity-band-note">
+              Dashed lines: the usual range, {formatNumber(band.low)} to {formatNumber(band.high)}{' '}
+              per bar (the middle half of the bars).
+            </p>
+          )}
+        </figure>
+      )}
+    </div>
+  );
+}

@@ -5,6 +5,7 @@ import { DEFAULT_SORT } from '../domain/sort';
 import { DEFAULT_VOLUME_PERIOD } from '../domain/volumePeriod';
 import {
   bondDetailUrl,
+  volumesUrl,
   BONDS_PATH,
   FACETS_PATH,
   bondsUrl,
@@ -127,6 +128,17 @@ describe('facets requests', () => {
   it('omit an empty issuerSearch', () => {
     expect(toFacetsQuery(emptyFilters(), '')).toBe('');
     expect(toFacetsQuery(emptyFilters(), 'hdfc bank')).toBe('issuerSearch=hdfc%20bank');
+  });
+});
+
+describe('volume series requests (decision 0007)', () => {
+  it('are the bond path then /volumes, sending only the choices that are not defaults', () => {
+    expect(volumesUrl({ isin: 'INE831R08076', scope: 'BOND', period: '3M', bucket: 'DAY' })).toBe(
+      '/v1/screener/bonds/INE831R08076/volumes',
+    );
+    expect(volumesUrl({ isin: 'A/B', scope: 'ISSUER', period: '1W', bucket: 'WEEK' })).toBe(
+      '/v1/screener/bonds/A%2FB/volumes?bucket=WEEK&period=1W&scope=ISSUER',
+    );
   });
 });
 
