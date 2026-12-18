@@ -23,7 +23,11 @@ export default defineConfig({
     timeout: 60_000,
   },
   projects: [
-    { name: 'firefox', use: { ...devices['Desktop Firefox'] }, testMatch: 'zz-diag.spec.ts' },
+    {
+      name: 'firefox',
+      use: { ...devices['Desktop Firefox'] },
+      testMatch: ['zz-diag.spec.ts', 'bond-page.spec.ts'],
+    },
     {
       name: 'webkit-iphone',
       use: { ...devices['iPhone 15'] },
