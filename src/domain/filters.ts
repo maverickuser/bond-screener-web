@@ -21,6 +21,15 @@ export const MAX_ISSUERS = 20;
 /** MAX_ISSUER_LENGTH is the API's limit on one issuer value, in UTF-16 code units (maxLength 256). */
 export const MAX_ISSUER_LENGTH = 256;
 
+/**
+ * PriceRange is a [min, max] pair of rupee prices as decimal texts; '' leaves that end open. The API
+ * takes up to 10 whole digits and 2 decimals (DPS decision 0013).
+ */
+export type PriceRange = readonly [string, string];
+
+/** PRICE_TEXT matches a price the API accepts: no sign, no leading zero, at most 2 decimals. */
+const PRICE_TEXT = /^(0|[1-9][0-9]{0,9})(\.[0-9]{1,2})?$/;
+
 /** RangeKind names the two range filters. */
 export type RangeKind = 'coupon' | 'maturityYears';
 
@@ -59,6 +68,8 @@ export interface ScreenerFilters {
   readonly interestFrequencies: readonly InterestFrequency[];
   readonly structures: readonly Structure[];
   readonly hideDefaults: boolean;
+  readonly price: PriceRange;
+  readonly creditEnhanced: boolean;
 }
 
 /** emptyFilters returns filters that restrict nothing: whole ranges, no selections, matured hidden. */
@@ -77,6 +88,8 @@ export function emptyFilters(): ScreenerFilters {
     interestFrequencies: [],
     structures: [],
     hideDefaults: false,
+    price: ['', ''],
+    creditEnhanced: false,
   };
 }
 
@@ -123,6 +136,36 @@ export function isRangeActive(range: BoundRange, kind: RangeKind): boolean {
 }
 
 /**
+ * priceText returns a typed price in its canonical text, without trailing zeros in the decimals
+ * ("1000.50" is "1000.5", "1000.00" is "1000"), or null when the API would refuse it. The text is
+ * only rewritten, never computed on.
+ */
+export function priceText(text: string): string | null {
+  const match = PRICE_TEXT.exec(text.trim());
+  if (!match) {
+    return null;
+  }
+  const decimals = (match[2] ?? '').replace(/0+$/, '');
+  return `${match[1] ?? ''}${decimals === '.' ? '' : decimals}`;
+}
+
+/**
+ * canonicalPrice returns the price range's canonical ends when it is active ('' for an open end),
+ * or null when both ends are open, an end is not a price, or min is above max: never sent.
+ */
+export function canonicalPrice(range: PriceRange): PriceRange | null {
+  const min = range[0] === '' ? '' : priceText(range[0]);
+  const max = range[1] === '' ? '' : priceText(range[1]);
+  if (min === null || max === null || (min === '' && max === '')) {
+    return null;
+  }
+  if (min !== '' && max !== '' && Number(min) > Number(max)) {
+    return null;
+  }
+  return [min, max];
+}
+
+/**
  * normaliseSearch returns the search text as sent: trimmed, with inner whitespace collapsed to one
  * space (the API matches whitespace-separated words). The search tag shows the same text.
  */
@@ -138,6 +181,7 @@ export function normaliseSearch(q: string): string {
 export function filterParams(filters: ScreenerFilters): QueryParams {
   const coupon = canonicalRange(filters.coupon, 'coupon');
   const maturity = canonicalRange(filters.maturityYears, 'maturityYears');
+  const price = canonicalPrice(filters.price);
   return {
     q: normaliseSearch(filters.q),
     issuer: filters.issuers,
@@ -154,5 +198,8 @@ export function filterParams(filters: ScreenerFilters): QueryParams {
     interestFrequency: filters.interestFrequencies,
     structure: filters.structures,
     hideDefaults: filters.hideDefaults,
+    priceMin: price?.[0],
+    priceMax: price?.[1],
+    creditEnhanced: filters.creditEnhanced,
   };
 }

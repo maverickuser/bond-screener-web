@@ -27,6 +27,8 @@ function facetsWith(totals: FacetsView['totals']): FacetsView {
     },
     issuers: [{ name: 'HDFC Bank Limited', count: 3 }],
     couponHistogram: { bins: [], unknownCount: 0 },
+    priceHistogram: { bins: [], unknownCount: 0 },
+    creditEnhancedCount: 0,
     maturityHistogram: { bins: [], unknownCount: 0, maturedCount: 0 },
   };
 }

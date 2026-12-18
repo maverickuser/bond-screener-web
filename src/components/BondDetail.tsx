@@ -122,6 +122,12 @@ export function BondDetail({ bond, id, copyText }: BondDetailProps) {
           value={REPAYMENT_PRIORITY_LABELS[bond.repaymentPriority]}
         />
         <Field label="Issuer type" value={ISSUER_TYPE_LABELS[bond.issuerType]} />
+        <Field
+          label="Credit enhancement"
+          value={
+            bond.creditEnhanced ? 'Yes: a current rating is marked CE or SO' : 'None on record'
+          }
+        />
         <Field label="Last-day volume" value={formatNumber(bond.lastTrade.tradedVolume)} />
         <Field label="Last price date" value={formatDate(bond.lastTrade.tradeDate)} />
         <Field label="Price of one bond" value={formatRupees(bond.lastTrade.closePrice)} />

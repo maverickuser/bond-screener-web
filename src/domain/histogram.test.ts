@@ -25,6 +25,8 @@ function facetsWith(
     },
     issuers: [],
     couponHistogram: { bins: couponBins, unknownCount: 0 },
+    priceHistogram: { bins: [], unknownCount: 0 },
+    creditEnhancedCount: 0,
     maturityHistogram: { bins: maturityBins, unknownCount: 0, maturedCount: 0 },
   };
 }

@@ -35,6 +35,8 @@ function facets(overrides: Partial<FacetsView> = {}): FacetsView {
       ],
       unknownCount: 7,
     },
+    priceHistogram: { bins: [], unknownCount: 0 },
+    creditEnhancedCount: 0,
     maturityHistogram: {
       bins: [
         { fromMonths: 0, toMonths: 6, count: 50 },

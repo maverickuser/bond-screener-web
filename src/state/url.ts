@@ -12,6 +12,7 @@ import {
   STRUCTURES,
 } from '../domain/enums';
 import {
+  canonicalPrice,
   canonicalRange,
   emptyFilters,
   filterParams,
@@ -19,6 +20,7 @@ import {
   MAX_ISSUERS,
   MAX_SEARCH_LENGTH,
   type BoundRange,
+  type PriceRange,
   type RangeKind,
   type ScreenerFilters,
 } from '../domain/filters';
@@ -86,6 +88,13 @@ function range(params: URLSearchParams, names: [string, string], kind: RangeKind
   return canonicalRange(read, kind) ?? whole;
 }
 
+/** price returns the price range of priceMin and priceMax: canonical when valid, else open. */
+function price(params: URLSearchParams): PriceRange {
+  return (
+    canonicalPrice([single(params, 'priceMin') ?? '', single(params, 'priceMax') ?? '']) ?? ['', '']
+  );
+}
+
 /**
  * issuers returns the distinct issuer values of 1 to MAX_ISSUER_LENGTH code units in URL order, at
  * most MAX_ISSUERS; a value outside that length is dropped before the cap is applied.
@@ -142,6 +151,8 @@ export function readFilters(search: string): UrlState {
     interestFrequencies: members(params, 'interestFrequency', INTEREST_FREQUENCIES),
     structures: members(params, 'structure', STRUCTURES),
     hideDefaults: flag(params, 'hideDefaults'),
+    price: price(params),
+    creditEnhanced: flag(params, 'creditEnhanced'),
   };
   return { filters, sort: sortOf(params) };
 }

@@ -28,6 +28,8 @@ const FACETS: FacetsView = {
   },
   issuers: [],
   couponHistogram: { bins: [{ from: 9, to: null, count: 1 }], unknownCount: 0 },
+  priceHistogram: { bins: [], unknownCount: 0 },
+  creditEnhancedCount: 0,
   maturityHistogram: { bins: [], unknownCount: 0, maturedCount: 0 },
 };
 

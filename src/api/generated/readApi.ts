@@ -420,6 +420,8 @@ export interface components {
             readonly issuerType: components["schemas"]["ScreenerIssuerType"];
             /** @description True when any agency's current rating has notch D, whatever the lead rating is. */
             readonly defaultOnRecord: boolean;
+            /** @description True when any agency's current rating is marked (CE) or (SO): the rating rests on a guarantee or other credit enhancement (since 1.2.0). */
+            readonly creditEnhanced: boolean;
         };
         readonly ScreenerGradeNotch: {
             readonly grade: components["schemas"]["ScreenerRatingGrade"];
@@ -520,6 +522,19 @@ export interface components {
                 readonly unknownCount: number;
                 readonly maturedCount: number;
             };
+            /** @description Latest BSE close prices of one bond, in rupees, over every filter except priceMin and priceMax (since 1.2.0). 17 bins on a 1-2-5 scale: 0, 100, 200, 500, 1,000 … 50,00,000, then open from 1,00,00,000. The bin edges are the stops of the site's price slider. */
+            readonly priceHistogram: {
+                readonly bins: readonly {
+                    readonly from: number;
+                    /** @description Exclusive; null for the open last bin. */
+                    readonly to: number | null;
+                    readonly count: number;
+                }[];
+                /** @description Bonds without a close price. */
+                readonly unknownCount: number;
+            };
+            /** @description Credit-enhanced bonds over every filter except creditEnhanced (since 1.2.0). */
+            readonly creditEnhancedCount: number;
         };
     };
     responses: {
@@ -621,6 +636,12 @@ export interface components {
         readonly ScreenerStructure: readonly components["schemas"]["ScreenerStructure"][];
         /** @description Leaves out recorded defaults, bonds for which any agency's current rating is D, even when the lead rating is not. */
         readonly ScreenerHideDefaults: boolean;
+        /** @description Lowest latest BSE close price of one bond, in rupees, inclusive (since 1.2.0). Bonds without a close price are left out while either price bound is set. */
+        readonly ScreenerPriceMin: string;
+        /** @description Highest latest BSE close price of one bond, in rupees, inclusive (since 1.2.0). Must not be below priceMin. */
+        readonly ScreenerPriceMax: string;
+        /** @description Keeps only credit-enhanced bonds (creditEnhanced true) when true; false does not restrict (since 1.2.0). */
+        readonly ScreenerCreditEnhanced: boolean;
     };
     requestBodies: never;
     headers: {
@@ -817,6 +838,12 @@ export interface operations {
                 readonly structure?: components["parameters"]["ScreenerStructure"];
                 /** @description Leaves out recorded defaults, bonds for which any agency's current rating is D, even when the lead rating is not. */
                 readonly hideDefaults?: components["parameters"]["ScreenerHideDefaults"];
+                /** @description Lowest latest BSE close price of one bond, in rupees, inclusive (since 1.2.0). Bonds without a close price are left out while either price bound is set. */
+                readonly priceMin?: components["parameters"]["ScreenerPriceMin"];
+                /** @description Highest latest BSE close price of one bond, in rupees, inclusive (since 1.2.0). Must not be below priceMin. */
+                readonly priceMax?: components["parameters"]["ScreenerPriceMax"];
+                /** @description Keeps only credit-enhanced bonds (creditEnhanced true) when true; false does not restrict (since 1.2.0). */
+                readonly creditEnhanced?: components["parameters"]["ScreenerCreditEnhanced"];
                 readonly sort?: "rating" | "coupon" | "maturity" | "price" | "issuer" | "volume";
                 /** @description Default per sort: rating asc (best first), coupon desc, maturity asc (soonest), price asc, issuer asc, volume desc. */
                 readonly order?: "asc" | "desc";
@@ -877,6 +904,12 @@ export interface operations {
                 readonly structure?: components["parameters"]["ScreenerStructure"];
                 /** @description Leaves out recorded defaults, bonds for which any agency's current rating is D, even when the lead rating is not. */
                 readonly hideDefaults?: components["parameters"]["ScreenerHideDefaults"];
+                /** @description Lowest latest BSE close price of one bond, in rupees, inclusive (since 1.2.0). Bonds without a close price are left out while either price bound is set. */
+                readonly priceMin?: components["parameters"]["ScreenerPriceMin"];
+                /** @description Highest latest BSE close price of one bond, in rupees, inclusive (since 1.2.0). Must not be below priceMin. */
+                readonly priceMax?: components["parameters"]["ScreenerPriceMax"];
+                /** @description Keeps only credit-enhanced bonds (creditEnhanced true) when true; false does not restrict (since 1.2.0). */
+                readonly creditEnhanced?: components["parameters"]["ScreenerCreditEnhanced"];
                 /** @description Limits the issuers list to names containing this text, ignoring case. At most 64 characters, counted in UTF-16 code units. */
                 readonly issuerSearch?: string;
             };

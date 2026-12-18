@@ -139,6 +139,7 @@ function bond(isin: string): BondView {
     repaymentPriority: 'SENIOR',
     issuerType: 'NON_PSU',
     defaultOnRecord: false,
+    creditEnhanced: false,
   };
 }
 
@@ -193,6 +194,8 @@ function facets(matching: number): FacetsView {
     },
     issuers: [],
     couponHistogram: { bins: [], unknownCount: 0 },
+    priceHistogram: { bins: [], unknownCount: 0 },
+    creditEnhancedCount: 0,
     maturityHistogram: { bins: [], unknownCount: 0, maturedCount: 0 },
   };
 }

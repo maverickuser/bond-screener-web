@@ -17,6 +17,7 @@ export const TOPIC_IDS = [
   'issuerType',
   'tradedVolume',
   'paymentDefault',
+  'creditEnhancement',
 ] as const;
 
 /** TopicId is one info-button topic. */
@@ -120,5 +121,12 @@ export const EXPLANATIONS: Readonly<Record<TopicId, Explanation>> = {
     text: "A default means the issuer missed a due interest or principal payment. A default is recorded when a rating agency's current rating of the bond is D. Bonds with a recorded default carry a higher risk of further missed payments.",
     example:
       'CRISIL rates a bond AAA and ICRA rates it D: the rating shown is CRISIL AAA, and the bond shows "Default on record".',
+  },
+  creditEnhancement: {
+    id: 'creditEnhancement',
+    title: 'Credit enhancement',
+    text: 'A rating marked (CE) or (SO) rests on support from someone other than the issuer, such as a guarantee or a structured payment mechanism. Without that support the rating could be lower.',
+    example:
+      'CARE BBB (CE): the bond is rated BBB because a guarantor stands behind it, not on the issuer alone.',
   },
 };

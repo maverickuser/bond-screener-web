@@ -53,6 +53,15 @@ const FACETS: FacetsView = {
     })),
     unknownCount: 1234,
   },
+  priceHistogram: {
+    bins: [0, 100, 200, 500, 1000].map((from, i, edges) => ({
+      from,
+      to: edges[i + 1] ?? null,
+      count: i,
+    })),
+    unknownCount: 2,
+  },
+  creditEnhancedCount: 7,
   maturityHistogram: {
     bins: Array.from({ length: 20 }, (_, i) => ({
       fromMonths: i * 6,
@@ -313,7 +322,7 @@ describe('U-WEB-18 FilterRail needs-data entries and info buttons', () => {
   it('puts info buttons beside labels, never inside one', () => {
     renderRail();
 
-    expect(screen.getAllByRole('button', { name: /^About / })).toHaveLength(9);
+    expect(screen.getAllByRole('button', { name: /^About / })).toHaveLength(10);
     for (const label of document.querySelectorAll('label')) {
       expect(label.querySelector('button')).toBeNull();
     }
@@ -328,5 +337,33 @@ describe('U-WEB-18 FilterRail needs-data entries and info buttons', () => {
     expect(screen.queryByRole('complementary')).toBeNull();
     expect(document.querySelector('aside')).toBeNull();
     expect(document.querySelector('.filter-rail')).not.toBeNull();
+  });
+});
+
+describe('U-WEB-24 FilterRail price and credit enhancement', () => {
+  it('passes the API price edges and changes the price range alone', () => {
+    const { onChange } = renderRail();
+
+    expect(screen.getByRole('slider', { name: 'Price maximum' }).getAttribute('max')).toBe(
+      String(FACETS.priceHistogram.bins.length),
+    );
+    fireEvent.change(screen.getByRole('slider', { name: 'Price minimum' }), {
+      target: { value: '1' },
+    });
+    expect(onChange).toHaveBeenCalledWith({
+      ...emptyFilters(),
+      price: [String(FACETS.priceHistogram.bins[1]?.from), ''],
+    });
+  });
+
+  it('shows the API count of credit-enhanced bonds and sets the flag alone', () => {
+    const { onChange } = renderRail();
+
+    const checkbox = screen.getByRole('checkbox', { name: /credit enhancement/ });
+    expect(checkbox.parentElement?.textContent).toContain(
+      `(${String(FACETS.creditEnhancedCount)})`,
+    );
+    fireEvent.click(checkbox);
+    expect(onChange).toHaveBeenCalledWith({ ...emptyFilters(), creditEnhanced: true });
   });
 });

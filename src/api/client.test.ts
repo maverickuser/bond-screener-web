@@ -38,6 +38,7 @@ function bondRow(): BondView {
     repaymentPriority: 'SUBORDINATED',
     issuerType: 'NON_PSU',
     defaultOnRecord: false,
+    creditEnhanced: false,
   };
 }
 
@@ -110,6 +111,8 @@ function facetsBody(): FacetsView {
     },
     issuers: [{ name: 'ADITYA BIRLA HOUSING FINANCE LIMITED', count: 12 }],
     couponHistogram: { bins: [{ from: 15.5, to: null, count: 1 }], unknownCount: 40 },
+    priceHistogram: { bins: [], unknownCount: 0 },
+    creditEnhancedCount: 0,
     maturityHistogram: {
       bins: [{ fromMonths: 0, toMonths: 6, count: 50 }],
       unknownCount: 10,

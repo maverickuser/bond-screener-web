@@ -12,6 +12,7 @@ import {
 } from '../domain/enums';
 import type { TopicId } from '../domain/explanations';
 import type { RangeKind, ScreenerFilters } from '../domain/filters';
+import { formatNumber } from '../domain/format';
 import { histogramBars } from '../domain/histogram';
 import {
   BACKING_LABELS,
@@ -27,6 +28,7 @@ import type { FacetsView } from '../domain/viewTypes';
 import { ChipGroup } from './ChipGroup';
 import { InfoButton } from './InfoButton';
 import { IssuerFilter } from './IssuerFilter';
+import { PriceFilter } from './PriceFilter';
 import { RangeFilter } from './RangeFilter';
 
 /** AGENCY_NOTE explains why agency counts can add up to more than the match count. */
@@ -211,6 +213,16 @@ export function FilterRail({
         {chips('ratingAgency')}
       </RailSection>
       <RailSection title="Coupon">{range('coupon')}</RailSection>
+      <RailSection title="Price">
+        <PriceFilter
+          value={filters.price}
+          edges={facets?.priceHistogram.bins.map((bin) => bin.from) ?? null}
+          unknownCount={facets?.priceHistogram.unknownCount ?? null}
+          onChange={(price) => {
+            onChange({ ...filters, price });
+          }}
+        />
+      </RailSection>
       <RailSection title="Time to maturity">
         {range('maturityYears')}
         <FlagField
@@ -246,6 +258,18 @@ export function FilterRail({
           topic="paymentDefault"
           onChange={(hideDefaults) => {
             onChange({ ...filters, hideDefaults });
+          }}
+        />
+        <FlagField
+          label={
+            facets === null
+              ? 'Only bonds with credit enhancement (CE or SO rating)'
+              : `Only bonds with credit enhancement (CE or SO rating) (${formatNumber(facets.creditEnhancedCount)})`
+          }
+          checked={filters.creditEnhanced}
+          topic="creditEnhancement"
+          onChange={(creditEnhanced) => {
+            onChange({ ...filters, creditEnhanced });
           }}
         />
         <ul className="needs-data" aria-label="Not available yet">
