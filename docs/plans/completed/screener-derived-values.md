@@ -27,8 +27,8 @@ The order is a chain, W-1 then W-2, W-3 and W-4, built as one stack (each branch
 |---|---|---|---|
 | W-0 | `docs/screener-derived-values-web` | [#42](https://github.com/maverickuser/bond-screener-web/pull/42) | merged (194b530) |
 | W-1 | `feat/screener-derived-values-resync` | [#43](https://github.com/maverickuser/bond-screener-web/pull/43) | merged (62e5fd7) |
-| W-2 | `feat/screener-derived-values-banner` | [#44](https://github.com/maverickuser/bond-screener-web/pull/44) | in review, stacked on W-1 |
-| W-3 | `feat/screener-derived-values-bond-lines` | [#46](https://github.com/maverickuser/bond-screener-web/pull/46) | in review, stacked on W-2 |
+| W-2 | `feat/screener-derived-values-banner` | [#44](https://github.com/maverickuser/bond-screener-web/pull/44) | merged (93c3759) |
+| W-3 | `feat/screener-derived-values-bond-lines` | [#46](https://github.com/maverickuser/bond-screener-web/pull/46) | merged (c7a61cc) |
 | W-4 | `feat/screener-derived-values-plain-words` | [#47](https://github.com/maverickuser/bond-screener-web/pull/47) | in review, stacked on W-3 |
 
 ## Progress log
