@@ -1,5 +1,6 @@
 // U-WEB-27 (decision 0008): the row detail's Cash flow section is closed until opened, steps the
 // number of bonds natively and shows the API's payments and total, a loading line or the error.
+// U-WEB-28 (decision 0012): under the payments, the "For N bonds" list and "In plain words".
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { BondDetailView, BondView } from '../domain/viewTypes';
@@ -12,6 +13,9 @@ afterEach(() => {
 const BOND = {
   isin: 'INE001A07AB1',
   issuerName: 'Example Finance Limited',
+  redemptionDate: '2028-06-08',
+  matured: false,
+  lastTrade: { tradeDate: '2026-11-27', closePrice: null, faceValue: 1000, tradedVolume: null },
 } as unknown as BondView;
 
 const DETAIL: BondDetailView = {
@@ -104,7 +108,7 @@ describe('U-WEB-27 the row Cash flow section (decision 0008)', () => {
       ['Date', 'Interest', 'Principal', 'Total'],
       ['8 Jun 2027', '₹188', '₹0', '₹188'],
       ['8 Jun 2028', '₹188', '₹2,000', '₹2,188'],
-      ['Total you receive', '₹376', '₹2,000', '₹2,376'],
+      ['Total of these payments', '₹376', '₹2,000', '₹2,376'],
     ]);
     expect(table.querySelector('caption')?.textContent).toBe(
       'Payments due after 28 Nov 2026 for 2 bonds',
@@ -149,5 +153,37 @@ describe('U-WEB-27 the row Cash flow section (decision 0008)', () => {
 
     expect(screen.getByText('No future payment on record.')).toBeTruthy();
     expect(screen.queryByRole('table')).toBeNull();
+  });
+
+  it('shows the purchase rows and "In plain words" under the payments, as sent', () => {
+    const { container } = renderFlow();
+
+    const list = screen.getByRole('heading', { level: 2, name: 'For 2 bonds' });
+    expect(list.nextElementSibling?.getAttribute('aria-labelledby')).toBe(list.id);
+    const rows = [...container.querySelectorAll('.purchase-rows > div')].map((row) => [
+      row.querySelector('dt')?.textContent,
+      row.querySelector('dd')?.textContent,
+    ]);
+    expect(rows).toEqual([
+      ['You pay', 'Not on record: no trade price'],
+      ['Total you receive', '₹2,376'],
+      ['You earn', 'Not on record'],
+    ]);
+    const words = screen.getByRole('region', { name: 'In plain words' });
+    expect(within(words).getByRole('heading', { level: 2 }).textContent).toBe('In plain words');
+    expect([...words.querySelectorAll('p')].map((p) => p.textContent)).toEqual([
+      'There is no trade price on record for this bond, so what you would pay today is not known.',
+      'If you hold them until 8 Jun 2028, you receive ₹2,376 in all from the payments on record that are still due. Of that, ₹376 is interest and ₹2,000 is face value paid back.',
+    ]);
+  });
+
+  it('shows the purchase rows and "In plain words" also when no payment is listed', () => {
+    const flows = { ...DETAIL.cashFlows, payments: [], youReceive: null };
+    renderFlow({ detail: { ...DETAIL, cashFlows: flows } });
+
+    expect(screen.getByRole('heading', { name: 'For 2 bonds' })).toBeTruthy();
+    expect(screen.getByRole('region', { name: 'In plain words' }).textContent).toContain(
+      'No future payment of this bond is on record, so what you would receive is not known.',
+    );
   });
 });

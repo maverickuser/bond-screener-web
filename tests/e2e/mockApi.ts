@@ -10,6 +10,7 @@ import bondDetailQuantity4 from './fixtures/bond-detail-quantity-4.json' with { 
 import bondDetailStale from './fixtures/bond-detail-stale.json' with { type: 'json' };
 import bondDetail from './fixtures/bond-detail.json' with { type: 'json' };
 import volumesIssuer from './fixtures/volumes-issuer-12m-month.json' with { type: 'json' };
+import volumesNotTraded from './fixtures/volumes-not-traded.json' with { type: 'json' };
 import volumes12mDay from './fixtures/volumes-12m-day.json' with { type: 'json' };
 import volumes from './fixtures/volumes.json' with { type: 'json' };
 import bondsEmpty from './fixtures/bonds-empty.json' with { type: 'json' };
@@ -57,7 +58,8 @@ export const DETAIL_ISIN = bondDetail.bond.isin;
 /**
  * DERIVED_DETAILS are the other bonds whose details the mock answers, for one bond only (decision
  * 0012): a part repayment, a matured bond, a stale and thinly traded price, and no face value. Their
- * volume series are the default fixtures; any other ISIN is a 404.
+ * volume series are the default fixtures, except the one without a face value, whose default series
+ * traded on no day (`volumes-not-traded.json`); any other ISIN is a 404.
  */
 export const DERIVED_DETAILS: Readonly<Record<string, unknown>> = {
   [bondDetailPartialRedemption.bond.isin]: bondDetailPartialRedemption,
@@ -125,6 +127,10 @@ function bodyOf(
     return quantity === null ? bondDetail : quantity === '4' ? bondDetailQuantity4 : null;
   }
   if (endpoint === 'volumes') {
+    // The bond without a face value traded on no day of its default series (I-WEB-20)
+    if (isin === bondDetailNoFaceValue.bond.isin && params.toString() === '') {
+      return volumesNotTraded;
+    }
     // The defaults answer the bond's 3 months by day; two other choices have their own fixtures
     const answers: Readonly<Record<string, unknown>> = {
       '': volumes,

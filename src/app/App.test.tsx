@@ -740,18 +740,22 @@ describe('App: list states (AC-15, AC-16)', () => {
   });
 });
 
-/** detail is a bond's details answer for `quantity` bonds, with one payment. */
+/**
+ * detail is a bond's details answer for `quantity` bonds, with one payment. Its bond has no close
+ * price, so the API sends no `youPay`, `youEarn` or `youGetBack` (W-1 review R3).
+ */
 function detail(
   isin: string,
   quantity: number,
   issuerName: string | null = 'ACME',
 ): BondDetailView {
   const amounts = { interest: 90, principal: 0, total: 90 };
+  const row = bond(isin);
   return {
     latestTradeDate: '2026-11-27',
     asOfDate: '2026-11-28',
     volumePeriod: '1M',
-    bond: { ...bond(isin), issuerName },
+    bond: { ...row, issuerName, lastTrade: { ...row.lastTrade, closePrice: null } },
     lastTradeAgeDays: 1,
     priceStale: false,
     thinlyTraded: false,

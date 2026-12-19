@@ -1332,6 +1332,34 @@ th.col-volume select {
   font-weight: 600;
 }
 
+/* The purchase rows and "In plain words" under the payments (decision 0012). */
+.purchase-summary h2,
+.purchase-summary h3 {
+  margin: 1rem 0 0.375rem;
+  font-size: var(--text-md);
+}
+
+.purchase-rows {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(9rem, 1fr));
+  gap: 0.5rem 1rem;
+  margin: 0;
+}
+
+.purchase-rows dt {
+  color: var(--text-muted);
+  font-size: var(--text-xs);
+}
+
+.purchase-rows dd {
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+.plain-words p {
+  margin: 0.25rem 0;
+}
+
 /* The liquidity chart (decision 0007): heights are the API's heightPercent, set as --bar-height. */
 .liquidity-controls fieldset {
   display: inline-block;

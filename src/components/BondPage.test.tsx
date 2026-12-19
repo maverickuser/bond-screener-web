@@ -1,6 +1,7 @@
 // U-WEB-25: the bond page (decision 0006) renders every section from the details answer as sent:
 // the bar and section links, issue and maturity dates, the cover and collateral, the trading table,
-// the cash flows for the number of bonds with their totals, and the issuer's bonds.
+// the cash flows for the number of bonds with their totals, and the issuer's bonds. U-WEB-28
+// (decision 0012): the Cash flows section ends with the "For N bonds" list and "In plain words".
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { BondDetailView, BondPageView, BondView } from '../domain/viewTypes';
@@ -237,9 +238,48 @@ describe('U-WEB-25: the bond page (decision 0006)', () => {
       'DatePaymentInterestPrincipalTotal',
       '8 Jun 2027Interest₹268.2₹0₹268.2',
       '8 Jun 2029Final repaymentNot on recordNot on record₹3,268.2',
-      'Total you receiveNot on recordNot on record₹3,536.4',
+      'Total of these paymentsNot on recordNot on record₹3,536.4',
       'Per bondNot on recordNot on record₹1,178.8',
     ]);
+  });
+
+  it('shows the purchase rows and "In plain words" after the payments, as sent', () => {
+    renderPage();
+    const flows = section('Cash flows');
+    const list = within(flows).getByRole('heading', { level: 3, name: 'For 3 bonds' });
+    const rows = [...flows.querySelectorAll('.purchase-rows > div')].map((row) => row.textContent);
+    expect(rows).toEqual(['You payabout ₹3,004.5', 'Total you receive₹3,536.4', 'You earn₹531.9']);
+    expect(list.nextElementSibling?.getAttribute('aria-labelledby')).toBe(list.id);
+    const words = within(flows).getByRole('region', { name: 'In plain words' });
+    expect([...words.querySelectorAll('p')].map((p) => p.textContent)).toEqual([
+      'Today, you pay about ₹3,004.5 for 3 bonds, at the last traded price of ₹1,001.5 on 27 Nov 2026 (1 day ago).',
+      'If you hold them until 8 Jun 2029, you receive ₹3,536.4 in all from the payments on record that are still due.',
+      'You get back more than you paid, by about ₹531.9.',
+      'This uses the last traded price. The price you pay may differ, the seller may add interest built up since the last payment, and each payment goes to whoever holds the bond on its record date.',
+    ]);
+  });
+
+  it('shows the purchase rows and "In plain words" with no payment listed, and a matured bond', () => {
+    renderPage({
+      detail: {
+        ...DETAIL,
+        bond: { ...BOND, matured: true },
+        cashFlows: {
+          ...DETAIL.cashFlows,
+          quantity: 1,
+          payments: [],
+          youReceive: null,
+          youEarn: null,
+          youGetBack: null,
+        },
+      },
+    });
+    const flows = section('Cash flows');
+    expect(within(flows).getByRole('heading', { level: 3, name: 'For 1 bond' })).toBeTruthy();
+    const words = within(flows).getByRole('region', { name: 'In plain words' }).textContent;
+    expect(words).toContain('This bond matured on 8 Jun 2029; it may no longer trade.');
+    expect(words).toContain('for 1 bond,');
+    expect(words).toContain('No future payment of this bond is on record');
   });
 
   it('sends the typed number of bonds and explains an invalid one', () => {

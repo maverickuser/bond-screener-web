@@ -13,7 +13,7 @@
 | [engineering/testing-strategy.md](engineering/testing-strategy.md) | Test sizes and the required test-case catalogue | Authoritative for what must be tested |
 | [plans/implementation-status.md](plans/implementation-status.md) | What is built, verified and deployed | Factual record |
 | [plans/active/](plans/active/README.md) | Multi-PR plans in progress | Authoritative for the order and scope of that change |
-| [plans/active/screener-derived-values.md](plans/active/screener-derived-values.md) | This repository's tasks for the screener's derived values | Authoritative for their order and scope; the lead plan in data-processing-service holds the gates and the DAG |
+| [plans/completed/screener-derived-values.md](plans/completed/screener-derived-values.md) | This repository's tasks for the screener's derived values, completed by W-4 | Historical record of their order and scope; the lead plan in data-processing-service holds the gates and the DAG |
 | [plans/completed/bond-screener-webapp.md](plans/completed/bond-screener-webapp.md) | The bond screener plan, completed in W19 | History |
 | [plans/tech-debt.md](plans/tech-debt.md) | Known gaps | Factual record |
 
