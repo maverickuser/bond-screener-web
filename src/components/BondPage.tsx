@@ -17,8 +17,10 @@ import {
   formatRupees,
   NOT_ON_RECORD,
 } from '../domain/format';
+import { outstandingFaceValueText } from '../domain/faceValue';
+import { maturedLine, priceAgeLine, thinTradingLine } from '../domain/priceAge';
 import type { AmountsView, BondDetailView, BondPageView } from '../domain/viewTypes';
-import { BondDetail } from './BondDetail';
+import { BondDetail, type HowToBuyLines } from './BondDetail';
 import { RatingPill } from './RatingPill';
 
 /** BondPageStatus is the state of the details call: loading, loaded, no such bond, or failed. */
@@ -345,6 +347,15 @@ function IssuerSection({
   );
 }
 
+/** howToBuyLines fills the How to buy card's lines from the details response as sent (decision 0012). */
+function howToBuyLines(detail: BondDetailView): HowToBuyLines {
+  return {
+    priceAge: priceAgeLine(detail),
+    matured: maturedLine(detail.bond),
+    thinTrading: thinTradingLine(detail),
+  };
+}
+
 /** BondPage renders the bar, then the loading, not-found or error state, or every section. */
 export function BondPage(props: BondPageProps) {
   const { isin, status, detail, issuerBonds, onRetry, copyText } = props;
@@ -399,7 +410,14 @@ export function BondPage(props: BondPageProps) {
               <dd>{formatDate(detail.bond.redemptionDate)}</dd>
             </div>
           </dl>
-          <BondDetail bond={detail.bond} id="bond-detail" copyText={copyText} pageLink={false} />
+          <BondDetail
+            bond={detail.bond}
+            id="bond-detail"
+            copyText={copyText}
+            pageLink={false}
+            outstandingFaceValue={outstandingFaceValueText(detail)}
+            howToBuyLines={howToBuyLines(detail)}
+          />
         </Section>
         <SecuritySection detail={detail} />
         <TradingSection detail={detail} liquidity={props.liquidity} />

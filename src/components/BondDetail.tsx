@@ -1,15 +1,28 @@
 // A bond's detail (LLD 4.2, AC-7, AC-13), in a row or on the bond's page. In a row (decision 0008,
 // the reference design's row expansion): every AC-13 field, the Cash flow section, every agency's
 // current rating and a "View full details" link to the bond's page. On the page: the How to buy
-// card (decision 0003) first, then the same fields and ratings. Both show the recorded default with
-// each agency rating it D, and "Not on record" for fields with no source.
+// card (decision 0003) first, with the price-age, matured and thin-trading lines (decision 0012),
+// then the same fields with the outstanding face value, and the ratings. Both show the recorded
+// default with each agency rating it D, and "Not on record" for fields with no source.
 import { useId, useState, type ReactNode } from 'react';
 import { agencyText, defaultNotes, ratingText } from '../domain/cells';
 import { formatDate, formatNumber, formatRupees, NOT_ON_RECORD } from '../domain/format';
 import { bondHref } from '../domain/bondPage';
+import type { FaceValueText } from '../domain/faceValue';
 import { mayBeRestricted } from '../domain/howToBuy';
+import type { PriceAgeLine } from '../domain/priceAge';
 import { BACKING_LABELS, ISSUER_TYPE_LABELS, REPAYMENT_PRIORITY_LABELS } from '../domain/labels';
 import type { BondView } from '../domain/viewTypes';
+
+/**
+ * HowToBuyLines are the How to buy card's lines from the bond page's details response (decision
+ * 0012), as the domain fills them, each null when absent.
+ */
+export interface HowToBuyLines {
+  readonly priceAge: PriceAgeLine | null;
+  readonly matured: string | null;
+  readonly thinTrading: string | null;
+}
 
 /** BondDetailProps describe the bond whose detail is shown and the id of the detail element. */
 export interface BondDetailProps {
@@ -24,6 +37,10 @@ export interface BondDetailProps {
   readonly pageLink?: boolean;
   /** cashFlow is the row's Cash flow section, shown after the fields; the page has its own. */
   readonly cashFlow?: ReactNode;
+  /** outstandingFaceValue is the page's field text from `outstandingFaceValueText`; a row has none. */
+  readonly outstandingFaceValue?: FaceValueText | undefined;
+  /** howToBuyLines are the page's How to buy lines; a row has no How to buy card. */
+  readonly howToBuyLines?: HowToBuyLines | undefined;
 }
 
 /** FULL_DETAILS_LABEL is the row detail's link to the bond's page, as in the reference design. */
@@ -71,10 +88,19 @@ export const RESTRICTED_NOTE =
 
 /**
  * HowToBuy renders the card: where to buy, the ISIN with its Copy button, the minimum of one bond
- * at about its last traded price, the advice to place a limit order, and, for a face value of ₹10
- * lakh or more or a subordinated bond, the restricted-issue note. Prices are formatted as sent.
+ * at about its last traded price, the price-age line (emphasised on the warning palette when the
+ * API marks the price stale), the matured and thin-trading lines on the warning palette, the advice
+ * to place a limit order, and, for a face value of ₹10 lakh or more or a subordinated bond, the
+ * restricted-issue note. Prices, dates and ages are formatted as sent.
  */
-function HowToBuy({ bond, copyText }: Pick<BondDetailProps, 'bond' | 'copyText'>) {
+function HowToBuy({
+  bond,
+  copyText,
+  howToBuyLines,
+}: Pick<BondDetailProps, 'bond' | 'copyText' | 'howToBuyLines'>) {
+  const priceAge = howToBuyLines?.priceAge ?? null;
+  const matured = howToBuyLines?.matured ?? null;
+  const thinTrading = howToBuyLines?.thinTrading ?? null;
   const titleId = useId();
   const price = bond.lastTrade.closePrice;
   return (
@@ -90,6 +116,16 @@ function HowToBuy({ bond, copyText }: Pick<BondDetailProps, 'bond' | 'copyText'>
           ? 'Minimum: 1 bond.'
           : `Minimum: 1 bond, about ${formatRupees(price)} at its last trade on ${formatDate(bond.lastTrade.tradeDate)}.`}
       </p>
+      {priceAge !== null &&
+        (priceAge.emphasised ? (
+          <p className="how-to-buy-note how-to-buy-price-age">
+            <strong>{priceAge.text}</strong>
+          </p>
+        ) : (
+          <p className="how-to-buy-price-age">{priceAge.text}</p>
+        ))}
+      {matured !== null && <p className="how-to-buy-note how-to-buy-matured">{matured}</p>}
+      {thinTrading !== null && <p className="how-to-buy-note how-to-buy-thin">{thinTrading}</p>}
       <p>
         Search for this ISIN in your broker&apos;s app and place a <strong>limit order</strong>, so
         you don&apos;t pay more than you intend.
@@ -99,12 +135,23 @@ function HowToBuy({ bond, copyText }: Pick<BondDetailProps, 'bond' | 'copyText'>
   );
 }
 
-/** Field renders one labelled value of the detail. */
-function Field({ label, value }: { readonly label: string; readonly value: string }) {
+/** Field renders one labelled value of the detail, with an optional second line under it. */
+function Field({
+  label,
+  value,
+  sub = null,
+}: {
+  readonly label: string;
+  readonly value: string;
+  readonly sub?: string | null;
+}) {
   return (
     <div className="detail-field">
       <dt>{label}</dt>
-      <dd>{value}</dd>
+      <dd>
+        {value}
+        {sub !== null && <span className="detail-field-sub">{sub}</span>}
+      </dd>
     </div>
   );
 }
@@ -113,15 +160,25 @@ function Field({ label, value }: { readonly label: string; readonly value: strin
  * BondDetail renders, on the page only, the How to buy card, then the detail as a description list: ISIN, BSE scrip code, the lead rating with
  * its agency, date and outlook, then every agency's current rating; backing, repayment priority,
  * issuer type; the last day's volume, price date, price and face value; income per ₹1 lakh face
- * value; "Default on record" naming each agency rating it D; and "Not on record" for NSE symbol,
- * BSE security name and outstanding principal, which have no source in v1 (AC-7).
+ * value; on the page, the outstanding face value from `outstandingFaceValue` (a row has none:
+ * list rows carry no outstanding face value, decision 0012); "Default on record" naming each agency
+ * rating it D; and "Not on record" for NSE symbol and BSE security name, which have no source in
+ * v1 (AC-7).
  */
-export function BondDetail({ bond, id, copyText, pageLink = true, cashFlow }: BondDetailProps) {
+export function BondDetail({
+  bond,
+  id,
+  copyText,
+  pageLink = true,
+  cashFlow,
+  outstandingFaceValue,
+  howToBuyLines,
+}: BondDetailProps) {
   const lead = bond.rating;
   const notes = defaultNotes(bond);
   return (
     <div className="bond-detail" id={id}>
-      {!pageLink && <HowToBuy bond={bond} copyText={copyText} />}
+      {!pageLink && <HowToBuy bond={bond} copyText={copyText} howToBuyLines={howToBuyLines} />}
       <dl>
         <Field label="ISIN" value={bond.isin} />
         <Field label="BSE scrip code" value={bond.bseScripCode ?? NOT_ON_RECORD} />
@@ -151,7 +208,13 @@ export function BondDetail({ bond, id, copyText, pageLink = true, cashFlow }: Bo
         />
         <Field label="NSE symbol" value={NOT_ON_RECORD} />
         <Field label="BSE security name" value={NOT_ON_RECORD} />
-        <Field label="Outstanding principal" value={NOT_ON_RECORD} />
+        {outstandingFaceValue !== undefined && (
+          <Field
+            label="Outstanding face value"
+            value={outstandingFaceValue.main}
+            sub={outstandingFaceValue.sub}
+          />
+        )}
       </dl>
       {bond.defaultOnRecord && (
         <div className="detail-default">

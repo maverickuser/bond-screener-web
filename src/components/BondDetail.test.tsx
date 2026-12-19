@@ -1,10 +1,17 @@
 // U-WEB-14: the row detail lists every AC-13 field, every agency's current rating, "Default on
 // record" naming each agency rated D, and "Not on record" for nulls and the fields with no source
-// (LLD 4.2, AC-7, AC-13).
+// (LLD 4.2, AC-7, AC-13); only the bond page shows the outstanding face value (decision 0012).
+// U-WEB-21: the bond page's How to buy card, with the price-age, matured and thin-trading lines.
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { BondView, RatingView } from '../domain/viewTypes';
-import { BondDetail, COPY_LABELS, FULL_DETAILS_LABEL, RESTRICTED_NOTE } from './BondDetail';
+import {
+  BondDetail,
+  COPY_LABELS,
+  FULL_DETAILS_LABEL,
+  RESTRICTED_NOTE,
+  type HowToBuyLines,
+} from './BondDetail';
 
 afterEach(() => {
   cleanup();
@@ -52,6 +59,16 @@ const BOND: BondView = {
   creditEnhanced: false,
 };
 
+/** FACE is the outstanding face value text as BondPage fills it. */
+const FACE = { main: '₹600 per bond', sub: 'After the part repayment due on 10 Jun 2026' };
+
+/** LINES are the How to buy lines as BondPage fills them, none emphasised and no warning line. */
+const LINES: HowToBuyLines = {
+  priceAge: { text: 'Its last trade was on 27 Nov 2026 (1 day ago).', emphasised: false },
+  matured: null,
+  thinTrading: null,
+};
+
 /** fields returns the detail's description list as [label, value] pairs. */
 function fields(): string[][] {
   return Array.from(document.querySelectorAll('.bond-detail dl > div')).map((field) => [
@@ -95,8 +112,9 @@ describe('U-WEB-14 BondDetail', () => {
       ['Income per ₹1 lakh face value / yr', '₹8,940'],
       ['NSE symbol', 'Not on record'],
       ['BSE security name', 'Not on record'],
-      ['Outstanding principal', 'Not on record'],
     ]);
+    // A list row carries no outstanding face value (decision 0012), so the row has no such field
+    expect(screen.queryByText(/Outstanding/)).toBeNull();
     expect(document.getElementById('detail-1')).not.toBeNull();
   });
 
@@ -167,6 +185,30 @@ describe('U-WEB-14 BondDetail', () => {
   });
 });
 
+describe('U-WEB-14 BondDetail on the bond page (decision 0012)', () => {
+  it('shows "Outstanding face value" with the text and basis line BondPage gives it', () => {
+    render(<BondDetail bond={BOND} id="d" pageLink={false} outstandingFaceValue={FACE} />);
+
+    const field = required(screen.getByText('Outstanding face value').closest('div'));
+    expect(field.querySelector('dd')?.textContent).toBe(
+      '₹600 per bondAfter the part repayment due on 10 Jun 2026',
+    );
+    expect(field.querySelector('.detail-field-sub')?.textContent).toBe(
+      'After the part repayment due on 10 Jun 2026',
+    );
+    expect(fields().map(([label]) => label)).not.toContain('Outstanding principal');
+  });
+
+  it('shows "Not on record" with no second line for a null face value', () => {
+    const face = { main: 'Not on record', sub: null };
+    render(<BondDetail bond={BOND} id="d" pageLink={false} outstandingFaceValue={face} />);
+
+    const field = required(screen.getByText('Outstanding face value').closest('div'));
+    expect(field.querySelector('dd')?.textContent).toBe('Not on record');
+    expect(field.querySelector('.detail-field-sub')).toBeNull();
+  });
+});
+
 describe('U-WEB-21 How to buy on the bond page (decisions 0003, 0008)', () => {
   /** card returns the How to buy region. */
   function card(): HTMLElement {
@@ -217,6 +259,77 @@ describe('U-WEB-21 How to buy on the bond page (decisions 0003, 0008)', () => {
 
     expect(copyText).toHaveBeenCalledWith('INE001A07AB1');
     expect(await screen.findByRole('button', { name: COPY_LABELS.copied })).toBeTruthy();
+  });
+
+  it('shows the price-age line under the minimum, plain when the price is not stale', () => {
+    render(
+      <BondDetail
+        bond={{ ...BOND, repaymentPriority: 'SENIOR' }}
+        id="d"
+        pageLink={false}
+        howToBuyLines={LINES}
+      />,
+    );
+
+    const paragraphs = [...card().querySelectorAll('p')].map((p) => p.textContent);
+    const minimum = paragraphs.findIndex((text) => text?.startsWith('Minimum: 1 bond') === true);
+    expect(paragraphs[minimum + 1]).toBe('Its last trade was on 27 Nov 2026 (1 day ago).');
+    const line = required(
+      within(card())
+        .getByText(/Its last trade was on/)
+        .closest('p'),
+    );
+    expect(line.classList.contains('how-to-buy-note')).toBe(false);
+    expect(line.querySelector('strong')).toBeNull();
+    expect(card().querySelectorAll('.how-to-buy-note')).toHaveLength(0);
+  });
+
+  it('emphasises the price-age line on the warning palette exactly when priceStale is true', () => {
+    const text =
+      'Its last trade was on 1 Jul 2026 (150 days ago). The price may have changed since.';
+    const lines = { ...LINES, priceAge: { text, emphasised: true } };
+    render(<BondDetail bond={BOND} id="d" pageLink={false} howToBuyLines={lines} />);
+
+    const strong = required(within(card()).getByText(text));
+    expect(strong.tagName).toBe('STRONG');
+    expect(strong.closest('p')?.classList.contains('how-to-buy-note')).toBe(true);
+  });
+
+  it('adds the matured and thin-trading lines on the warning palette, before the limit order', () => {
+    const matured = 'This bond matured on 15 Oct 2026; it may no longer trade.';
+    const thin =
+      'No units traded on BSE in the 3 months up to 27 Nov 2026. You may find few sellers.';
+    render(
+      <BondDetail
+        bond={{ ...BOND, repaymentPriority: 'SENIOR' }}
+        id="d"
+        pageLink={false}
+        howToBuyLines={{ ...LINES, matured, thinTrading: thin }}
+      />,
+    );
+
+    const paragraphs = [...card().querySelectorAll('p')].map((p) => p.textContent ?? '');
+    const at = (start: string) => paragraphs.findIndex((text) => text.startsWith(start));
+    expect(at('Its last trade')).toBeLessThan(at('This bond matured'));
+    expect(at('This bond matured')).toBeLessThan(at('No units traded'));
+    expect(at('No units traded')).toBeLessThan(at('Search for this ISIN'));
+    const notes = [...card().querySelectorAll('.how-to-buy-note')].map((p) => p.textContent);
+    expect(notes).toEqual([matured, thin]);
+  });
+
+  it('shows no line the page did not give: no age, not matured, not thinly traded', () => {
+    render(
+      <BondDetail
+        bond={BOND}
+        id="d"
+        pageLink={false}
+        howToBuyLines={{ ...LINES, priceAge: null }}
+      />,
+    );
+
+    expect(within(card()).queryByText(/Its last trade was on/)).toBeNull();
+    expect(within(card()).queryByText(/matured/)).toBeNull();
+    expect(within(card()).queryByText(/No units traded/)).toBeNull();
   });
 
   it('asks the reader to copy by hand when the clipboard refuses', async () => {

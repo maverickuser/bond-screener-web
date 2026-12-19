@@ -3,7 +3,11 @@
 // can assert exactly which requests the page sent. A request to any other origin is aborted and
 // recorded, so a test can assert there were none. Nothing reaches a real API.
 import type { Page } from '@playwright/test';
+import bondDetailMatured from './fixtures/bond-detail-matured.json' with { type: 'json' };
+import bondDetailNoFaceValue from './fixtures/bond-detail-no-face-value.json' with { type: 'json' };
+import bondDetailPartialRedemption from './fixtures/bond-detail-partial-redemption.json' with { type: 'json' };
 import bondDetailQuantity4 from './fixtures/bond-detail-quantity-4.json' with { type: 'json' };
+import bondDetailStale from './fixtures/bond-detail-stale.json' with { type: 'json' };
 import bondDetail from './fixtures/bond-detail.json' with { type: 'json' };
 import volumesIssuer from './fixtures/volumes-issuer-12m-month.json' with { type: 'json' };
 import volumes12mDay from './fixtures/volumes-12m-day.json' with { type: 'json' };
@@ -41,10 +45,26 @@ export const FIXTURES = {
   groupPage2,
   bondDetail,
   bondDetailQuantity4,
+  bondDetailPartialRedemption,
+  bondDetailMatured,
+  bondDetailStale,
+  bondDetailNoFaceValue,
 } as const;
 
-/** DETAIL_ISIN is the bond whose details the mock answers (decision 0006); any other is a 404. */
+/** DETAIL_ISIN is the bond whose details the mock answers for 1 and 4 bonds (decision 0006). */
 export const DETAIL_ISIN = bondDetail.bond.isin;
+
+/**
+ * DERIVED_DETAILS are the other bonds whose details the mock answers, for one bond only (decision
+ * 0012): a part repayment, a matured bond, a stale and thinly traded price, and no face value. Their
+ * volume series are the default fixtures; any other ISIN is a 404.
+ */
+export const DERIVED_DETAILS: Readonly<Record<string, unknown>> = {
+  [bondDetailPartialRedemption.bond.isin]: bondDetailPartialRedemption,
+  [bondDetailMatured.bond.isin]: bondDetailMatured,
+  [bondDetailStale.bond.isin]: bondDetailStale,
+  [bondDetailNoFaceValue.bond.isin]: bondDetailNoFaceValue,
+};
 
 /** PAGE_2_TOKEN is the first page's nextToken, which asks for the second page. */
 export const PAGE_2_TOKEN = bondsPage1.nextToken;
@@ -89,12 +109,19 @@ const ENDPOINTS: Readonly<Record<string, ApiCall['endpoint']>> = {
  * `group` with the paged group's key pages through its expansion, `groupBy=issuer` answers the
  * groups page, and otherwise the bonds pages.
  */
-function bodyOf(endpoint: ApiCall['endpoint'], params: URLSearchParams): unknown {
+function bodyOf(
+  endpoint: ApiCall['endpoint'],
+  params: URLSearchParams,
+  isin: string | undefined,
+): unknown {
   if (endpoint === 'facets') {
     return facets;
   }
   if (endpoint === 'bond') {
     const quantity = params.get('quantity');
+    if (isin !== DETAIL_ISIN) {
+      return quantity === null ? (DERIVED_DETAILS[isin ?? ''] ?? null) : null;
+    }
     return quantity === null ? bondDetail : quantity === '4' ? bondDetailQuantity4 : null;
   }
   if (endpoint === 'volumes') {
@@ -265,7 +292,7 @@ export async function mockScreenerApi(
       detail === null
         ? { endpoint, params: url.searchParams }
         : { endpoint, params: url.searchParams, isin: decodeURIComponent(detail[1] ?? '') };
-    if (call.isin !== undefined && call.isin !== DETAIL_ISIN) {
+    if (call.isin !== undefined && call.isin !== DETAIL_ISIN && !(call.isin in DERIVED_DETAILS)) {
       traffic.calls.push(call);
       await route.fulfill({ status: 404, contentType: 'application/problem+json', body: '{}' });
       return;
@@ -295,7 +322,7 @@ export async function mockScreenerApi(
       }
       return;
     }
-    const body = bodyOf(endpoint, url.searchParams);
+    const body = bodyOf(endpoint, url.searchParams, call.isin);
     await route.fulfill(
       body === null
         ? { status: 400, contentType: 'application/problem+json', body: '{}' }

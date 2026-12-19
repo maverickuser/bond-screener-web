@@ -2,7 +2,8 @@
 // volume series once, draws each bar at the API's height with the usual range as two dashed lines,
 // and asks again for the issuer's 12 months by month when the reader picks them, drawing that
 // answer. 12 months of daily bars stay inside the plot on a phone, a failed series offers Try
-// again, and axe-core finds no violation on the chart in either theme.
+// again, and axe-core finds no violation on the chart in either theme. Decision 0012: the statistics
+// line under the chart changes with the scope and period choices, as the fixtures send it.
 import AxeBuilder from '@axe-core/playwright';
 import { expect, originOf, test } from './helpers';
 import { DETAIL_ISIN, openScreener } from './mockApi';
@@ -32,12 +33,19 @@ test('I-WEB-17: the chart draws the bond’s series, then the issuer’s 12 mont
   expect(Math.abs((half?.height ?? 0) * 2 - (tallest?.height ?? 0))).toBeLessThanOrEqual(2);
   await expect(figure.locator('.liquidity-band')).toHaveCount(2);
   await expect(figure).toContainText('Dashed lines: the usual range, 0 to 6 per bar');
+  const statistics = trading.locator('.liquidity-statistics');
+  await expect(statistics).toHaveText(
+    'Since its first trade in this window on 31 Aug 2026, traded on 37 of 65 BSE market days. Longest stretch without a trade: 1 market day. Last trade: 26 Nov 2026.',
+  );
 
   await trading.getByLabel('All 2 of the issuer’s bonds').check();
   await trading.getByLabel('Over').selectOption('12M');
   await trading.getByLabel('Bars').selectOption('MONTH');
   await expect(figure).toContainText('All 2 of the issuer’s bonds: 300 traded on BSE');
   await expect(bars).toHaveCount(3);
+  await expect(statistics).toHaveText(
+    "Since the first trade of any of the issuer's bonds in this window on 1 Sep 2026, one or more of them traded on 41 of 64 BSE market days. Longest stretch without a trade: 4 market days. Last trade: 27 Nov 2026.",
+  );
   // The issuer's band reaches 100%: its line is drawn above the bars, below the caption, unclipped
   const caption = await figure.locator('figcaption').boundingBox();
   const lines = await figure.locator('.liquidity-band').all();
@@ -73,6 +81,9 @@ test('I-WEB-17: 12 months of daily bars stay inside the plot at 360 px', async (
   await trading.getByLabel('Over').selectOption('12M');
   const figure = trading.getByRole('figure');
   await expect(figure.locator('.liquidity-bar')).toHaveCount(261);
+  await expect(trading.locator('.liquidity-statistics')).toHaveText(
+    'Since its first trade in this window on 1 Dec 2025, traded on 156 of 260 BSE market days. Longest stretch without a trade: 1 market day. Last trade: 26 Nov 2026.',
+  );
   const plot = await figure.locator('.liquidity-plot').boundingBox();
   const list = await figure.locator('.liquidity-bars').boundingBox();
   const last = await figure.locator('.liquidity-bar').last().boundingBox();

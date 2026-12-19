@@ -1,9 +1,11 @@
 // The liquidity chart (decision 0007, DPS decision 0015): a bond's or its issuer's traded units in
 // day, week or month bars over a window, with the usual range as two dashed lines. Every bar's height, the
-// total and the band come from the API; the chart sets each height as sent and formats the rest.
+// total, the band and the statistics come from the API; the chart sets each height as sent and
+// formats the rest, with the statistics paragraph after the figure (decision 0012).
 import { useId, type CSSProperties } from 'react';
 import { BUCKET_LABELS, CHART_PERIODS } from '../domain/bondPage';
 import { formatDate, formatNumber } from '../domain/format';
+import { liquidityText } from '../domain/liquidity';
 import type { SeriesPeriod, VolumeBucket, VolumeScope, VolumesView } from '../domain/viewTypes';
 
 /** ChartQuery is what the chart shows: whose trading, over which window, in which bars. */
@@ -134,37 +136,40 @@ export function LiquidityChart(props: LiquidityChartProps) {
       ) : volumes.bars.length === 0 ? (
         <p>No BSE market day in this window</p>
       ) : (
-        <figure className="liquidity-figure">
-          <figcaption>{summaryText(volumes)}</figcaption>
-          <div className="liquidity-plot">
-            {band !== null &&
-              [band.lowPercent, band.highPercent].map((at, index) => (
-                <div
-                  key={index}
-                  className="liquidity-band"
-                  style={{ '--band-at': `${at}%` } as CSSProperties}
-                  aria-hidden="true"
-                />
-              ))}
-            <ol className="liquidity-bars">
-              {volumes.bars.map((bar) => (
-                <li
-                  key={bar.firstDay}
-                  className="liquidity-bar"
-                  style={{ '--bar-height': `${bar.heightPercent}%` } as CSSProperties}
-                  aria-label={barText(bar.firstDay, bar.lastDay, bar.units)}
-                  title={barText(bar.firstDay, bar.lastDay, bar.units)}
-                />
-              ))}
-            </ol>
-          </div>
-          {band !== null && (
-            <p className="liquidity-band-note">
-              Dashed lines: the usual range, {formatNumber(band.low)} to {formatNumber(band.high)}{' '}
-              per bar (the middle half of the bars).
-            </p>
-          )}
-        </figure>
+        <>
+          <figure className="liquidity-figure">
+            <figcaption>{summaryText(volumes)}</figcaption>
+            <div className="liquidity-plot">
+              {band !== null &&
+                [band.lowPercent, band.highPercent].map((at, index) => (
+                  <div
+                    key={index}
+                    className="liquidity-band"
+                    style={{ '--band-at': `${at}%` } as CSSProperties}
+                    aria-hidden="true"
+                  />
+                ))}
+              <ol className="liquidity-bars">
+                {volumes.bars.map((bar) => (
+                  <li
+                    key={bar.firstDay}
+                    className="liquidity-bar"
+                    style={{ '--bar-height': `${bar.heightPercent}%` } as CSSProperties}
+                    aria-label={barText(bar.firstDay, bar.lastDay, bar.units)}
+                    title={barText(bar.firstDay, bar.lastDay, bar.units)}
+                  />
+                ))}
+              </ol>
+            </div>
+            {band !== null && (
+              <p className="liquidity-band-note">
+                Dashed lines: the usual range, {formatNumber(band.low)} to {formatNumber(band.high)}{' '}
+                per bar (the middle half of the bars).
+              </p>
+            )}
+          </figure>
+          <p className="liquidity-statistics">{liquidityText(volumes)}</p>
+        </>
       )}
     </div>
   );

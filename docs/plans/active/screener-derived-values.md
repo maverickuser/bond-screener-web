@@ -26,6 +26,7 @@ The order is a chain, W-1 then W-2, W-3 and W-4, built as one stack (each branch
 | W-0 | `docs/screener-derived-values-web` | [#42](https://github.com/maverickuser/bond-screener-web/pull/42) | merged (194b530) |
 | W-1 | `feat/screener-derived-values-resync` | [#43](https://github.com/maverickuser/bond-screener-web/pull/43) | merged (62e5fd7) |
 | W-2 | `feat/screener-derived-values-banner` | [#44](https://github.com/maverickuser/bond-screener-web/pull/44) | in review, stacked on W-1 |
+| W-3 | `feat/screener-derived-values-bond-lines` | [#46](https://github.com/maverickuser/bond-screener-web/pull/46) | in review, stacked on W-2 |
 
 ## Progress log
 
@@ -35,3 +36,4 @@ The order is a chain, W-1 then W-2, W-3 and W-4, built as one stack (each branch
 - 2026-12-19: rebased onto #40 and #41; #40 took web decision 0011 (dense filter rail), so this record is 0012.
 - 2026-12-19: W-0 merged (194b530). D-GATE confirmed by the owner: data-processing-service D-2 (#127, `155ea8a`) deployed, and `GET https://bonds.kagent.app/v1/screener/facets` answered `latestTradeAgeDays: 68` and `stale: true`. W-1 re-synced the read OpenAPI copy to 1.5.0 at `155ea8a`, regenerated the types and made the new properties required in the view types, shape checks and fixtures.
 - 2026-12-19: W-2 committed on `feat/screener-derived-values-banner`, stacked on W-1: the stale banner takes `latestTradeAgeDays` and `stale` from the API (`staleBannerText` in `domain/priceAge.ts`); `domain/staleness.ts` and `AppDeps.now` are removed; the notice's duplicate U-WEB-27 is renumbered U-WEB-33 and its tech-debt row removed.
+- 2026-12-19: W-3 committed on `feat/screener-derived-values-bond-lines`, stacked on W-2: the bond page shows "Outstanding face value" with its basis line, the How to buy card the price-age, matured and thin-trading lines, and the chart the statistics paragraph, all from the API's values; the row detail drops "Outstanding principal". The mock serves the part-repayment, matured, stale and no-face-value fixtures for one bond; the part-repayment fixture's `bond.tradedVolume` now equals its 1M trading row (6).

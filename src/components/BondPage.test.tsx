@@ -141,6 +141,45 @@ describe('U-WEB-25: the bond page (decision 0006)', () => {
     expect(within(overview).getByText('How to buy')).toBeTruthy();
   });
 
+  it('fills the detail and How to buy lines from the details response (decision 0012)', () => {
+    renderPage({
+      detail: {
+        ...DETAIL,
+        bond: { ...BOND, matured: true, redemptionDate: '2026-10-15' },
+        lastTradeAgeDays: 150,
+        priceStale: true,
+        thinlyTraded: true,
+        outstandingFaceValue: { value: 0, basis: 'FULL_REDEMPTION', changedOn: '2026-10-15' },
+      },
+    });
+    const card = screen.getByRole('region', { name: 'How to buy' });
+    expect(
+      within(card).getByText(/Its last trade was on 27 Nov 2026 \(150 days ago\)\./).tagName,
+    ).toBe('STRONG');
+    expect(
+      within(card).getByText('This bond matured on 15 Oct 2026; it may no longer trade.'),
+    ).toBeTruthy();
+    expect(
+      within(card).getByText(/No units traded on BSE in the 3 months up to 27 Nov 2026\./),
+    ).toBeTruthy();
+    const overview = section('Overview');
+    expect(overview.textContent).toContain(
+      'Outstanding face value₹0 per bondFully redeemed: due on 15 Oct 2026',
+    );
+  });
+
+  it('shows the plain price-age line and the face value as issued for a bond that trades', () => {
+    renderPage();
+    const card = screen.getByRole('region', { name: 'How to buy' });
+    expect(within(card).getByText('Its last trade was on 27 Nov 2026 (1 day ago).').tagName).toBe(
+      'P',
+    );
+    expect(card.querySelectorAll('.how-to-buy-note')).toHaveLength(0);
+    expect(section('Overview').textContent).toContain(
+      "Outstanding face value₹1,000 per bondAs issued; NSDL's payment schedule shows no part repayment due by 28 Nov 2026",
+    );
+  });
+
   it('shows the cover with its basis and each collateral asset as recorded', () => {
     renderPage();
     const security = section('Security and collateral');
