@@ -1,5 +1,5 @@
 // The app's dependencies (LLD 2, 3.3): every global the screen needs (the API client, timers, the
-// random source, the URL, storage, the clock, media queries, Back and Forward, and the sentinel's
+// random source, the URL, storage, media queries, Back and Forward, and the sentinel's
 // observer) is injected, so unit tests pass fakes and only browserDeps reaches the browser.
 import { HttpScreenerClient, type ScreenerClient } from '../api/client';
 import { browserObserver, type ObserverFactory } from '../components/ResultsTable';
@@ -21,8 +21,6 @@ export interface AppDeps {
   readonly random: RandomSource;
   readonly history: HistoryPort;
   readonly store: StoreSource;
-  /** now returns the current time; the stale banner compares the data's date with it. */
-  readonly now: () => Date;
   readonly matchMedia: (query: string) => MediaQuery;
   /** onPopState calls `listener` after Back or Forward and returns the unsubscribe function. */
   readonly onPopState: (listener: () => void) => () => void;
@@ -47,7 +45,6 @@ export function browserDeps(): AppDeps {
     random: systemRandom,
     history: browserHistory(),
     store: browserStore,
-    now: () => new Date(),
     matchMedia: (query) => window.matchMedia(query),
     onPopState: (listener) => {
       window.addEventListener('popstate', listener);

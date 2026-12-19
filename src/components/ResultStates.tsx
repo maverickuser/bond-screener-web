@@ -1,9 +1,9 @@
 // The result states (LLD 4.1, 4.2, AC-14 to AC-16): the stale banner, the empty state with its
 // suggestions, and the list area's busy and error states. Presentational: app passes the lifecycle's
-// state and the clock's current time; nothing here reads the clock or calls the API.
+// state; nothing here reads the clock or calls the API.
 import type { ScreenerFilters } from '../domain/filters';
-import { formatDate, formatNumber } from '../domain/format';
-import { staleness } from '../domain/staleness';
+import { formatNumber } from '../domain/format';
+import { staleBannerText, type DataAgeSource } from '../domain/priceAge';
 import { emptyStateSuggestions } from '../domain/suggestions';
 import { clearAll, removeTag } from '../domain/tags';
 import type { FacetsView, IsoDate } from '../domain/viewTypes';
@@ -17,23 +17,22 @@ function bondCount(count: number): string {
   return `${formatNumber(count)} ${count === 1 ? 'bond' : 'bonds'}`;
 }
 
-/** StaleBannerProps hold the data's latest trade date, the clock's time and the dismissal. */
-export interface StaleBannerProps {
-  readonly latestTradeDate: IsoDate | null;
-  readonly now: Date;
+/** StaleBannerProps hold one response's latest trade date, age and stale flag, and the dismissal. */
+export interface StaleBannerProps extends DataAgeSource {
   /** dismissedFor is the latest trade date whose banner was closed (preferences), or null. */
   readonly dismissedFor: IsoDate | null;
   readonly onDismiss: (latestTradeDate: IsoDate) => void;
 }
 
 /**
- * StaleBanner says in one line how old the data is when its latest trade date is more than 7 days
- * before today in Asia/Kolkata (AC-14); otherwise, for a null date, and when this date's banner was
- * dismissed, it renders nothing. A newer stale date shows it again (decision 0010).
+ * StaleBanner says in one line how old the data is when the API's `stale` is true (AC-14, decision
+ * 0012), with the API's age; otherwise, for null values, and when this date's banner was dismissed,
+ * it renders nothing. A newer stale date shows it again (decision 0010).
  */
-export function StaleBanner({ latestTradeDate, now, dismissedFor, onDismiss }: StaleBannerProps) {
-  const age = staleness(latestTradeDate, now);
-  if (age === null || latestTradeDate === null || latestTradeDate === dismissedFor) {
+export function StaleBanner({ dismissedFor, onDismiss, ...age }: StaleBannerProps) {
+  const text = staleBannerText(age);
+  const { latestTradeDate } = age;
+  if (text === null || latestTradeDate === null || latestTradeDate === dismissedFor) {
     return null;
   }
   return (
@@ -44,7 +43,7 @@ export function StaleBanner({ latestTradeDate, now, dismissedFor, onDismiss }: S
         onDismiss(latestTradeDate);
       }}
     >
-      {`Prices as of ${formatDate(latestTradeDate)}, the latest trade on record (${age} days ago).`}
+      {text}
     </Notice>
   );
 }

@@ -55,7 +55,7 @@ Dependencies point inward, enforced by ESLint `import/no-restricted-paths` in `m
 
 | Module | May import | Never |
 |---|---|---|
-| `domain` | nothing outside `domain` | React, browser globals (`window`, `document`, `navigator`, the DOM `URL`, `fetch`, `localStorage`, `location` and the like; ECMAScript built-ins only), `Math.random`, the clock (`Date.now()`, `new Date()` with no arguments, `Date()` called without `new`, also through `globalThis`, `window` or `self`; the current time is a parameter; once W-2 removes `staleness` (decision 0012), no domain function needs it, because the API sends every age) |
+| `domain` | nothing outside `domain` | React, browser globals (`window`, `document`, `navigator`, the DOM `URL`, `fetch`, `localStorage`, `location` and the like; ECMAScript built-ins only), `Math.random`, the clock (`Date.now()`, `new Date()` with no arguments, `Date()` called without `new`, also through `globalThis`, `window` or `self`; the current time is a parameter; since W-2 removed `staleness` (decision 0012), no domain function needs it, because the API sends every age) |
 | `api` | `domain`; `api/generated` once it exists (W12b) | React, storage, URL state |
 | `state` | `domain`, `api` (types and client interface) | React components |
 | `components` | `domain`, React | `api`, `state`, `fetch`, storage |
@@ -590,6 +590,7 @@ The catalogue with IDs is [testing-strategy.md](../engineering/testing-strategy.
 |---|---|
 | U-WEB-01 to U-WEB-27 | 3–4, 9.1 |
 | U-WEB-28 to U-WEB-32 (decision 0012) | 3.1, 3.4, 4.2 |
+| U-WEB-33 (the notice of decision 0010, renumbered from U-WEB-27 by W-2) | 4.2 |
 | C-WEB-01, C-WEB-02 | 5 |
 | I-WEB-01 to I-WEB-18 | 4, 6, 7 |
 | I-WEB-19, I-WEB-20 (decision 0012) | 4.2 |

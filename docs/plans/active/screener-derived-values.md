@@ -24,7 +24,8 @@ The order is a chain, W-1 then W-2, W-3 and W-4, built as one stack (each branch
 | Task | Branch | PR | State |
 |---|---|---|---|
 | W-0 | `docs/screener-derived-values-web` | [#42](https://github.com/maverickuser/bond-screener-web/pull/42) | merged (194b530) |
-| W-1 | `feat/screener-derived-values-resync` | [#43](https://github.com/maverickuser/bond-screener-web/pull/43) | in review |
+| W-1 | `feat/screener-derived-values-resync` | [#43](https://github.com/maverickuser/bond-screener-web/pull/43) | merged (62e5fd7) |
+| W-2 | `feat/screener-derived-values-banner` | [#44](https://github.com/maverickuser/bond-screener-web/pull/44) | in review, stacked on W-1 |
 
 ## Progress log
 
@@ -33,3 +34,4 @@ The order is a chain, W-1 then W-2, W-3 and W-4, built as one stack (each branch
 - 2026-12-19: G2 approved by the owner, wording included. Owner answer G2-R2: the API gives `FULL_REDEMPTION` only for a matured bond, so the "fully redeemed" sentence is dropped and the matured sentence follows `bond.matured` alone.
 - 2026-12-19: rebased onto #40 and #41; #40 took web decision 0011 (dense filter rail), so this record is 0012.
 - 2026-12-19: W-0 merged (194b530). D-GATE confirmed by the owner: data-processing-service D-2 (#127, `155ea8a`) deployed, and `GET https://bonds.kagent.app/v1/screener/facets` answered `latestTradeAgeDays: 68` and `stale: true`. W-1 re-synced the read OpenAPI copy to 1.5.0 at `155ea8a`, regenerated the types and made the new properties required in the view types, shape checks and fixtures.
+- 2026-12-19: W-2 committed on `feat/screener-derived-values-banner`, stacked on W-1: the stale banner takes `latestTradeAgeDays` and `stale` from the API (`staleBannerText` in `domain/priceAge.ts`); `domain/staleness.ts` and `AppDeps.now` are removed; the notice's duplicate U-WEB-27 is renumbered U-WEB-33 and its tech-debt row removed.

@@ -177,6 +177,9 @@ function page(isins: string[], nextToken: string | null = null): BondPageView {
   };
 }
 
+/** STALE is the data age the API sends for data 13 days old (decision 0012). */
+const STALE = { latestTradeAgeDays: 13, stale: true } as const;
+
 /** groupPage returns a group-mode page with one issuer group of three bonds. */
 function groupPage(): BondPageView {
   return {
@@ -276,7 +279,6 @@ beforeEach(() => {
     random: () => 0,
     history,
     store,
-    now: () => new Date('2026-11-28T06:00:00Z'),
     matchMedia: (query) => media[query] ?? new FakeMedia(),
     onPopState: (listener) => {
       popListeners.add(listener);
@@ -351,11 +353,24 @@ describe('App: default load (I-WEB-01, AC-1, AC-4)', () => {
     });
   });
 
-  it('shows the stale banner from the rows latest trade date and the injected clock', async () => {
-    deps = { ...deps, now: () => new Date('2026-12-10T06:00:00Z') };
-    await loaded();
+  it('shows the stale banner from the rows age and stale flag as sent, which win over the facets', async () => {
+    render(<App deps={deps} />);
+    await flush();
+    await answer('bonds', { ...page(['A']), ...STALE });
+    await answer('facets', facets(1));
 
-    expect(screen.getByRole('note', { name: 'Data age' }).textContent).toContain('(13 days ago)');
+    expect(screen.getByRole('note', { name: 'Data age' }).textContent).toBe(
+      'Prices as of 27 Nov 2026, the latest trade on record (13 days ago).',
+    );
+  });
+
+  it('shows no stale banner when the rows are not stale, even if the facets are', async () => {
+    render(<App deps={deps} />);
+    await flush();
+    await answer('bonds', page(['A']));
+    await answer('facets', { ...facets(1), ...STALE });
+
+    expect(screen.queryByRole('note', { name: 'Data age' })).toBeNull();
   });
 
   it('disposes the lifecycle on unmount: calls in flight are aborted', async () => {
@@ -409,11 +424,11 @@ describe('App: page parts from the lifecycle state (R7)', () => {
     expect(results.getAttribute('aria-busy')).toBe('false');
   });
 
-  it('shows the stale banner from the facets date while the rows have not arrived', async () => {
-    deps = { ...deps, now: () => new Date('2026-12-10T06:00:00Z') };
+  it('shows the stale banner from the facets age and stale flag while the rows have not arrived', async () => {
     render(<App deps={deps} />);
     await flush();
-    await answer('facets', facets(2));
+    expect(screen.queryByRole('note', { name: 'Data age' })).toBeNull();
+    await answer('facets', { ...facets(2), ...STALE });
 
     expect(screen.getByRole('note', { name: 'Data age' }).textContent).toContain('(13 days ago)');
   });
@@ -620,11 +635,10 @@ describe('App: preferences and layout (AC-12, AC-18, AC-19)', () => {
   });
 
   it('saves a dismissed tip and stale banner, and keeps them closed on the next visit (decision 0010)', async () => {
-    deps = { ...deps, now: () => new Date('2026-12-10T06:00:00Z') };
     const { unmount } = render(<App deps={deps} />);
     await flush();
-    await answer('bonds', page(['A']));
-    await answer('facets', facets(1));
+    await answer('bonds', { ...page(['A']), ...STALE });
+    await answer('facets', { ...facets(1), ...STALE });
     fireEvent.click(screen.getByRole('button', { name: 'Dismiss tip' }));
     fireEvent.click(screen.getByRole('button', { name: 'Dismiss data age' }));
 
@@ -636,7 +650,7 @@ describe('App: preferences and layout (AC-12, AC-18, AC-19)', () => {
     unmount();
     render(<App deps={deps} />);
     await flush();
-    await answer('bonds', page(['A']));
+    await answer('bonds', { ...page(['A']), ...STALE });
     expect(screen.queryByRole('note')).toBeNull();
   });
 

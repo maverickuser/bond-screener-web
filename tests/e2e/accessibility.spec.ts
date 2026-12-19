@@ -99,14 +99,15 @@ for (const theme of THEMES) {
     page,
     baseURL,
   }) => {
-    // 13 days after the fixtures' latest trade date, so the stale banner shows; nothing matches.
+    // The API marks the data 13 days old and stale, so the stale banner shows; nothing matches.
+    const age = { latestTradeAgeDays: 13, stale: true };
     await page.emulateMedia({ colorScheme: theme, reducedMotion: 'reduce' });
-    await openScreener(page, originOf(baseURL), new Date('2026-12-10T06:00:00Z'), {
+    await openScreener(page, originOf(baseURL), undefined, {
       answer: (call) =>
         call.endpoint === 'facets'
-          ? { body: FIXTURES.facetsEmpty }
+          ? { body: { ...FIXTURES.facetsEmpty, ...age } }
           : isFirstPage(call)
-            ? { body: FIXTURES.bondsEmpty }
+            ? { body: { ...FIXTURES.bondsEmpty, ...age } }
             : undefined,
     });
     await expect(page.locator('.notice-warn')).toBeVisible();
