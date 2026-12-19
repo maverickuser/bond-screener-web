@@ -118,6 +118,8 @@ const BACKGROUNDS = {
   '.full-details': ['accent-text', 'accent'],
   '.row-cash-flow': ['text', 'bg'],
   '.bond-bar': ['text', 'bg'],
+  '.bond-card-panel': ['text', 'surface'],
+  '.bond-main .plain-words': ['text', 'info-bg'],
   '.liquidity-bar': [null, 'accent'],
 };
 
@@ -159,7 +161,8 @@ describe('palettes', () => {
     /** NON_PAIR_TOKENS may hold other values: the backdrop is translucent. */
     const NON_PAIR_TOKENS = ['backdrop'];
     /** TYPE_TOKENS are the type scale's font stack, sizes and line heights (decision 0009). */
-    const isTypeToken = (name) => /^(font-sans|text-(xs|sm|md|lg|xl)|leading-[a-z]+)$/.test(name);
+    const isTypeToken = (name) =>
+      /^(font-sans|text-(xs|sm|md|lg|xl|label|body|figure|2xl)|leading-[a-z]+)$/.test(name);
     const names = [...block(':root').matchAll(/--([\w-]+):/g)].map((match) => match[1]);
     expect(names.length).toBeGreaterThan(0);
     for (const name of names) {
@@ -449,11 +452,13 @@ describe('fonts', () => {
     expect(block('body')).toContain('font-family: var(--font-sans);');
   });
 
-  it('sets every font size from the five-step scale, and never a text field below 16 px on touch screens', () => {
+  it('sets every font size from the steps of the scale, and never a text field below 16 px on touch screens', () => {
     const sizes = [...CSS.matchAll(/font-size: ([^;]+);/g)].map((match) => match[1]);
     expect(sizes.length).toBeGreaterThan(20);
     for (const size of sizes) {
-      expect(size).toMatch(/^(var\(--text-(xs|sm|md|lg|xl)\)|max\(var\(--text-md\), 1em\))$/);
+      expect(size).toMatch(
+        /^(var\(--text-(xs|sm|md|lg|xl|label|body|figure|2xl)\)|max\(var\(--text-md\), 1em\))$/,
+      );
     }
     expect(rulesFor('input')).toContain('font-size: var(--text-sm);');
     // On touch screens text fields are 16 px or more, so iOS Safari does not zoom on focus

@@ -376,7 +376,7 @@ describe('U-WEB-27 row detail like the reference design (decision 0008)', () => 
     expect(parts.indexOf(slot)).toBeLessThan(parts.indexOf(screen.getByRole('table')));
   });
 
-  it('on the page has neither the link nor the Cash flow section', () => {
+  it('on the page has no link, and puts the Cash flow section after How to buy', () => {
     render(
       <BondDetail
         bond={BOND}
@@ -387,7 +387,7 @@ describe('U-WEB-27 row detail like the reference design (decision 0008)', () => 
     );
 
     expect(screen.queryByRole('link', { name: FULL_DETAILS_LABEL })).toBeNull();
-    expect(screen.queryByRole('region', { name: 'Cash flow slot' })).toBeNull();
-    expect(screen.getByRole('region', { name: 'How to buy' })).toBeTruthy();
+    const card = screen.getByRole('region', { name: 'How to buy' });
+    expect(card.nextElementSibling).toBe(screen.getByRole('region', { name: 'Cash flow slot' }));
   });
 });

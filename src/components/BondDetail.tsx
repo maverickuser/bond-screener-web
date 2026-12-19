@@ -35,8 +35,12 @@ export interface BondDetailProps {
    * and has no How to buy card, which is on that page (decision 0008). The page sets it false.
    */
   readonly pageLink?: boolean;
-  /** cashFlow is the row's Cash flow section, shown after the fields; the page has its own. */
+  /** cashFlow is the Cash flow section: in a row after the fields, on the page after How to buy. */
   readonly cashFlow?: ReactNode;
+  /** security is the page's Security and collateral section, shown after the ratings. */
+  readonly security?: ReactNode;
+  /** leadFields are fields the page shows before the others, such as the issue date. */
+  readonly leadFields?: readonly { readonly label: string; readonly value: string }[];
   /** outstandingFaceValue is the page's field text from `outstandingFaceValueText`; a row has none. */
   readonly outstandingFaceValue?: FaceValueText | undefined;
   /** howToBuyLines are the page's How to buy lines; a row has no How to buy card. */
@@ -104,7 +108,7 @@ function HowToBuy({
   const titleId = useId();
   const price = bond.lastTrade.closePrice;
   return (
-    <section className="how-to-buy" aria-labelledby={titleId}>
+    <section className="how-to-buy bond-card-panel" id="bond-buy" aria-labelledby={titleId}>
       <h2 id={titleId}>How to buy</h2>
       <p>Listed bond. Buy it on the exchange through your broker.</p>
       <p>
@@ -173,13 +177,17 @@ export function BondDetail({
   cashFlow,
   outstandingFaceValue,
   howToBuyLines,
+  security,
+  leadFields = [],
 }: BondDetailProps) {
   const lead = bond.rating;
   const notes = defaultNotes(bond);
-  return (
-    <div className="bond-detail" id={id}>
-      {!pageLink && <HowToBuy bond={bond} copyText={copyText} howToBuyLines={howToBuyLines} />}
+  const fields = (
+    <>
       <dl>
+        {leadFields.map((field) => (
+          <Field key={field.label} label={field.label} value={field.value} />
+        ))}
         <Field label="ISIN" value={bond.isin} />
         <Field label="BSE scrip code" value={bond.bseScripCode ?? NOT_ON_RECORD} />
         <Field label="Rating" value={ratingText(lead)} />
@@ -226,7 +234,10 @@ export function BondDetail({
           </ul>
         </div>
       )}
-      {pageLink && cashFlow}
+    </>
+  );
+  const ratings = (
+    <>
       {bond.ratings.length === 0 ? (
         <p>No agency rating on record</p>
       ) : (
@@ -252,11 +263,34 @@ export function BondDetail({
           </tbody>
         </table>
       )}
-      {pageLink && (
-        <a className="full-details" href={bondHref(bond.isin)}>
-          {FULL_DETAILS_LABEL}
-        </a>
-      )}
+    </>
+  );
+  if (!pageLink) {
+    // The bond's page: one card or accordion per section, in the order of its tabs
+    return (
+      <div className="bond-detail bond-detail-page" id={id}>
+        <HowToBuy bond={bond} copyText={copyText} howToBuyLines={howToBuyLines} />
+        {cashFlow}
+        <section className="bond-card-panel" id="bond-ratings" aria-labelledby={`${id}-ratings`}>
+          <h2 id={`${id}-ratings`}>Ratings</h2>
+          {ratings}
+        </section>
+        {security}
+        <section className="bond-card-panel" id="bond-details" aria-labelledby={`${id}-details`}>
+          <h2 id={`${id}-details`}>Bond details</h2>
+          {fields}
+        </section>
+      </div>
+    );
+  }
+  return (
+    <div className="bond-detail" id={id}>
+      {fields}
+      {cashFlow}
+      {ratings}
+      <a className="full-details" href={bondHref(bond.isin)}>
+        {FULL_DETAILS_LABEL}
+      </a>
     </div>
   );
 }
