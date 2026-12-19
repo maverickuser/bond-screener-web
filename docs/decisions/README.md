@@ -16,6 +16,7 @@ File name: `NNNN-short-title.md`, numbered from `0001`. Each number is used once
 - [0008 — Make the row detail match the reference design's row expansion](0008-row-detail-like-prototype.md)
 - [0009 — A five-step type scale with 16 px body text](0009-type-scale.md)
 - [0010 — Compact, dismissible notices and a two-row results header](0010-compact-dismissible-notices.md)
+- [0011 — A dense filter rail with one heading size](0011-dense-filter-rail.md)
 
 ## Template
 

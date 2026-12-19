@@ -250,8 +250,8 @@ describe('component styles (W16b)', () => {
 
   it("keeps a range's boxes, and the price filter's text boxes, at a fixed width beside the slider", () => {
     expect(rulesFor(".range-end input[type='range']")).toContain('flex: 1 1 auto;');
-    expect(rulesFor(".range-end input[type='number']")).toContain('width: 5.5rem;');
-    expect(rulesFor(".range-end input[type='text']")).toContain('width: 7.5rem;');
+    expect(rulesFor(".range-end input[type='number']")).toContain('width: 4.5rem;');
+    expect(rulesFor(".range-end input[type='text']")).toContain('width: 6.25rem;');
   });
 
   it('shows pressed chips in the accent with their count, and dims zero-count chips with a checked pair', () => {
@@ -333,6 +333,30 @@ describe('component styles (W16b)', () => {
     );
     expect(rulesFor('.list-error')).toContain('color: var(--danger);');
     expect(rulesFor('.list-busy')).toContain('color: var(--text-muted);');
+  });
+});
+
+describe('the filter rail is a dense panel (decision 0011)', () => {
+  it('keeps 14 px for section headings only, and 12 px for options, inputs, legends and notes', () => {
+    expect(rulesFor('.rail-heading h2')).toContain('font-size: var(--text-sm);');
+    expect(rulesFor('.chip')).toContain('font-size: var(--text-xs);');
+    expect(rulesFor('.chip')).toContain('min-height: 1.75rem;');
+    expect(rulesFor('.chip-note')).toContain('font-size: var(--text-xs);');
+    expect(rulesFor('.flag-field')).toContain('font-size: var(--text-xs);');
+    expect(rulesFor('.issuer-filter > legend')).toContain('font-size: var(--text-xs);');
+    expect(rulesFor(".filter-rail input:not([type='range']):not([type='checkbox'])")).toContain(
+      'font-size: var(--text-xs);',
+    );
+  });
+
+  it('lists issuers as left-aligned rows and keeps touch screens at 14 and 16 px', () => {
+    expect(rulesFor('.issuer-list')).toContain('flex-direction: column;');
+    expect(rulesFor('.issuer-list .chip')).toMatch(
+      /justify-content: space-between;[\s\S]*text-align: left;/,
+    );
+    expect(CSS).toMatch(
+      /@media \(pointer: coarse\) \{\s*\.filter-rail \.chip \{\s*font-size: var\(--text-sm\);[\s\S]*?font-size: max\(var\(--text-md\), 1em\);/,
+    );
   });
 });
 
