@@ -4,6 +4,7 @@ import { type Locator, type Page } from '@playwright/test';
 import { expect, isinsOf, originOf, shownIsins, test } from './helpers';
 import {
   type ApiCall,
+  dataAgeAnswer,
   FIXED_NOW,
   FIXTURES,
   GROUP_PAGE_2_TOKEN,
@@ -34,16 +35,16 @@ test('I-WEB-01: the default load shows the first 50 rows in API order and the fa
 });
 
 // The stale banner changes the layout above the rows, so infinite scroll runs with it hidden and
-// shown (13 days after the fixtures' latest trade date).
-for (const [label, now, banner] of [
-  ['without', new Date('2026-11-28T06:00:00Z'), 0],
-  ['with', new Date('2026-12-10T06:00:00Z'), 1],
+// shown (the API marking the data 13 days old and stale).
+for (const [label, answer, banner] of [
+  ['without', undefined, 0],
+  ['with', dataAgeAnswer(13, true), 1],
 ] as const) {
   test(`I-WEB-02: scrolling to the end requests the next page with its token and appends it, rows always equal to the API (${label} the stale banner)`, async ({
     page,
     baseURL,
   }) => {
-    const traffic = await openScreener(page, originOf(baseURL), now);
+    const traffic = await openScreener(page, originOf(baseURL), FIXED_NOW, { answer });
     await expect(page.locator('.bond-row')).toHaveCount(50);
     await expect(page.locator('.notice-warn')).toHaveCount(banner);
 

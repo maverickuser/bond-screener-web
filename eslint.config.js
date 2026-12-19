@@ -94,7 +94,7 @@ const DOMAIN_GLOBALS_MESSAGE =
 
 /** DOMAIN_CLOCK_MESSAGE explains why domain code never reads the clock. */
 const DOMAIN_CLOCK_MESSAGE =
-  'domain never reads the clock. Take the current time as a parameter, as staleness(latestTradeDate, now) does, instead.';
+  'domain never reads the clock. Take the current time as a parameter instead; every age the page shows comes from the API (decision 0012).';
 
 /**
  * BROWSER_ONLY_GLOBALS are the browser globals that are not ECMAScript built-ins (document,

@@ -16,6 +16,7 @@ import { Toolbar } from '../components/Toolbar';
 import { emptyFilters, type ScreenerFilters } from '../domain/filters';
 import { DEFAULT_SORT, type ScreenerSort } from '../domain/sort';
 import { clearAll } from '../domain/tags';
+import type { DataAgeSource } from '../domain/priceAge';
 import type { BondPageView } from '../domain/viewTypes';
 import { loadPreferences, savePreferences, type Preferences } from '../state/preferences';
 import {
@@ -52,6 +53,18 @@ function landingOf(deps: AppDeps): Landing {
 /** isEmpty reports whether a page has no rows: no bonds and no issuer groups. */
 function isEmpty(page: BondPageView): boolean {
   return page.items.length === 0 && (page.groups ?? []).length === 0;
+}
+
+/** NO_DATA_AGE is the stale banner's input before any response has arrived: it shows nothing. */
+const NO_DATA_AGE: DataAgeSource = { latestTradeDate: null, latestTradeAgeDays: null, stale: null };
+
+/** dataAge picks a response's latest trade date, age and stale flag as sent, for the stale banner. */
+function dataAge(source: DataAgeSource | null): DataAgeSource {
+  if (source === null) {
+    return NO_DATA_AGE;
+  }
+  const { latestTradeDate, latestTradeAgeDays, stale } = source;
+  return { latestTradeDate, latestTradeAgeDays, stale };
 }
 
 /** ScreenerProps are the page's dependencies, its running lifecycle and its landing. */
@@ -170,8 +183,7 @@ function Screener({ deps, lifecycle, landing }: ScreenerProps) {
       header={
         <>
           <StaleBanner
-            latestTradeDate={page?.latestTradeDate ?? facets.data?.latestTradeDate ?? null}
-            now={deps.now()}
+            {...dataAge(page ?? facets.data)}
             dismissedFor={preferences.staleDismissedFor}
             onDismiss={(staleDismissedFor) => {
               changePreferences({ staleDismissedFor });

@@ -1,31 +1,41 @@
-// I-WEB-08 (LLD 3.1, 4.2; AC-14, AC-15): data whose latest trade date is more than 7 days before
-// today in Asia/Kolkata shows the stale banner; a query nothing matches shows the empty state with
-// the facets' suggestions, highest first, and "Clear all filters". The page's clock is fixed at the
-// time each test names.
+// I-WEB-08 (LLD 3.1, 4.2; AC-14, AC-15; decision 0012): a response the API marks `stale` shows the
+// stale banner with the API's age, and one it does not mark shows none, whatever the page's clock
+// says; a query nothing matches shows the empty state with the facets' suggestions, highest first,
+// and "Clear all filters". The page's clock is fixed at the time each test names.
 import { callsSince, expect, isinsOf, originOf, shownIsins, test, urlSearch } from './helpers';
-import { type ApiCall, FIXTURES, FIXED_NOW, type MockAnswer, openScreener } from './mockApi';
+import {
+  type ApiCall,
+  dataAgeAnswer,
+  FIXTURES,
+  FIXED_NOW,
+  type MockAnswer,
+  openScreener,
+} from './mockApi';
 
-// The fixtures' latest trade date is 27 Nov 2026. Today is the date in Asia/Kolkata (UTC+5:30).
-for (const [now, banner] of [
-  ['2026-11-28T06:00:00Z', null],
-  ['2026-12-04T18:00:00Z', null],
-  ['2026-12-04T19:00:00Z', 8],
-  ['2026-12-10T06:00:00Z', 13],
+// The fixtures' latest trade date is 27 Nov 2026. Each clock is chosen so that a count in the
+// browser would disagree with the API: 13 days on 10 Dec, but the API says 7 and not stale; 1 day
+// on 28 Nov, but the API says 8 and stale.
+for (const [now, age, stale] of [
+  ['2026-12-10T06:00:00Z', 7, false],
+  ['2026-11-28T06:00:00Z', 8, true],
 ] as const) {
-  test(`I-WEB-08: at ${now} the stale banner is ${banner === null ? 'hidden' : `shown, ${banner} days`}`, async ({
+  test(`I-WEB-08: at ${now} an API age of ${age} days with stale ${stale} ${stale ? 'shows' : 'hides'} the stale banner`, async ({
     page,
     baseURL,
   }) => {
-    await openScreener(page, originOf(baseURL), new Date(now));
+    await openScreener(page, originOf(baseURL), new Date(now), {
+      answer: dataAgeAnswer(age, stale),
+    });
     await expect(page.locator('.bond-row')).toHaveCount(50);
 
     const note = page.locator('.notice-warn');
-    if (banner === null) {
-      await expect(note).toHaveCount(0);
-    } else {
+    if (stale) {
       await expect(note).toHaveText(
-        `Prices as of 27 Nov 2026, the latest trade on record (${banner} days ago).`,
+        `Prices as of 27 Nov 2026, the latest trade on record (${age} days ago).`,
       );
+    } else {
+      await expect(page.getByRole('note', { name: 'Tip' })).toBeVisible();
+      await expect(note).toHaveCount(0);
     }
   });
 }
@@ -34,7 +44,7 @@ test('I-WEB-08: the notices close by their buttons, one line each, and stay clos
   page,
   baseURL,
 }) => {
-  await openScreener(page, originOf(baseURL), new Date('2026-12-10T06:00:00Z'));
+  await openScreener(page, originOf(baseURL), FIXED_NOW, { answer: dataAgeAnswer(13, true) });
   await expect(page.locator('.bond-row')).toHaveCount(50);
   const notices = page.locator('.notice');
   await expect(notices).toHaveCount(2);

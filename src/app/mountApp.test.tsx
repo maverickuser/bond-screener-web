@@ -37,7 +37,6 @@ function quietDeps(): AppDeps {
     random: () => 0,
     history: { query: () => '', replace: () => {}, push: () => {} },
     store: () => ({ getItem: () => null, setItem: () => {} }),
-    now: () => new Date('2026-11-28T00:00:00Z'),
     matchMedia: media,
     onPopState: () => () => {},
     createObserver: () => ({ observe: () => {}, disconnect: () => {} }),

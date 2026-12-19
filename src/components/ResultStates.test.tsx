@@ -1,6 +1,7 @@
 // U-WEB-10 (banner), U-WEB-11 (empty state) and U-WEB-04 (list area states): the stale banner with
-// date and age, the empty state's suggestions and Clear all filters, and the list area's
-// "Busy, retrying" and error states with Retry, or Clear filters for a 400 (AC-14 to AC-16).
+// the API's date, age and stale flag, the empty state's suggestions and Clear all filters, and the
+// list area's "Busy, retrying" and error states with Retry, or Clear filters for a 400 (AC-14 to
+// AC-16).
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { emptyFilters, type ScreenerFilters } from '../domain/filters';
@@ -35,14 +36,15 @@ const FACETS: FacetsView = {
   maturityHistogram: { bins: [], unknownCount: 0, maturedCount: 0 },
 };
 
-describe('U-WEB-10 StaleBanner (AC-14, decision 0010)', () => {
-  /** renderBanner renders the banner for 23 Nov 2026 at a time, with a dismissal spy. */
-  function renderBanner(now: string, dismissedFor: string | null = null) {
+describe('U-WEB-10 StaleBanner (AC-14, decisions 0010 and 0012)', () => {
+  /** renderBanner renders the banner for 23 Nov 2026 with the API's age and flag, and a spy. */
+  function renderBanner(stale: boolean | null, dismissedFor: string | null = null) {
     const onDismiss = vi.fn<(date: string) => void>();
     const view = render(
       <StaleBanner
         latestTradeDate="2026-11-23"
-        now={new Date(now)}
+        latestTradeAgeDays={8}
+        stale={stale}
         dismissedFor={dismissedFor}
         onDismiss={onDismiss}
       />,
@@ -50,8 +52,8 @@ describe('U-WEB-10 StaleBanner (AC-14, decision 0010)', () => {
     return { onDismiss, ...view };
   }
 
-  it('shows the date and age on one line when the latest trade is 8 days old in Asia/Kolkata', () => {
-    renderBanner('2026-11-30T18:30:00Z');
+  it('shows the date and the API age on one line when the API says stale', () => {
+    renderBanner(true);
 
     const note = screen.getByRole('note', { name: 'Data age' });
     expect(note.textContent).toBe(
@@ -61,23 +63,32 @@ describe('U-WEB-10 StaleBanner (AC-14, decision 0010)', () => {
   });
 
   it('passes its date to onDismiss when its close button is pressed', () => {
-    const { onDismiss } = renderBanner('2026-11-30T18:30:00Z');
+    const { onDismiss } = renderBanner(true);
 
     fireEvent.click(screen.getByRole('button', { name: 'Dismiss data age' }));
 
     expect(onDismiss).toHaveBeenCalledWith('2026-11-23');
   });
 
-  it('shows nothing at 7 days, for a null date, or when this date was dismissed, but shows a newer date', () => {
-    const { rerender } = renderBanner('2026-11-30T18:29:59Z');
+  it('shows nothing when not stale, for null values, or when this date was dismissed, but shows a newer date', () => {
+    const { rerender } = renderBanner(false);
     expect(screen.queryByRole('note')).toBeNull();
 
-    const props = { now: new Date('2026-11-30T18:30:00Z'), onDismiss: vi.fn() };
-    rerender(<StaleBanner latestTradeDate={null} dismissedFor={null} {...props} />);
+    const props = { onDismiss: vi.fn() };
+    rerender(
+      <StaleBanner
+        latestTradeDate={null}
+        latestTradeAgeDays={null}
+        stale={null}
+        dismissedFor={null}
+        {...props}
+      />,
+    );
     expect(screen.queryByRole('note')).toBeNull();
-    rerender(<StaleBanner latestTradeDate="2026-11-23" dismissedFor="2026-11-23" {...props} />);
+    const stale = { latestTradeDate: '2026-11-23', latestTradeAgeDays: 8, stale: true } as const;
+    rerender(<StaleBanner {...stale} dismissedFor="2026-11-23" {...props} />);
     expect(screen.queryByRole('note')).toBeNull();
-    rerender(<StaleBanner latestTradeDate="2026-11-23" dismissedFor="2026-11-01" {...props} />);
+    rerender(<StaleBanner {...stale} dismissedFor="2026-11-01" {...props} />);
     expect(screen.getByRole('note')).toBeTruthy();
   });
 });

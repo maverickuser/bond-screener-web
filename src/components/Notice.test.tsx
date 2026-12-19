@@ -1,4 +1,4 @@
-// U-WEB-27 (decision 0010): a notice is one named note with a close button; closing it calls
+// U-WEB-33 (decision 0010): a notice is one named note with a close button; closing it calls
 // onDismiss and moves focus to the next notice's close button, or else to the page's search box.
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { useState } from 'react';
@@ -39,7 +39,7 @@ function Page({ search = true }: { readonly search?: boolean }) {
   );
 }
 
-describe('U-WEB-27 Notice (decision 0010)', () => {
+describe('U-WEB-33 Notice (decision 0010)', () => {
   it('renders a named note with its tone, its text and a named close button with a hidden icon', () => {
     const onDismiss = vi.fn();
     render(

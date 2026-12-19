@@ -59,8 +59,8 @@ export const DEFAULT_ISIN = 'INE003T07003';
 export const GROUP_PAGE_2_TOKEN = groupPage1.nextToken;
 
 /**
- * FIXED_NOW is the clock every test starts from: the day after the fixtures' latest trade date, so
- * the stale banner is hidden whatever the wall clock says.
+ * FIXED_NOW is the clock every test starts from: the day after the fixtures' latest trade date, as
+ * the fixtures' `latestTradeAgeDays: 1` says. The stale banner follows the API's `stale` only.
  */
 export const FIXED_NOW = new Date('2026-11-28T06:00:00Z');
 
@@ -209,6 +209,29 @@ export function heldInTurn(
 /** isFirstPage matches a bonds call for a list's first page: no page token and no group. */
 export function isFirstPage(call: ApiCall): boolean {
   return call.endpoint === 'bonds' && !call.params.has('pageToken') && !call.params.has('group');
+}
+
+/**
+ * dataAgeAnswer returns an `answer` that gives the facets call and each bonds call for the list's
+ * first page or its next page the fixture with the API's `latestTradeAgeDays` and `stale` replaced
+ * (decision 0012), and leaves every other call to the fixtures.
+ */
+export function dataAgeAnswer(
+  latestTradeAgeDays: number,
+  stale: boolean,
+): (call: ApiCall) => MockAnswer | undefined {
+  const age = { latestTradeAgeDays, stale };
+  return (call) => {
+    if (call.endpoint === 'facets') {
+      return { body: { ...facets, ...age } };
+    }
+    if (call.endpoint !== 'bonds' || call.params.has('group') || call.params.has('groupBy')) {
+      return undefined;
+    }
+    const token = call.params.get('pageToken');
+    const body = token === null ? bondsPage1 : token === PAGE_2_TOKEN ? bondsPage2 : null;
+    return body === null ? undefined : { body: { ...body, ...age } };
+  };
 }
 
 /**
