@@ -23,6 +23,7 @@ The order is a chain, W-1 then W-2, W-3 and W-4, built as one stack (each branch
 
 | Task | Branch | PR | State |
 |---|---|---|---|
+| W-0 | `docs/screener-derived-values-web` | [#42](https://github.com/maverickuser/bond-screener-web/pull/42) | in review |
 
 ## Progress log
 
