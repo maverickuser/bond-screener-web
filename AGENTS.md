@@ -84,7 +84,7 @@ src/
                           modal focus trap (focusTrap.ts), the dismissible notices (Notice.tsx), the bond page (BondPage.tsx), its
                           liquidity chart (LiquidityChart.tsx), the row detail's Cash flow
                           section (RowCashFlow.tsx) and the purchase rows with "In plain words"
-                          that both cash-flow sections show (PurchaseSummary.tsx)
+                          that the row's Cash flow section shows; the bond page shows the two apart (PurchaseSummary.tsx)
   app/                    App.tsx (the screener page joining URL, preferences, query lifecycle and
                           components, or the bond page for ?bond=), BondScreen.tsx (the bond
                           page's details, issuer and volume series calls), RowCashFlowLoader.tsx (the

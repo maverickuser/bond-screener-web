@@ -271,7 +271,8 @@ export function BondDetail({
       <div className="bond-detail bond-detail-page" id={id}>
         <HowToBuy bond={bond} copyText={copyText} howToBuyLines={howToBuyLines} />
         {cashFlow}
-        <section className="bond-card-panel" id="bond-ratings" aria-label="Ratings">
+        <section className="bond-card-panel" id="bond-ratings" aria-labelledby={`${id}-ratings`}>
+          <h2 id={`${id}-ratings`}>Ratings</h2>
           {ratings}
         </section>
         {security}

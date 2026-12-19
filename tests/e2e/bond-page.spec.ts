@@ -185,3 +185,27 @@ for (const width of [360, 641, 700] as const) {
     expect(results.violations).toEqual([]);
   });
 }
+
+for (const width of [360, 1280] as const) {
+  test(`I-WEB-16: each key figure's popover shows whole at ${width} px`, async ({
+    page,
+    baseURL,
+  }) => {
+    await page.setViewportSize({ width, height: 740 });
+    await openScreener(page, originOf(baseURL), undefined, { path: `/?bond=${DETAIL_ISIN}` });
+    const buttons = page.locator('.bond-key .info-button');
+    await expect(buttons).toHaveCount(4);
+    for (let index = 0; index < 4; index += 1) {
+      await buttons.nth(index).click();
+      const popover = page.locator('.bond-key .info-popover');
+      await expect(popover).toBeInViewport({ ratio: 1 });
+      // Nothing clips it: its last line is what a click at its foot would hit
+      const hit = await popover.evaluate((node) => {
+        const box = node.getBoundingClientRect();
+        return node.contains(document.elementFromPoint(box.left + 8, box.bottom - 4));
+      });
+      expect(hit).toBe(true);
+      await page.keyboard.press('Escape');
+    }
+  });
+}

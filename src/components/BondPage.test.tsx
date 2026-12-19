@@ -145,6 +145,21 @@ describe('U-WEB-25: the bond page (decision 0006)', () => {
     expect(figures[3]?.textContent).toContain('₹1,001.5Face value ₹1,000');
   });
 
+  it('keeps the chosen tab marked at the foot of the page, and else marks the last one', () => {
+    renderPage();
+    const tab = (name: string) =>
+      within(screen.getByRole('navigation', { name: 'Sections' })).getByRole('link', { name });
+    const root = document.documentElement;
+    vi.spyOn(root, 'scrollTop', 'get').mockReturnValue(500);
+    vi.spyOn(root, 'clientHeight', 'get').mockReturnValue(500);
+    vi.spyOn(root, 'scrollHeight', 'get').mockReturnValue(1000);
+    fireEvent.scroll(document);
+    expect(tab('Other bonds').getAttribute('aria-current')).toBe('location');
+    fireEvent.click(tab('Trading'));
+    fireEvent.scroll(document);
+    expect(tab('Trading').getAttribute('aria-current')).toBe('location');
+  });
+
   it('marks the section under the bar and opens the accordion a tab leads to', () => {
     renderPage();
     const tab = (name: string) =>

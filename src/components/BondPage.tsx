@@ -2,7 +2,7 @@
 // the name, the key figures and "In plain words", then cards and accordions: How to buy, the cash
 // flows for a number of bonds, ratings, security and collateral, bond details, trading and the
 // issuer's bonds. Every amount, sum and product comes from the API; the page formats them.
-import { useEffect, useId, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import {
   bondHref,
   issuerHref,
@@ -111,16 +111,25 @@ function Accordion({
 }
 
 /**
- * useCurrentSection returns the id of the last section whose top has scrolled up to the sticky bar,
- * the first section before that. It reads the layout only.
+ * useCurrentSection returns the id of the section to mark and a function for a chosen tab. The mark
+ * is the last section whose top has scrolled up to the sticky bar, the first one before that. At the
+ * foot of the page, which the last sections cannot scroll past, it is the chosen tab's section, or
+ * the last section. It reads the layout only.
  */
-function useCurrentSection(ready: boolean): string {
+function useCurrentSection(ready: boolean): [string, (id: string) => void] {
   const [current, setCurrent] = useState<string>(SECTIONS[0].id);
+  const chosen = useRef<string | null>(null);
   useEffect(() => {
     if (!ready) {
       return undefined;
     }
     function onScroll(): void {
+      const root = document.documentElement;
+      if (root.scrollTop > 0 && root.scrollTop + root.clientHeight >= root.scrollHeight - 2) {
+        setCurrent(chosen.current ?? SECTIONS.at(-1)?.id ?? SECTIONS[0].id);
+        return;
+      }
+      chosen.current = null;
       let found: string = SECTIONS[0].id;
       for (const { id } of SECTIONS) {
         const element = document.getElementById(id);
@@ -135,7 +144,11 @@ function useCurrentSection(ready: boolean): string {
       document.removeEventListener('scroll', onScroll);
     };
   }, [ready]);
-  return current;
+  const choose = useCallback((id: string) => {
+    chosen.current = id;
+    setCurrent(id);
+  }, []);
+  return [current, choose];
 }
 
 /** openAccordion opens the accordion of the section a tab leads to, so its body is in view. */
@@ -151,7 +164,16 @@ function StickyBar({
   readonly detail: BondDetailView | null;
   readonly isin: string;
 }) {
-  const current = useCurrentSection(detail !== null);
+  const [current, choose] = useCurrentSection(detail !== null);
+  const tabs = useRef<HTMLUListElement>(null);
+  // On a narrow screen the strip scrolls sideways: keep the marked tab in it, moving nothing else
+  useEffect(() => {
+    const list = tabs.current;
+    const tab = list?.querySelector<HTMLElement>('[aria-current]');
+    if (list && tab) {
+      list.scrollLeft = tab.offsetLeft - list.offsetLeft;
+    }
+  }, [current]);
   return (
     <header className="bond-bar">
       <div className="bond-bar-line">
@@ -164,7 +186,7 @@ function StickyBar({
       </div>
       {detail !== null && (
         <nav className="bond-sections" aria-label="Sections">
-          <ul>
+          <ul ref={tabs}>
             {SECTIONS.map((section) => (
               <li key={section.id}>
                 <a
@@ -172,6 +194,7 @@ function StickyBar({
                   aria-current={current === section.id ? 'location' : undefined}
                   onClick={() => {
                     openAccordion(section.id);
+                    choose(section.id);
                   }}
                 >
                   {section.label}

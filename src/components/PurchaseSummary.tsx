@@ -1,5 +1,6 @@
-// The purchase rows and "In plain words" under a bond's payments (decision 0012; LLD 4.2): in the
-// bond page's Cash flows section and in the row detail's Cash flow section. The text comes from
+// The purchase rows and "In plain words" of a bond (decision 0012; LLD 4.2): together under the
+// payments in the row detail's Cash flow section; on the bond page the rows are under the payments
+// and "In plain words" is near the top (decision 0013). The text comes from
 // `domain/plainWords.ts`, filled with the API's values as sent; nothing is computed here.
 import { useId } from 'react';
 import { plainWords, purchaseListLabel, purchaseRows } from '../domain/plainWords';

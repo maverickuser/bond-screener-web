@@ -1157,6 +1157,11 @@ th.col-volume select {
   color: var(--text);
 }
 
+/* Inside the strip, which clips what it scrolls, so the ring is drawn inwards. */
+.bond-sections a:focus-visible {
+  outline-offset: -2px;
+}
+
 .bond-sections a[aria-current] {
   border-bottom-color: var(--accent);
   color: var(--accent);
@@ -1195,19 +1200,31 @@ th.col-volume select {
 }
 
 .bond-key {
+  position: relative;
   display: grid;
   grid-template-columns: repeat(4, 1fr);
-  overflow: hidden;
   margin: 1.125rem 0;
   border: 1px solid var(--line);
   border-radius: 0.75rem;
 }
 
 .bond-key > div {
-  margin: 0 -1px -1px 0;
-  border-right: 1px solid var(--line);
-  border-bottom: 1px solid var(--line);
   padding: 0.75rem 0.875rem;
+}
+
+.bond-key > div + div {
+  border-left: 1px solid var(--line);
+}
+
+/* A figure's popover is placed against the whole grid, so it never runs past the screen's side. */
+.bond-key .info {
+  position: static;
+}
+
+.bond-key .info-popover {
+  top: 100%;
+  left: 0;
+  font-weight: 400;
 }
 
 .bond-key dt {
@@ -1279,10 +1296,12 @@ th.col-volume select {
 
 .bond-accordion summary::before {
   color: var(--accent);
+  content: '▶';
   content: '▶' / '';
 }
 
 .bond-accordion details[open] > summary::before {
+  content: '▼';
   content: '▼' / '';
 }
 
@@ -1358,6 +1377,14 @@ th.col-volume select {
 
   .bond-key {
     grid-template-columns: 1fr 1fr;
+  }
+
+  .bond-key > div:nth-child(odd) {
+    border-left: 0;
+  }
+
+  .bond-key > div:nth-child(n + 3) {
+    border-top: 1px solid var(--line);
   }
 
   .bond-main .detail-ratings th,
