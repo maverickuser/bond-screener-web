@@ -29,7 +29,7 @@ test('I-WEB-16: the row detail opens the bond page, which loads its details and 
   expect(issuerCall?.params.getAll('issuer')).toEqual(['Example Issuer 001 Limited']);
   expect(issuerCall?.params.get('sort')).toBe('maturity');
 
-  await expect(page.getByRole('region', { name: 'Overview' })).toContainText(
+  await expect(page.getByRole('region', { name: 'Bond details' })).toContainText(
     'Issue date10 Jun 2021',
   );
   await expect(page.getByRole('region', { name: 'Security and collateral' })).toContainText(
@@ -46,13 +46,13 @@ test('I-WEB-16: the row detail opens the bond page, which loads its details and 
   await expect(flows.getByRole('row').nth(3)).toHaveText(
     'Total of these payments₹3,625₹1,00,000₹1,03,625',
   );
-  // Decision 0012: the purchase rows and "In plain words" follow the payments
+  // Decision 0012: the purchase rows follow the payments; "In plain words" is near the top (0013)
   await expect(flows.locator('.purchase-rows > div')).toHaveText([
     'You payabout ₹1,00,010',
     'Total you receive₹1,03,625',
     'You earn₹3,615',
   ]);
-  await expect(flows.getByRole('region', { name: 'In plain words' })).toContainText(
+  await expect(page.getByRole('region', { name: 'In plain words' })).toContainText(
     'You get back more than you paid, by about ₹3,615.',
   );
 
@@ -84,7 +84,7 @@ test('I-WEB-16: another number of bonds asks the API once and shows its amounts'
     'Total you receive₹4,14,500',
     'You earn₹14,460',
   ]);
-  await expect(flows.getByRole('region', { name: 'In plain words' })).toContainText(
+  await expect(page.getByRole('region', { name: 'In plain words' })).toContainText(
     'You get back more than you paid, by about ₹14,460.',
   );
   const quantities = traffic.calls
@@ -105,18 +105,20 @@ for (const width of [null, 360, 641] as const) {
     }
     await openScreener(page, originOf(baseURL), undefined, { path: `/?bond=${DETAIL_ISIN}` });
     const bar = page.getByRole('banner');
-    const title = bar.getByRole('heading', { level: 1 });
+    const title = page.getByRole('heading', { level: 1 });
     await expect(title).toHaveText('Example Issuer 001 Limited');
     if (width !== null) {
       // The longest real issuer names; the bar's height must not grow with them
-      await title.evaluate((node, name) => {
-        node.textContent = name;
+      await page.locator('.bond-head h1, .bond-bar-name').evaluateAll((nodes, name) => {
+        for (const node of nodes) {
+          node.textContent = name;
+        }
       }, LONG_NAME);
     }
     const jumps = [
-      ['Security', 'Security and collateral'],
+      ['Collateral', 'Security and collateral'],
       ['Cash flows', 'Cash flows'],
-      ['Issuer’s bonds', 'Bonds from this issuer'],
+      ['Other bonds', 'Bonds from this issuer'],
     ] as const;
     for (const [link, name] of jumps) {
       await page
@@ -171,12 +173,14 @@ for (const width of [360, 641, 700] as const) {
   }) => {
     await page.setViewportSize({ width, height: 740 });
     await openScreener(page, originOf(baseURL), undefined, { path: `/?bond=${DETAIL_ISIN}` });
-    const title = page.getByRole('banner').getByRole('heading', { level: 1 });
+    const title = page.getByRole('heading', { level: 1 });
     await expect(title).toHaveText('Example Issuer 001 Limited');
-    await title.evaluate((node, name) => {
-      node.textContent = name;
+    await page.locator('.bond-head h1, .bond-bar-name').evaluateAll((nodes, name) => {
+      for (const node of nodes) {
+        node.textContent = name;
+      }
     }, LONG_NAME);
-    await expect(page.locator('#bond-facts')).toContainText('IssuerExample Issuer 001 Limited');
+    await expect(page.locator('#bond-details')).toContainText('IssuerExample Issuer 001 Limited');
     const results = await new AxeBuilder({ page }).analyze();
     expect(results.violations).toEqual([]);
   });

@@ -1,8 +1,8 @@
-// A bond's own page (decision 0006, DPS decision 0014): a sticky bar with the section links, the
-// key dates, the How to buy card and every detail field, the security cover and collateral, the
-// trading table beside the issuer's other bonds, the cash-flow table for a number of bonds, and the
+// A bond's own page (decisions 0006 and 0013, DPS decision 0014): a sticky bar with section tabs,
+// the name, the key figures and "In plain words", then cards and accordions: How to buy, the cash
+// flows for a number of bonds, ratings, security and collateral, bond details, trading and the
 // issuer's bonds. Every amount, sum and product comes from the API; the page formats them.
-import { useId, type ReactNode } from 'react';
+import { useEffect, useId, useState, type ReactNode } from 'react';
 import {
   bondHref,
   issuerHref,
@@ -18,10 +18,14 @@ import {
   NOT_ON_RECORD,
 } from '../domain/format';
 import { outstandingFaceValueText } from '../domain/faceValue';
+import { agencyText, ratingText } from '../domain/cells';
+import type { TopicId } from '../domain/explanations';
+import { BACKING_LABELS, INTEREST_FREQUENCY_LABELS } from '../domain/labels';
 import { maturedLine, priceAgeLine, thinTradingLine } from '../domain/priceAge';
 import type { AmountsView, BondDetailView, BondPageView } from '../domain/viewTypes';
 import { BondDetail, type HowToBuyLines } from './BondDetail';
-import { PurchaseSummary } from './PurchaseSummary';
+import { InfoButton } from './InfoButton';
+import { PlainWords, PurchaseSummary } from './PurchaseSummary';
 import { RatingPill } from './RatingPill';
 
 /** BondPageStatus is the state of the details call: loading, loaded, no such bond, or failed. */
@@ -50,16 +54,18 @@ export interface BondPageProps {
   readonly liquidity?: ReactNode;
 }
 
-/** SECTIONS are the page's sections in order: their element ids and link text. */
+/** SECTIONS are the page's sections in order: their element ids and tab text. */
 export const SECTIONS = [
-  { id: 'bond-facts', label: 'Overview' },
-  { id: 'bond-security', label: 'Security' },
-  { id: 'bond-trading', label: 'Trading' },
+  { id: 'bond-buy', label: 'How to buy' },
   { id: 'bond-cash-flows', label: 'Cash flows' },
-  { id: 'bond-issuer', label: 'Issuer’s bonds' },
+  { id: 'bond-ratings', label: 'Ratings' },
+  { id: 'bond-security', label: 'Collateral' },
+  { id: 'bond-details', label: 'Bond details' },
+  { id: 'bond-trading', label: 'Trading' },
+  { id: 'bond-issuer', label: 'Other bonds' },
 ] as const;
 
-/** Section renders one titled section of the page. */
+/** Section renders one titled card of the page. */
 function Section({
   id,
   title,
@@ -70,14 +76,74 @@ function Section({
   readonly children: ReactNode;
 }) {
   return (
-    <section className="bond-section" id={id} aria-labelledby={`${id}-title`}>
+    <section className="bond-section bond-card-panel" id={id} aria-labelledby={`${id}-title`}>
       <h2 id={`${id}-title`}>{title}</h2>
       {children}
     </section>
   );
 }
 
-/** StickyBar renders the back link, the bond's name and key figures, and the section links. */
+/** Accordion renders a section whose body opens and closes under its title. */
+function Accordion({
+  id,
+  title,
+  hint,
+  open = false,
+  children,
+}: {
+  readonly id: string;
+  readonly title: string;
+  readonly hint: string;
+  readonly open?: boolean;
+  readonly children: ReactNode;
+}) {
+  return (
+    <section className="bond-section bond-accordion" id={id} aria-labelledby={`${id}-title`}>
+      <details open={open}>
+        <summary>
+          <h2 id={`${id}-title`}>{title}</h2>
+          <span className="bond-hint">{hint}</span>
+        </summary>
+        <div className="bond-accordion-body">{children}</div>
+      </details>
+    </section>
+  );
+}
+
+/**
+ * useCurrentSection returns the id of the last section whose top has scrolled up to the sticky bar,
+ * the first section before that. It reads the layout only.
+ */
+function useCurrentSection(ready: boolean): string {
+  const [current, setCurrent] = useState<string>(SECTIONS[0].id);
+  useEffect(() => {
+    if (!ready) {
+      return undefined;
+    }
+    function onScroll(): void {
+      let found: string = SECTIONS[0].id;
+      for (const { id } of SECTIONS) {
+        const element = document.getElementById(id);
+        if (element !== null && element.getBoundingClientRect().top < 140) {
+          found = id;
+        }
+      }
+      setCurrent(found);
+    }
+    document.addEventListener('scroll', onScroll, { passive: true });
+    return () => {
+      document.removeEventListener('scroll', onScroll);
+    };
+  }, [ready]);
+  return current;
+}
+
+/** openAccordion opens the accordion of the section a tab leads to, so its body is in view. */
+function openAccordion(id: string): void {
+  document.getElementById(id)?.querySelector('details')?.setAttribute('open', '');
+}
+
+/** StickyBar renders the back link, the bond's name and the section tabs. */
 function StickyBar({
   detail,
   isin,
@@ -85,32 +151,31 @@ function StickyBar({
   readonly detail: BondDetailView | null;
   readonly isin: string;
 }) {
-  const bond = detail?.bond ?? null;
+  const current = useCurrentSection(detail !== null);
   return (
     <header className="bond-bar">
-      <a className="bond-back" href="/">
-        ← All bonds
-      </a>
-      <div className="bond-bar-title">
-        <h1>{bond?.issuerName ?? (bond === null ? isin : NOT_ON_RECORD)}</h1>
-        {bond !== null && (
-          // A row that may scroll sideways (just above the phone breakpoint) is a Tab stop, so
-          // keyboard users can scroll it
-          <p className="bond-bar-figures" tabIndex={0} role="group" aria-label="Key figures">
-            <span>{bond.isin}</span>
-            <RatingPill rating={bond.rating} />
-            <span>Coupon {formatPercent(bond.couponRate)}</span>
-            <span>Matures {formatDate(bond.redemptionDate)}</span>
-            <span>Price {formatRupees(bond.lastTrade.closePrice)}</span>
-          </p>
-        )}
+      <div className="bond-bar-line">
+        <a className="bond-back" href="/">
+          ← All bonds
+        </a>
+        <span className="bond-bar-name" aria-hidden="true">
+          {detail?.bond.issuerName ?? isin}
+        </span>
       </div>
       {detail !== null && (
         <nav className="bond-sections" aria-label="Sections">
           <ul>
             {SECTIONS.map((section) => (
               <li key={section.id}>
-                <a href={`#${section.id}`}>{section.label}</a>
+                <a
+                  href={`#${section.id}`}
+                  aria-current={current === section.id ? 'location' : undefined}
+                  onClick={() => {
+                    openAccordion(section.id);
+                  }}
+                >
+                  {section.label}
+                </a>
               </li>
             ))}
           </ul>
@@ -120,11 +185,100 @@ function StickyBar({
   );
 }
 
+/** Heading renders the bond's name as the page's h1 with its identifying line. */
+function Heading({
+  detail,
+  isin,
+}: {
+  readonly detail: BondDetailView | null;
+  readonly isin: string;
+}) {
+  const bond = detail?.bond ?? null;
+  return (
+    <div className="bond-head">
+      <h1>{bond === null ? isin : (bond.issuerName ?? NOT_ON_RECORD)}</h1>
+      {bond !== null && (
+        <p className="bond-meta">
+          <span>{bond.isin}</span>
+          {bond.bseScripCode !== null && <span>BSE {bond.bseScripCode}</span>}
+          <span>{BACKING_LABELS[bond.backing]}</span>
+          <span className="bond-meta-rating">
+            <RatingPill rating={bond.rating} />
+          </span>
+        </p>
+      )}
+    </div>
+  );
+}
+
+/** KeyFigure renders one cell of the key figures: a label, its info button, a value and a line. */
+function KeyFigure({
+  label,
+  topic,
+  value,
+  sub,
+}: {
+  readonly label: string;
+  readonly topic: TopicId;
+  readonly value: string;
+  readonly sub: string | null;
+}) {
+  return (
+    <div>
+      <dt>
+        {label} <InfoButton topic={topic} />
+      </dt>
+      <dd>
+        {value}
+        {sub !== null && <small>{sub}</small>}
+      </dd>
+    </div>
+  );
+}
+
+/** KeyFigures renders the rating, coupon, maturity and price of the bond, as sent. */
+function KeyFigures({ detail }: { readonly detail: BondDetailView }) {
+  const { bond } = detail;
+  const { rating, lastTrade } = bond;
+  return (
+    <dl className="bond-key">
+      <KeyFigure
+        label="Rating"
+        topic="rating"
+        value={ratingText(rating)}
+        sub={rating === null ? null : agencyText(rating)}
+      />
+      <KeyFigure
+        label="Coupon"
+        topic="coupon"
+        value={formatPercent(bond.couponRate)}
+        sub={INTEREST_FREQUENCY_LABELS[bond.interestFrequency]}
+      />
+      <KeyFigure
+        label="Matures"
+        topic="timeToMaturity"
+        value={formatDate(bond.redemptionDate)}
+        sub={bond.matured ? 'Matured' : null}
+      />
+      <KeyFigure
+        label="Price of one bond"
+        topic="priceAndFaceValue"
+        value={formatRupees(lastTrade.closePrice)}
+        sub={`Face value ${formatRupees(lastTrade.faceValue)}`}
+      />
+    </dl>
+  );
+}
+
 /** SecuritySection renders the security cover and the recorded collateral assets. */
 function SecuritySection({ detail }: { readonly detail: BondDetailView }) {
   const cover = detail.securityCover;
   return (
-    <Section id="bond-security" title="Security and collateral">
+    <Accordion
+      id="bond-security"
+      title="Security and collateral"
+      hint={BACKING_LABELS[detail.bond.backing]}
+    >
       <dl className="bond-fields">
         <div className="detail-field">
           <dt>Security cover</dt>
@@ -150,7 +304,7 @@ function SecuritySection({ detail }: { readonly detail: BondDetailView }) {
           ))}
         </ul>
       )}
-    </Section>
+    </Accordion>
   );
 }
 
@@ -224,7 +378,7 @@ function CashFlowSection(
   const hintId = useId();
   const flows = detail.cashFlows;
   return (
-    <Section id="bond-cash-flows" title="Cash flows">
+    <Accordion id="bond-cash-flows" title="Cash flows" hint="Every payment until maturity" open>
       <p>
         <label htmlFor={inputId}>Number of bonds</label>{' '}
         <input
@@ -293,8 +447,8 @@ function CashFlowSection(
           </table>
         </div>
       )}
-      <PurchaseSummary detail={detail} heading="h3" />
-    </Section>
+      <PurchaseSummary detail={detail} heading="h3" words={false} />
+    </Accordion>
   );
 }
 
@@ -312,7 +466,7 @@ function IssuerSection({
 }) {
   const name = detail.bond.issuerName;
   return (
-    <Section id="bond-issuer" title="Bonds from this issuer">
+    <Accordion id="bond-issuer" title="Bonds from this issuer" hint="By maturity date">
       {name === null ? (
         <p>No issuer name on record</p>
       ) : issuerBonds === null ? (
@@ -348,7 +502,7 @@ function IssuerSection({
           </p>
         </>
       )}
-    </Section>
+    </Accordion>
   );
 }
 
@@ -396,37 +550,25 @@ export function BondPage(props: BondPageProps) {
             </button>
           </p>
         )}
-        <Section id="bond-facts" title="Overview">
-          <dl className="bond-fields">
-            <div className="detail-field">
-              <dt>Issuer</dt>
-              <dd>{detail.bond.issuerName ?? NOT_ON_RECORD}</dd>
-            </div>
-            <div className="detail-field">
-              <dt>Coupon</dt>
-              <dd>{formatPercent(detail.bond.couponRate)}</dd>
-            </div>
-            <div className="detail-field">
-              <dt>Issue date</dt>
-              <dd>{formatDate(detail.issueDate)}</dd>
-            </div>
-            <div className="detail-field">
-              <dt>Maturity date</dt>
-              <dd>{formatDate(detail.bond.redemptionDate)}</dd>
-            </div>
-          </dl>
-          <BondDetail
-            bond={detail.bond}
-            id="bond-detail"
-            copyText={copyText}
-            pageLink={false}
-            outstandingFaceValue={outstandingFaceValueText(detail)}
-            howToBuyLines={howToBuyLines(detail)}
-          />
-        </Section>
-        <SecuritySection detail={detail} />
+        <KeyFigures detail={detail} />
+        <PlainWords detail={detail} heading="h2" />
+        <BondDetail
+          bond={detail.bond}
+          id="bond-detail"
+          copyText={copyText}
+          pageLink={false}
+          outstandingFaceValue={outstandingFaceValueText(detail)}
+          howToBuyLines={howToBuyLines(detail)}
+          cashFlow={<CashFlowSection {...props} detail={detail} />}
+          security={<SecuritySection detail={detail} />}
+          leadFields={[
+            { label: 'Issuer', value: detail.bond.issuerName ?? NOT_ON_RECORD },
+            { label: 'Coupon', value: formatPercent(detail.bond.couponRate) },
+            { label: 'Issue date', value: formatDate(detail.issueDate) },
+            { label: 'Maturity date', value: formatDate(detail.bond.redemptionDate) },
+          ]}
+        />
         <TradingSection detail={detail} liquidity={props.liquidity} />
-        <CashFlowSection {...props} detail={detail} />
         <IssuerSection
           detail={detail}
           issuerBonds={issuerBonds}
@@ -439,7 +581,10 @@ export function BondPage(props: BondPageProps) {
   return (
     <div className="bond-page">
       <StickyBar detail={detail} isin={isin} />
-      <main className="bond-main">{body}</main>
+      <main className="bond-main">
+        <Heading detail={detail} isin={isin} />
+        {body}
+      </main>
     </div>
   );
 }

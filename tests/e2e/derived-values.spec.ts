@@ -52,9 +52,9 @@ function purchaseRows(page: Page): Locator {
   return page.locator('#bond-cash-flows .purchase-rows > div');
 }
 
-/** plainWords returns the paragraphs of the Cash flows section's "In plain words". */
+/** plainWords returns the paragraphs of the bond page's "In plain words". */
 function plainWords(page: Page): Locator {
-  return page.locator('#bond-cash-flows .plain-words p');
+  return page.locator('.bond-main .plain-words p');
 }
 
 /** openBond opens the bond page of `isin` on the mocked API. */

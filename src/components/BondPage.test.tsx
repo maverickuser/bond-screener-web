@@ -9,6 +9,7 @@ import { BondPage, QUANTITY_HINT, SECTIONS, type BondPageProps } from './BondPag
 
 afterEach(() => {
   cleanup();
+  vi.restoreAllMocks();
 });
 
 const BOND: BondView = {
@@ -114,14 +115,11 @@ function section(name: string): HTMLElement {
 }
 
 describe('U-WEB-25: the bond page (decision 0006)', () => {
-  it('shows the bar with the bond figures and a link to every section', () => {
+  it('shows the bar with the bond name and a tab to every section', () => {
     renderPage();
     const bar = screen.getByRole('banner');
     expect(within(bar).getByRole('link', { name: '← All bonds' }).getAttribute('href')).toBe('/');
-    expect(within(bar).getByRole('heading', { level: 1 }).textContent).toBe('ACME FINANCE');
-    expect(bar.textContent).toContain('Coupon 8.94%');
-    expect(bar.textContent).toContain('Matures 8 Jun 2029');
-    expect(bar.textContent).toContain('Price ₹1,001.5');
+    expect(bar.textContent).toContain('ACME FINANCE');
     const links = within(screen.getByRole('navigation', { name: 'Sections' })).getAllByRole('link');
     expect(links.map((link) => link.getAttribute('href'))).toEqual(
       SECTIONS.map((entry) => `#${entry.id}`),
@@ -131,15 +129,53 @@ describe('U-WEB-25: the bond page (decision 0006)', () => {
     }
   });
 
+  it('heads the page with the name, the identifying line and the key figures as sent', () => {
+    renderPage();
+    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('ACME FINANCE');
+    expect(document.querySelector('.bond-meta')?.textContent).toContain('INE831R08076');
+    const figures = [...document.querySelectorAll('.bond-key > div')];
+    expect(figures.map((cell) => cell.querySelector('dt')?.firstChild?.textContent)).toEqual([
+      'Rating',
+      'Coupon',
+      'Matures',
+      'Price of one bond',
+    ]);
+    expect(figures[1]?.textContent).toContain('8.94%');
+    expect(figures[2]?.textContent).toContain('8 Jun 2029');
+    expect(figures[3]?.textContent).toContain('₹1,001.5Face value ₹1,000');
+  });
+
+  it('marks the section under the bar and opens the accordion a tab leads to', () => {
+    renderPage();
+    const tab = (name: string) =>
+      within(screen.getByRole('navigation', { name: 'Sections' })).getByRole('link', { name });
+    expect(tab('How to buy').getAttribute('aria-current')).toBe('location');
+    const security = section('Security and collateral').querySelector('details');
+    expect(security?.open).toBe(false);
+    expect(section('Cash flows').querySelector('details')?.open).toBe(true);
+    fireEvent.click(tab('Collateral'));
+    expect(security?.open).toBe(true);
+    for (const { id } of SECTIONS) {
+      const top = id === 'bond-buy' || id === 'bond-cash-flows' ? 0 : 900;
+      vi.spyOn(document.getElementById(id) as HTMLElement, 'getBoundingClientRect').mockReturnValue(
+        {
+          top,
+        } as DOMRect,
+      );
+    }
+    fireEvent.scroll(document);
+    expect(tab('Cash flows').getAttribute('aria-current')).toBe('location');
+    expect(tab('How to buy').getAttribute('aria-current')).toBeNull();
+  });
+
   it('shows the issuer, coupon, issue and maturity dates and the detail fields without a link to itself', () => {
     renderPage();
-    const overview = section('Overview');
-    expect(overview.textContent).toContain('IssuerACME FINANCE');
-    expect(overview.textContent).toContain('Coupon8.94%');
-    expect(overview.textContent).toContain('Issue date10 Jun 2019');
-    expect(overview.textContent).toContain('Maturity date8 Jun 2029');
-    expect(within(overview).queryByText(/View full details/)).toBeNull();
-    expect(within(overview).getByText('How to buy')).toBeTruthy();
+    const details = section('Bond details');
+    expect(details.textContent).toContain('IssuerACME FINANCE');
+    expect(details.textContent).toContain('Coupon8.94%');
+    expect(details.textContent).toContain('Issue date10 Jun 2019');
+    expect(details.textContent).toContain('Maturity date8 Jun 2029');
+    expect(within(details).queryByText(/View full details/)).toBeNull();
   });
 
   it('fills the detail and How to buy lines from the details response (decision 0012)', () => {
@@ -163,8 +199,8 @@ describe('U-WEB-25: the bond page (decision 0006)', () => {
     expect(
       within(card).getByText(/No units traded on BSE in the 3 months up to 27 Nov 2026\./),
     ).toBeTruthy();
-    const overview = section('Overview');
-    expect(overview.textContent).toContain(
+    const details = section('Bond details');
+    expect(details.textContent).toContain(
       'Outstanding face value₹0 per bondFully redeemed: due on 15 Oct 2026',
     );
   });
@@ -176,7 +212,7 @@ describe('U-WEB-25: the bond page (decision 0006)', () => {
       'P',
     );
     expect(card.querySelectorAll('.how-to-buy-note')).toHaveLength(0);
-    expect(section('Overview').textContent).toContain(
+    expect(section('Bond details').textContent).toContain(
       "Outstanding face value₹1,000 per bondAs issued; NSDL's payment schedule shows no part repayment due by 28 Nov 2026",
     );
   });
@@ -250,7 +286,7 @@ describe('U-WEB-25: the bond page (decision 0006)', () => {
     const rows = [...flows.querySelectorAll('.purchase-rows > div')].map((row) => row.textContent);
     expect(rows).toEqual(['You payabout ₹3,004.5', 'Total you receive₹3,536.4', 'You earn₹531.9']);
     expect(list.nextElementSibling?.getAttribute('aria-labelledby')).toBe(list.id);
-    const words = within(flows).getByRole('region', { name: 'In plain words' });
+    const words = screen.getByRole('region', { name: 'In plain words' });
     expect([...words.querySelectorAll('p')].map((p) => p.textContent)).toEqual([
       'Today, you pay about ₹3,004.5 for 3 bonds, at the last traded price of ₹1,001.5 on 27 Nov 2026 (1 day ago).',
       'If you hold them until 8 Jun 2029, you receive ₹3,536.4 in all from the payments on record that are still due.',
@@ -276,7 +312,7 @@ describe('U-WEB-25: the bond page (decision 0006)', () => {
     });
     const flows = section('Cash flows');
     expect(within(flows).getByRole('heading', { level: 3, name: 'For 1 bond' })).toBeTruthy();
-    const words = within(flows).getByRole('region', { name: 'In plain words' }).textContent;
+    const words = screen.getByRole('region', { name: 'In plain words' }).textContent;
     expect(words).toContain('This bond matured on 8 Jun 2029; it may no longer trade.');
     expect(words).toContain('for 1 bond,');
     expect(words).toContain('No future payment of this bond is on record');
@@ -332,7 +368,7 @@ describe('U-WEB-25: the bond page (decision 0006)', () => {
     expect(section('Bonds from this issuer').textContent).toContain('Loading the issuer’s bonds…');
     cleanup();
     renderPage({ detail: { ...DETAIL, bond: { ...BOND, issuerName: null } } });
-    expect(section('Overview').textContent).toContain('IssuerNot on record');
+    expect(section('Bond details').textContent).toContain('IssuerNot on record');
     expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Not on record');
     expect(section('Bonds from this issuer').textContent).toContain('No issuer name on record');
   });
