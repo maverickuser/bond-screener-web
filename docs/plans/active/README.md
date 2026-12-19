@@ -7,4 +7,4 @@ A change that takes more than one PR, or more than one session, gets a plan here
 - Keep a short progress log at the end and update it in every PR of the change.
 - When the last PR merges, move the file to `../completed/` in that PR.
 
-Active plans: none. Completed: [bond-screener-webapp](../completed/bond-screener-webapp.md), the bond screener site (closed in W19).
+Active plans: [screener-derived-values](screener-derived-values.md), rendering the screener's derived values (decision 0012). Completed: [bond-screener-webapp](../completed/bond-screener-webapp.md), the bond screener site (closed in W19).
