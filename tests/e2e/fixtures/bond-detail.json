@@ -52,7 +52,7 @@
   "priceStale": false,
   "thinlyTraded": false,
   "outstandingFaceValue": {
-    "value": 1000,
+    "value": 100000,
     "basis": "ORIGINAL_FACE_VALUE",
     "changedOn": null
   },
@@ -100,50 +100,50 @@
     "quantity": 1,
     "payments": [
       {
-        "dueDate": "2027-06-10",
+        "dueDate": "2027-11-15",
         "kind": "INTEREST",
         "perBond": {
-          "interest": 92.5,
+          "interest": 1812.5,
           "principal": 0,
-          "total": 92.5
+          "total": 1812.5
         },
         "forQuantity": {
-          "interest": 92.5,
+          "interest": 1812.5,
           "principal": 0,
-          "total": 92.5
+          "total": 1812.5
         }
       },
       {
-        "dueDate": "2028-06-10",
+        "dueDate": "2028-02-15",
         "kind": "FULL_REDEMPTION",
         "perBond": {
-          "interest": 92.5,
-          "principal": 1000,
-          "total": 1092.5
+          "interest": 1812.5,
+          "principal": 100000,
+          "total": 101812.5
         },
         "forQuantity": {
-          "interest": 92.5,
-          "principal": 1000,
-          "total": 1092.5
+          "interest": 1812.5,
+          "principal": 100000,
+          "total": 101812.5
         }
       }
     ],
     "totalPerBond": {
-      "interest": 185,
-      "principal": 1000,
-      "total": 1185
+      "interest": 3625,
+      "principal": 100000,
+      "total": 103625
     },
     "totalForQuantity": {
-      "interest": 185,
-      "principal": 1000,
-      "total": 1185
+      "interest": 3625,
+      "principal": 100000,
+      "total": 103625
     },
     "youPay": 100010,
-    "youReceive": 1185,
-    "youEarn": -98825,
+    "youReceive": 103625,
+    "youEarn": 3615,
     "youGetBack": {
-      "comparedWithYouPay": "LESS",
-      "by": 98825
+      "comparedWithYouPay": "MORE",
+      "by": 3615
     }
   }
 }

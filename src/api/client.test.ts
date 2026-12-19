@@ -655,6 +655,14 @@ describe('response shape checks', () => {
       expect(isBondDetail({ ...detail, cashFlows: { ...flows, ...sums } })).toBe(true);
     }
     expect(isBondDetail({ ...detail, cashFlows: { ...flows, youPay: null } })).toBe(true);
+    // A smaller return: youEarn is negative and youGetBack says LESS by a positive amount (W-1 R4)
+    const less = {
+      youPay: 100010,
+      youReceive: 1185,
+      youEarn: -98825,
+      youGetBack: { comparedWithYouPay: 'LESS', by: 98825 },
+    };
+    expect(isBondDetail({ ...detail, cashFlows: { ...flows, ...less } })).toBe(true);
   });
 
   it.each(['youPay', 'youReceive', 'youEarn', 'youGetBack'])(

@@ -21,6 +21,7 @@ import { outstandingFaceValueText } from '../domain/faceValue';
 import { maturedLine, priceAgeLine, thinTradingLine } from '../domain/priceAge';
 import type { AmountsView, BondDetailView, BondPageView } from '../domain/viewTypes';
 import { BondDetail, type HowToBuyLines } from './BondDetail';
+import { PurchaseSummary } from './PurchaseSummary';
 import { RatingPill } from './RatingPill';
 
 /** BondPageStatus is the state of the details call: loading, loaded, no such bond, or failed. */
@@ -206,7 +207,10 @@ function AmountCells({ amounts }: { readonly amounts: AmountsView }) {
 /** QUANTITY_HINT explains the number-of-bonds box when its text is not a number the API accepts. */
 export const QUANTITY_HINT = `Enter a whole number of bonds from 1 to ${formatNumber(MAX_QUANTITY)}.`;
 
-/** CashFlowSection renders the number-of-bonds box and the future payments for that many bonds. */
+/**
+ * CashFlowSection renders the number-of-bonds box, the future payments for that many bonds, and
+ * their purchase rows and "In plain words" (decision 0012).
+ */
 function CashFlowSection(
   props: Pick<
     BondPageProps,
@@ -275,7 +279,7 @@ function CashFlowSection(
             <tfoot>
               <tr>
                 <th scope="row" colSpan={2}>
-                  Total you receive
+                  Total of these payments
                 </th>
                 <AmountCells amounts={flows.totalForQuantity} />
               </tr>
@@ -289,6 +293,7 @@ function CashFlowSection(
           </table>
         </div>
       )}
+      <PurchaseSummary detail={detail} heading="h3" />
     </Section>
   );
 }

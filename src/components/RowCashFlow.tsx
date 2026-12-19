@@ -1,11 +1,13 @@
 // The Cash flow section of a bond's row detail (decision 0008, the reference design's row
 // expansion): a closed disclosure, "Cash flow: Every payment until maturity", that asks for the
-// payments once opened, with a number-of-bonds box between − and + buttons. Every amount and total
-// is the API's, for the number of bonds asked; nothing is computed here.
+// payments once opened, with a number-of-bonds box between − and + buttons, then the purchase rows
+// and "In plain words" (decision 0012). Every amount and total is the API's, for the number of
+// bonds asked; nothing is computed here.
 import { useId, useRef } from 'react';
 import { MAX_QUANTITY } from '../domain/bondPage';
 import { formatDate, formatNumber, formatRupees } from '../domain/format';
 import type { AmountsView, BondDetailView } from '../domain/viewTypes';
+import { PurchaseSummary } from './PurchaseSummary';
 
 /** RowCashFlowStatus is the payments call's state: not asked yet, loading, loaded or failed. */
 export type RowCashFlowStatus = 'idle' | 'loading' | 'loaded' | 'error';
@@ -68,7 +70,7 @@ function Payments({ detail, busy }: { readonly detail: BondDetailView; readonly 
         </tbody>
         <tfoot>
           <tr>
-            <th scope="row">Total you receive</th>
+            <th scope="row">Total of these payments</th>
             <Amounts amounts={flows.totalForQuantity} />
           </tr>
         </tfoot>
@@ -174,6 +176,7 @@ export function RowCashFlow(props: RowCashFlowProps) {
         ) : (
           <>
             <Payments detail={detail} busy={status === 'loading'} />
+            <PurchaseSummary detail={detail} heading="h2" />
             <p className="row-cash-note">
               Payments are from the bond&apos;s schedule with NSDL, before tax and brokerage.
             </p>

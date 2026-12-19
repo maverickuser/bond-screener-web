@@ -37,7 +37,7 @@
     "matured": false,
     "lastTrade": {
       "tradeDate": "2026-11-27",
-      "closePrice": 650,
+      "closePrice": 700,
       "faceValue": 600,
       "tradedVolume": 3
     },
@@ -138,12 +138,12 @@
       "principal": 600,
       "total": 687
     },
-    "youPay": 650,
+    "youPay": 700,
     "youReceive": 687,
-    "youEarn": 37,
+    "youEarn": -13,
     "youGetBack": {
-      "comparedWithYouPay": "MORE",
-      "by": 37
+      "comparedWithYouPay": "LESS",
+      "by": 13
     }
   }
 }

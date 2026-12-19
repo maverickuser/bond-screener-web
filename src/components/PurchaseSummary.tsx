@@ -1,0 +1,44 @@
+// The purchase rows and "In plain words" under a bond's payments (decision 0012; LLD 4.2): in the
+// bond page's Cash flows section and in the row detail's Cash flow section. The text comes from
+// `domain/plainWords.ts`, filled with the API's values as sent; nothing is computed here.
+import { useId } from 'react';
+import { plainWords, purchaseListLabel, purchaseRows } from '../domain/plainWords';
+import type { BondDetailView } from '../domain/viewTypes';
+
+/** PurchaseSummaryProps hold the details answer whose purchase sums are shown. */
+export interface PurchaseSummaryProps {
+  readonly detail: Pick<BondDetailView, 'bond' | 'cashFlows' | 'lastTradeAgeDays'>;
+  /**
+   * heading is the level of the two headings: h3 under the bond page's h2 sections, h2 in a row
+   * detail, which has no h2 above them (heading levels increase by one).
+   */
+  readonly heading: 'h2' | 'h3';
+}
+
+/**
+ * PurchaseSummary renders the list "For N bonds" with You pay, Total you receive and You earn, then
+ * a section "In plain words" with one paragraph per sentence.
+ */
+export function PurchaseSummary({ detail, heading: Heading }: PurchaseSummaryProps) {
+  const listId = useId();
+  const wordsId = useId();
+  return (
+    <div className="purchase-summary">
+      <Heading id={listId}>{purchaseListLabel(detail.cashFlows)}</Heading>
+      <dl className="purchase-rows" aria-labelledby={listId}>
+        {purchaseRows(detail.cashFlows).map((row) => (
+          <div key={row.label}>
+            <dt>{row.label}</dt>
+            <dd>{row.value}</dd>
+          </div>
+        ))}
+      </dl>
+      <section className="plain-words" aria-labelledby={wordsId}>
+        <Heading id={wordsId}>In plain words</Heading>
+        {plainWords(detail).map((sentence) => (
+          <p key={sentence}>{sentence}</p>
+        ))}
+      </section>
+    </div>
+  );
+}

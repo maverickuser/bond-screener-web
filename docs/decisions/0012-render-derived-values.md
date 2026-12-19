@@ -52,7 +52,7 @@ data-processing-service now derives these values at read time (DPS decision 0016
   - Rolling back this repository first is always safe.
 - Tests:
   - New: U-WEB-28 to U-WEB-32, and I-WEB-19 to I-WEB-20.
-  - Rewritten in place: U-WEB-10, U-WEB-14, U-WEB-27 (row detail) and I-WEB-08.
+  - Rewritten in place: U-WEB-10, U-WEB-14, U-WEB-27 (row detail), I-WEB-06 (W-3 removed the row detail's "Outstanding principal") and I-WEB-08.
   - Extended: U-WEB-21, U-WEB-25, U-WEB-26, C-WEB-01, C-WEB-02, I-WEB-16, I-WEB-17 and I-WEB-18.
   - Two catalogue rows share U-WEB-27 (decisions 0008 and 0010). This is recorded as tech debt; W-2 renumbers the notice's row to U-WEB-33 in the catalogue and its test names together.
 - Tech debt: three older browser computations stay for a follow-up (time left to maturity, "% rated A or better", the restricted-issue threshold).

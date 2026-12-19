@@ -43,7 +43,18 @@ test('I-WEB-16: the row detail opens the bond page, which loads its details and 
     '6 months61180',
   ]);
   const flows = page.getByRole('region', { name: 'Cash flows' });
-  await expect(flows.getByRole('row').nth(3)).toHaveText('Total you receive₹185₹1,000₹1,185');
+  await expect(flows.getByRole('row').nth(3)).toHaveText(
+    'Total of these payments₹3,625₹1,00,000₹1,03,625',
+  );
+  // Decision 0012: the purchase rows and "In plain words" follow the payments
+  await expect(flows.locator('.purchase-rows > div')).toHaveText([
+    'You payabout ₹1,00,010',
+    'Total you receive₹1,03,625',
+    'You earn₹3,615',
+  ]);
+  await expect(flows.getByRole('region', { name: 'In plain words' })).toContainText(
+    'You get back more than you paid, by about ₹3,615.',
+  );
 
   await page.goBack();
   await expect(page).toHaveURL('/');
@@ -63,8 +74,19 @@ test('I-WEB-16: another number of bonds asks the API once and shows its amounts'
   await page.getByLabel('Number of bonds').fill('4');
 
   await expect(flows).toContainText('for 4 bonds,');
-  await expect(flows.getByRole('row').nth(1)).toHaveText('10 Jun 2027Interest₹370₹0₹370');
-  await expect(flows.getByRole('row').nth(3)).toHaveText('Total you receive₹740₹4,000₹4,740');
+  await expect(flows.getByRole('row').nth(1)).toHaveText('15 Nov 2027Interest₹7,250₹0₹7,250');
+  await expect(flows.getByRole('row').nth(3)).toHaveText(
+    'Total of these payments₹14,500₹4,00,000₹4,14,500',
+  );
+  await expect(flows.getByRole('heading', { level: 3, name: 'For 4 bonds' })).toBeVisible();
+  await expect(flows.locator('.purchase-rows > div')).toHaveText([
+    'You payabout ₹4,00,040',
+    'Total you receive₹4,14,500',
+    'You earn₹14,460',
+  ]);
+  await expect(flows.getByRole('region', { name: 'In plain words' })).toContainText(
+    'You get back more than you paid, by about ₹14,460.',
+  );
   const quantities = traffic.calls
     .filter((call) => call.endpoint === 'bond')
     .map((call) => call.params.get('quantity'));
