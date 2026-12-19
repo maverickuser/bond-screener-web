@@ -503,6 +503,10 @@ export interface components {
              * @description The Asia/Kolkata date when the serving copy was loaded; all 'today' rules use it (it may lag the calendar date by up to the copy's 60-minute lifetime).
              */
             readonly asOfDate: string;
+            /** @description Whole calendar days from latestTradeDate to asOfDate, never negative; null without latestTradeDate (since 1.5.0). */
+            readonly latestTradeAgeDays: number | null;
+            /** @description latestTradeAgeDays is more than 7; null without latestTradeDate (since 1.5.0). */
+            readonly stale: boolean | null;
             readonly volumePeriod: components["schemas"]["ScreenerVolumePeriod"];
             /** @description Empty with groupBy=issuer. */
             readonly items: readonly components["schemas"]["ScreenerBond"][];
@@ -544,6 +548,26 @@ export interface components {
              */
             readonly volumePeriod: "1M";
             readonly bond: components["schemas"]["ScreenerBond"];
+            /** @description Whole calendar days from bond.lastTrade.tradeDate to asOfDate, never negative (since 1.5.0). */
+            readonly lastTradeAgeDays: number | null;
+            /** @description lastTradeAgeDays is more than 7 (since 1.5.0). */
+            readonly priceStale: boolean | null;
+            /** @description No unit of this bond traded in the 3 months up to latestTradeDate (since 1.5.0). */
+            readonly thinlyTraded: boolean;
+            /** @description One bond's face value on asOfDate and the rule that gave it; null when none does (since 1.5.0). */
+            readonly outstandingFaceValue: {
+                readonly value: number;
+                /**
+                 * @description The rule that gave the value.
+                 * @enum {string}
+                 */
+                readonly basis: "PARTIAL_REDEMPTION" | "FULL_REDEMPTION" | "ORIGINAL_FACE_VALUE" | "LAST_TRADE";
+                /**
+                 * Format: date
+                 * @description The redemption's due date; null for the other bases.
+                 */
+                readonly changedOn: string | null;
+            } | null;
             /**
              * Format: date
              * @description The allotment date.
@@ -578,6 +602,18 @@ export interface components {
                 readonly payments: readonly components["schemas"]["ScreenerPayment"][];
                 readonly totalPerBond: components["schemas"]["ScreenerAmounts"];
                 readonly totalForQuantity: components["schemas"]["ScreenerAmounts"];
+                /** @description Last close price times quantity, no accrued interest; null without a price (since 1.5.0). */
+                readonly youPay: number | null;
+                /** @description totalForQuantity.total; null when unknown or when no payment is listed (since 1.5.0). */
+                readonly youReceive: number | null;
+                /** @description youReceive minus youPay; negative when less comes back (since 1.5.0). */
+                readonly youEarn: number | null;
+                /** @description How youReceive compares with youPay and by how much; null when youEarn is null (since 1.5.0). */
+                readonly youGetBack: {
+                    /** @enum {string} */
+                    readonly comparedWithYouPay: "MORE" | "LESS" | "SAME";
+                    readonly by: number;
+                } | null;
             };
         };
         /** @description A volume series (since 1.4.0, decision 0015). */
@@ -630,6 +666,25 @@ export interface components {
                 readonly lowPercent: number;
                 readonly highPercent: number;
             } | null;
+            /** @description The window's market days and trading, for the request's scope and period (since 1.5.0). */
+            readonly statistics: {
+                /**
+                 * Format: date
+                 * @description The first market day of the window with units above 0; null when none.
+                 */
+                readonly firstTradedDay: string | null;
+                /** @description Market days from firstTradedDay on; every market day of the window when nothing traded. */
+                readonly marketDays: number;
+                /** @description Market days with units above 0. */
+                readonly daysTraded: number;
+                /** @description Most consecutive market days without a trade from firstTradedDay on, an open run at the end included; every market day of the window when nothing traded. */
+                readonly longestNoTradeDays: number;
+                /**
+                 * Format: date
+                 * @description The last market day with units above 0.
+                 */
+                readonly lastTradedDay: string | null;
+            };
         };
         readonly ScreenerCount: {
             readonly value: string;
@@ -643,6 +698,10 @@ export interface components {
              * @description The Asia/Kolkata date when the serving copy was loaded; all 'today' rules use it (it may lag the calendar date by up to the copy's 60-minute lifetime).
              */
             readonly asOfDate: string;
+            /** @description Whole calendar days from latestTradeDate to asOfDate, never negative; null without latestTradeDate (since 1.5.0). */
+            readonly latestTradeAgeDays: number | null;
+            /** @description latestTradeAgeDays is more than 7; null without latestTradeDate (since 1.5.0). */
+            readonly stale: boolean | null;
             readonly totals: {
                 readonly matching: number;
                 /** @description Matching bonds rated AAA, AA or A. */

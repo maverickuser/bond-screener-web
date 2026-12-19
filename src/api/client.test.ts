@@ -61,6 +61,13 @@ function volumesBody(): VolumesView {
     totalUnits: 40,
     bars: [{ firstDay: '2026-11-27', lastDay: '2026-11-27', units: 40, heightPercent: 100 }],
     band: { low: 40, high: 40, lowPercent: 100, highPercent: 100 },
+    statistics: {
+      firstTradedDay: '2026-11-27',
+      marketDays: 1,
+      daysTraded: 1,
+      longestNoTradeDays: 0,
+      lastTradedDay: '2026-11-27',
+    },
   };
 }
 
@@ -72,6 +79,10 @@ function detailBody(): BondDetailView {
     asOfDate: '2026-11-28',
     volumePeriod: '1M',
     bond: bondRow(),
+    lastTradeAgeDays: 1,
+    priceStale: false,
+    thinlyTraded: false,
+    outstandingFaceValue: { value: 100000, basis: 'ORIGINAL_FACE_VALUE', changedOn: null },
     issueDate: '2019-06-10',
     securityCover: { value: { value: 100, unit: 'PERCENT' }, basis: null },
     collateralAssets: [{ assetType: 'Receivables', description: null, remarks: null }],
@@ -83,6 +94,10 @@ function detailBody(): BondDetailView {
       ],
       totalPerBond: amounts,
       totalForQuantity: { interest: null, principal: null, total: null },
+      youPay: 114200,
+      youReceive: null,
+      youEarn: null,
+      youGetBack: null,
     },
   };
 }
@@ -92,6 +107,8 @@ function bondPage(): BondPageView {
   return {
     latestTradeDate: '2026-11-27',
     asOfDate: '2026-11-28',
+    latestTradeAgeDays: 1,
+    stale: false,
     volumePeriod: '1M',
     items: [bondRow()],
     groups: null,
@@ -144,6 +161,8 @@ function facetsBody(): FacetsView {
   return {
     latestTradeDate: '2026-11-27',
     asOfDate: '2026-11-28',
+    latestTradeAgeDays: 1,
+    stale: false,
     totals: { matching: 812, ratedAOrBetter: 640, issuers: 233 },
     groups: {
       ratingGrade: [{ value: 'AAA', count: 120 }],
@@ -602,6 +621,80 @@ describe('response shape checks', () => {
 
   it.each(Object.keys(facetsBody()))('reject facets without %s', (key) => {
     expect(isFacets(withoutKey(facetsBody(), key))).toBe(false);
+  });
+
+  it('U-WEB-02 (decision 0012): accept a page and facets whose data age is null, refuse one without it', () => {
+    const noAge = { latestTradeDate: null, latestTradeAgeDays: null, stale: null };
+    expect(isBondPage({ ...bondPage(), ...noAge })).toBe(true);
+    expect(isFacets({ ...facetsBody(), ...noAge })).toBe(true);
+    for (const key of ['latestTradeAgeDays', 'stale']) {
+      expect(isBondPage(withoutKey(bondPage(), key))).toBe(false);
+      expect(isFacets(withoutKey(facetsBody(), key))).toBe(false);
+    }
+    expect(isBondPage({ ...bondPage(), latestTradeAgeDays: '1' })).toBe(false);
+    expect(isFacets({ ...facetsBody(), stale: 'false' })).toBe(false);
+  });
+
+  it('U-WEB-25 (decision 0012): accept each face-value basis, null and each youGetBack', () => {
+    const detail = detailBody();
+    const flows = detail.cashFlows;
+    for (const basis of ['PARTIAL_REDEMPTION', 'FULL_REDEMPTION', 'LAST_TRADE']) {
+      const face = { value: 0, basis, changedOn: basis === 'LAST_TRADE' ? null : '2026-06-10' };
+      expect(isBondDetail({ ...detail, outstandingFaceValue: face })).toBe(true);
+    }
+    expect(
+      isBondDetail({
+        ...detail,
+        lastTradeAgeDays: null,
+        priceStale: null,
+        outstandingFaceValue: null,
+      }),
+    ).toBe(true);
+    for (const comparedWithYouPay of ['MORE', 'LESS', 'SAME']) {
+      const sums = { youReceive: 1185, youEarn: 0, youGetBack: { comparedWithYouPay, by: 0 } };
+      expect(isBondDetail({ ...detail, cashFlows: { ...flows, ...sums } })).toBe(true);
+    }
+    expect(isBondDetail({ ...detail, cashFlows: { ...flows, youPay: null } })).toBe(true);
+  });
+
+  it.each(['youPay', 'youReceive', 'youEarn', 'youGetBack'])(
+    'U-WEB-25 (decision 0012): reject cash flows without %s',
+    (key) => {
+      const detail = detailBody();
+      expect(isBondDetail({ ...detail, cashFlows: withoutKey(detail.cashFlows, key) })).toBe(false);
+    },
+  );
+
+  it('U-WEB-25 (decision 0012): reject a malformed face value, youGetBack or flag', () => {
+    const detail = detailBody();
+    const flows = detail.cashFlows;
+    const face = { value: 100000, basis: 'ORIGINAL_FACE_VALUE', changedOn: null };
+    for (const key of Object.keys(face)) {
+      expect(isBondDetail({ ...detail, outstandingFaceValue: withoutKey(face, key) })).toBe(false);
+    }
+    expect(isBondDetail({ ...detail, outstandingFaceValue: { ...face, value: null } })).toBe(false);
+    const getBack = { comparedWithYouPay: 'LESS', by: 1 };
+    for (const key of Object.keys(getBack)) {
+      const youGetBack = withoutKey(getBack, key);
+      expect(isBondDetail({ ...detail, cashFlows: { ...flows, youGetBack } })).toBe(false);
+    }
+    expect(
+      isBondDetail({ ...detail, cashFlows: { ...flows, youGetBack: { ...getBack, by: null } } }),
+    ).toBe(false);
+    expect(isBondDetail({ ...detail, thinlyTraded: null })).toBe(false);
+    expect(isBondDetail({ ...detail, priceStale: 'true' })).toBe(false);
+  });
+
+  it('U-WEB-26 (decision 0012): accept statistics with nothing traded, refuse malformed ones', () => {
+    const body = volumesBody();
+    const statistics = body.statistics;
+    const idle = { ...statistics, firstTradedDay: null, lastTradedDay: null, daysTraded: 0 };
+    expect(isVolumes({ ...body, statistics: idle })).toBe(true);
+    for (const key of Object.keys(statistics)) {
+      expect(isVolumes({ ...body, statistics: withoutKey(statistics, key) })).toBe(false);
+    }
+    expect(isVolumes({ ...body, statistics: null })).toBe(false);
+    expect(isVolumes({ ...body, statistics: { ...statistics, marketDays: null } })).toBe(false);
   });
 
   it('reject wrong JSON types, nulls where none is allowed, and non-objects', () => {

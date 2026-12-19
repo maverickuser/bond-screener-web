@@ -19,6 +19,10 @@ const DETAIL: BondDetailView = {
   asOfDate: '2026-11-28',
   volumePeriod: '1M',
   bond: BOND,
+  lastTradeAgeDays: 1,
+  priceStale: false,
+  thinlyTraded: false,
+  outstandingFaceValue: null,
   issueDate: null,
   securityCover: null,
   collateralAssets: [],
@@ -41,6 +45,10 @@ const DETAIL: BondDetailView = {
     ],
     totalPerBond: { interest: 188, principal: 1000, total: 1188 },
     totalForQuantity: { interest: 376, principal: 2000, total: 2376 },
+    youPay: null,
+    youReceive: 2376,
+    youEarn: null,
+    youGetBack: null,
   },
 };
 

@@ -16,6 +16,8 @@ function facets(overrides: Partial<FacetsView> = {}): FacetsView {
   return {
     latestTradeDate: '2026-11-27',
     asOfDate: '2026-11-30',
+    latestTradeAgeDays: 3,
+    stale: false,
     totals: { matching: 0, ratedAOrBetter: 0, issuers: 0 },
     groups: {
       ratingGrade: counts(30, 20, 0),

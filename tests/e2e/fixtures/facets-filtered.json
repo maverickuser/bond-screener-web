@@ -1,6 +1,8 @@
 {
   "latestTradeDate": "2026-11-27",
   "asOfDate": "2026-11-28",
+  "latestTradeAgeDays": 1,
+  "stale": false,
   "totals": {
     "matching": 10,
     "ratedAOrBetter": 8,

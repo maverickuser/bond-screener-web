@@ -15,6 +15,8 @@ function facetsWith(totals: FacetsView['totals']): FacetsView {
   return {
     latestTradeDate: '2026-11-27',
     asOfDate: '2026-11-28',
+    latestTradeAgeDays: 1,
+    stale: false,
     totals,
     groups: {
       ratingGrade: [],

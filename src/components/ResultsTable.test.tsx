@@ -82,6 +82,8 @@ function page(
   return {
     latestTradeDate: '2026-11-27',
     asOfDate: '2026-11-30',
+    latestTradeAgeDays: 3,
+    stale: false,
     volumePeriod: '1M',
     items,
     groups,

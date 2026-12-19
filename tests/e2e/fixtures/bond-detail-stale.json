@@ -1,0 +1,132 @@
+{
+  "latestTradeDate": "2026-11-27",
+  "asOfDate": "2026-11-28",
+  "volumePeriod": "1M",
+  "bond": {
+    "isin": "INE103T07103",
+    "issuerName": "Example Issuer 001 Limited",
+    "bseScripCode": "950001",
+    "rating": {
+      "grade": "AA",
+      "notch": "AA+",
+      "text": null,
+      "agency": "ICRA",
+      "agencyName": "ICRA",
+      "ratingDate": "2026-06-08",
+      "outlook": "Stable"
+    },
+    "ratings": [
+      {
+        "grade": "AA",
+        "notch": "AA+",
+        "text": null,
+        "agency": "ICRA",
+        "agencyName": "ICRA",
+        "ratingDate": "2026-06-08",
+        "outlook": "Stable"
+      }
+    ],
+    "couponRate": null,
+    "incomePerLakhFaceValuePerYear": null,
+    "interestFrequency": "AT_MATURITY",
+    "structure": "ZERO_COUPON",
+    "redemptionDate": "2027-07-01",
+    "matured": false,
+    "lastTrade": {
+      "tradeDate": "2026-07-01",
+      "closePrice": 1000,
+      "faceValue": 1000,
+      "tradedVolume": 1
+    },
+    "tradedVolume": 0,
+    "backing": "SECURED",
+    "repaymentPriority": "SENIOR",
+    "issuerType": "GOVERNMENT_PSU",
+    "defaultOnRecord": false,
+    "creditEnhanced": false
+  },
+  "lastTradeAgeDays": 150,
+  "priceStale": true,
+  "thinlyTraded": true,
+  "outstandingFaceValue": {
+    "value": 1000,
+    "basis": "LAST_TRADE",
+    "changedOn": null
+  },
+  "issueDate": "2021-06-10",
+  "securityCover": {
+    "value": {
+      "value": 110,
+      "unit": "PERCENT"
+    },
+    "basis": "principal and interest"
+  },
+  "collateralAssets": [
+    {
+      "assetType": "Receivables",
+      "description": "Book debts of the company",
+      "remarks": "First pari passu charge"
+    }
+  ],
+  "trading": {
+    "issuerBondCount": 2,
+    "periods": [
+      {
+        "period": "1W",
+        "bond": 0,
+        "issuer": 5
+      },
+      {
+        "period": "1M",
+        "bond": 0,
+        "issuer": 5
+      },
+      {
+        "period": "3M",
+        "bond": 0,
+        "issuer": 5
+      },
+      {
+        "period": "6M",
+        "bond": 1,
+        "issuer": 6
+      }
+    ]
+  },
+  "cashFlows": {
+    "quantity": 1,
+    "payments": [
+      {
+        "dueDate": "2027-07-01",
+        "kind": "FULL_REDEMPTION",
+        "perBond": {
+          "interest": null,
+          "principal": null,
+          "total": 1000
+        },
+        "forQuantity": {
+          "interest": null,
+          "principal": null,
+          "total": 1000
+        }
+      }
+    ],
+    "totalPerBond": {
+      "interest": null,
+      "principal": null,
+      "total": 1000
+    },
+    "totalForQuantity": {
+      "interest": null,
+      "principal": null,
+      "total": 1000
+    },
+    "youPay": 1000,
+    "youReceive": 1000,
+    "youEarn": 0,
+    "youGetBack": {
+      "comparedWithYouPay": "SAME",
+      "by": 0
+    }
+  }
+}

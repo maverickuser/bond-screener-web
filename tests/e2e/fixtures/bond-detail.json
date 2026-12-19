@@ -48,6 +48,14 @@
     "defaultOnRecord": false,
     "creditEnhanced": false
   },
+  "lastTradeAgeDays": 1,
+  "priceStale": false,
+  "thinlyTraded": false,
+  "outstandingFaceValue": {
+    "value": 1000,
+    "basis": "ORIGINAL_FACE_VALUE",
+    "changedOn": null
+  },
   "issueDate": "2021-06-10",
   "securityCover": {
     "value": {
@@ -129,6 +137,13 @@
       "interest": 185,
       "principal": 1000,
       "total": 1185
+    },
+    "youPay": 100010,
+    "youReceive": 1185,
+    "youEarn": -98825,
+    "youGetBack": {
+      "comparedWithYouPay": "LESS",
+      "by": 98825
     }
   }
 }
