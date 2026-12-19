@@ -1,6 +1,7 @@
 // U-WEB-26: the liquidity chart (decision 0007) sets each bar's height and the band's two lines
 // from the API's percentages, names every bar with its days and units, sends each choice, and shows
-// the loading, empty and error states.
+// the loading, empty and error states. U-WEB-31 (decision 0012): the statistics paragraph follows
+// the figure with the API's statistics, and is left out without bars.
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { VolumesView } from '../domain/viewTypes';
@@ -33,6 +34,14 @@ const VOLUMES: VolumesView = {
   },
 };
 
+/** required returns a value the test expects to exist, and fails the test when it does not. */
+function required<T>(value: T | null | undefined): T {
+  if (value === null || value === undefined) {
+    throw new Error('expected a value');
+  }
+  return value;
+}
+
 /** renderChart renders a loaded chart, then `props` over it, and returns the handlers. */
 function renderChart(props: Partial<LiquidityChartProps> = {}) {
   const handlers = { onChange: vi.fn(), onRetry: vi.fn() };
@@ -48,6 +57,39 @@ function renderChart(props: Partial<LiquidityChartProps> = {}) {
   );
   return { ...handlers, container };
 }
+
+describe('U-WEB-31: the liquidity statistics under the chart (decision 0012)', () => {
+  it('follows the figure with the statistics as sent', () => {
+    const { container } = renderChart();
+    const statistics = required(container.querySelector('.liquidity-statistics'));
+    expect(statistics.previousElementSibling?.tagName).toBe('FIGURE');
+    expect(statistics.textContent).toBe(
+      "Since the first trade of any of the issuer's bonds in this window on 2 Nov 2026, one or more of them traded on 2 of 20 BSE market days. Longest stretch without a trade: 18 market days. Last trade: 27 Nov 2026.",
+    );
+  });
+
+  it('says the bond did not trade when the API sent no first traded day', () => {
+    const statistics = {
+      firstTradedDay: null,
+      marketDays: 20,
+      daysTraded: 0,
+      longestNoTradeDays: 20,
+      lastTradedDay: null,
+    };
+    const { container } = renderChart({ volumes: { ...VOLUMES, scope: 'BOND', statistics } });
+    expect(container.querySelector('.liquidity-statistics')?.textContent).toBe(
+      'Not traded on any of the 20 BSE market days in this window.',
+    );
+  });
+
+  it('has no statistics paragraph without bars or before the first answer', () => {
+    const { container } = renderChart({ volumes: { ...VOLUMES, bars: [] } });
+    expect(container.querySelector('.liquidity-statistics')).toBeNull();
+    cleanup();
+    const loading = renderChart({ volumes: null, status: 'loading' });
+    expect(loading.container.querySelector('.liquidity-statistics')).toBeNull();
+  });
+});
 
 describe('U-WEB-26: the liquidity chart (decision 0007)', () => {
   it('draws each bar at the API’s height and names its days and units', () => {

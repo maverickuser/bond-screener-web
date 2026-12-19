@@ -68,10 +68,11 @@ for (const how of ['click', 'Enter', 'Space'] as const) {
       ['Income per ₹1 lakh face value / yr', '₹7,250'],
       ['NSE symbol', 'Not on record'],
       ['BSE security name', 'Not on record'],
-      ['Outstanding principal', 'Not on record'],
     ] as const) {
       await expect(field(detail, label)).toHaveText(value);
     }
+    // List rows carry no outstanding face value; the bond page shows it (decision 0012)
+    await expect(detail).not.toContainText('Outstanding');
     await expect(
       detail.getByRole('table', { name: "Every agency's current rating" }),
     ).toBeVisible();

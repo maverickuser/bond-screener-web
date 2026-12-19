@@ -814,6 +814,13 @@ th.col-volume select {
   font-variant-numeric: tabular-nums;
 }
 
+/* The outstanding face value's basis line (decision 0012). */
+.detail-field-sub {
+  display: block;
+  color: var(--text-muted);
+  font-size: var(--text-xs);
+}
+
 /* The row detail. */
 .bond-detail {
   border-radius: 0 0 0.75rem 0.75rem;
