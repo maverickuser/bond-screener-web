@@ -36,6 +36,10 @@ const DETAIL: BondDetailView = {
   asOfDate: '2026-11-28',
   volumePeriod: '1M',
   bond: BOND,
+  lastTradeAgeDays: 1,
+  priceStale: false,
+  thinlyTraded: false,
+  outstandingFaceValue: { value: 1000, basis: 'ORIGINAL_FACE_VALUE', changedOn: null },
   issueDate: '2019-06-10',
   securityCover: { value: { value: 125.5, unit: 'PERCENT' }, basis: 'principal and interest' },
   collateralAssets: [
@@ -67,12 +71,18 @@ const DETAIL: BondDetailView = {
     ],
     totalPerBond: { interest: null, principal: null, total: 1178.8 },
     totalForQuantity: { interest: null, principal: null, total: 3536.4 },
+    youPay: 3004.5,
+    youReceive: 3536.4,
+    youEarn: 531.9,
+    youGetBack: { comparedWithYouPay: 'MORE', by: 531.9 },
   },
 };
 
 const ISSUER_BONDS: BondPageView = {
   latestTradeDate: '2026-11-27',
   asOfDate: '2026-11-28',
+  latestTradeAgeDays: 1,
+  stale: false,
   volumePeriod: '1M',
   items: [BOND, { ...BOND, isin: 'INE831R08084', couponRate: null }],
   groups: null,

@@ -410,5 +410,12 @@
     "high": 6,
     "lowPercent": 0,
     "highPercent": 30
+  },
+  "statistics": {
+    "firstTradedDay": "2026-08-31",
+    "marketDays": 65,
+    "daysTraded": 37,
+    "longestNoTradeDays": 1,
+    "lastTradedDay": "2026-11-26"
   }
 }

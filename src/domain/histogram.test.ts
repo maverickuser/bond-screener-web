@@ -13,6 +13,8 @@ function facetsWith(
   return {
     latestTradeDate: null,
     asOfDate: '2026-11-30',
+    latestTradeAgeDays: null,
+    stale: null,
     totals: { matching: 0, ratedAOrBetter: 0, issuers: 0 },
     groups: {
       ratingGrade: [],

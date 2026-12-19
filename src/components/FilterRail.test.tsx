@@ -31,6 +31,8 @@ function counted(values: readonly string[]): readonly FacetCount[] {
 const FACETS: FacetsView = {
   latestTradeDate: '2026-11-27',
   asOfDate: '2026-11-30',
+  latestTradeAgeDays: 3,
+  stale: false,
   totals: { matching: 1200, ratedAOrBetter: 800, issuers: 300 },
   groups: {
     ratingGrade: counted(RATING_GRADES),

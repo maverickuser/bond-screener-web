@@ -1,5 +1,5 @@
-// Structural view types of the two screener response bodies (data-processing-service LLD 20.7 and
-// 20.8, read OpenAPI 1.1.0 schemas named in each comment). The API client returns them and components
+// Structural view types of the screener response bodies (data-processing-service LLD 20.7 to
+// 20.13, read OpenAPI 1.5.0 schemas named in each comment). The API client returns them and components
 // render them, so components never import api. W12b checks them against the generated types.
 import type {
   Backing,
@@ -85,8 +85,17 @@ export interface IssuerGroupView {
   readonly bond: BondView | null;
 }
 
+/**
+ * DataAgeView is how old a response's latest trade is, as the API counts it (decision 0012): whole
+ * days to `asOfDate` and whether that is more than 7; both null without `latestTradeDate`.
+ */
+export interface DataAgeView {
+  readonly latestTradeAgeDays: number | null;
+  readonly stale: boolean | null;
+}
+
 /** BondPageView is one page of bond rows, or of issuer groups (ScreenerBondPage). */
-export interface BondPageView {
+export interface BondPageView extends DataAgeView {
   readonly latestTradeDate: IsoDate | null;
   readonly asOfDate: IsoDate;
   readonly volumePeriod: VolumePeriod;
@@ -123,7 +132,7 @@ export interface PriceBin {
 }
 
 /** FacetsView is the facets response (ScreenerFacets). */
-export interface FacetsView {
+export interface FacetsView extends DataAgeView {
   readonly latestTradeDate: IsoDate | null;
   readonly asOfDate: IsoDate;
   readonly totals: {
@@ -173,6 +182,23 @@ export interface PaymentView {
   readonly forQuantity: AmountsView;
 }
 
+/** FaceValueBasis is the rule that gave a bond's outstanding face value (DPS decision 0016). */
+export type FaceValueBasis =
+  'PARTIAL_REDEMPTION' | 'FULL_REDEMPTION' | 'ORIGINAL_FACE_VALUE' | 'LAST_TRADE';
+
+/** OutstandingFaceValueView is one bond's face value on `asOfDate`; `changedOn` is a redemption's date. */
+export interface OutstandingFaceValueView {
+  readonly value: number;
+  readonly basis: FaceValueBasis;
+  readonly changedOn: IsoDate | null;
+}
+
+/** YouGetBackView is how what you receive compares with what you pay, and by how much (never negative). */
+export interface YouGetBackView {
+  readonly comparedWithYouPay: 'MORE' | 'LESS' | 'SAME';
+  readonly by: number;
+}
+
 /** TradingPeriod is a period of the bond details' trading table. */
 export type TradingPeriod = '1W' | '1M' | '3M' | '6M';
 
@@ -182,6 +208,10 @@ export interface BondDetailView {
   readonly asOfDate: IsoDate;
   readonly volumePeriod: '1M';
   readonly bond: BondView;
+  readonly lastTradeAgeDays: number | null;
+  readonly priceStale: boolean | null;
+  readonly thinlyTraded: boolean;
+  readonly outstandingFaceValue: OutstandingFaceValueView | null;
   readonly issueDate: IsoDate | null;
   readonly securityCover: { readonly value: Percent | null; readonly basis: string | null } | null;
   readonly collateralAssets: readonly {
@@ -202,6 +232,11 @@ export interface BondDetailView {
     readonly payments: readonly PaymentView[];
     readonly totalPerBond: AmountsView;
     readonly totalForQuantity: AmountsView;
+    /** youPay to youGetBack are the purchase sums as the API works them out (decision 0012). */
+    readonly youPay: number | null;
+    readonly youReceive: number | null;
+    readonly youEarn: number | null;
+    readonly youGetBack: YouGetBackView | null;
   };
 }
 
@@ -222,6 +257,15 @@ export interface VolumeBarView {
   readonly heightPercent: number;
 }
 
+/** LiquidityStatisticsView is a volume series' trading days, counted from its first traded day. */
+export interface LiquidityStatisticsView {
+  readonly firstTradedDay: IsoDate | null;
+  readonly marketDays: number;
+  readonly daysTraded: number;
+  readonly longestNoTradeDays: number;
+  readonly lastTradedDay: IsoDate | null;
+}
+
 /** VolumesView is the body of GET /v1/screener/bonds/{isin}/volumes (DPS decision 0015). */
 export interface VolumesView {
   readonly latestTradeDate: IsoDate;
@@ -239,4 +283,5 @@ export interface VolumesView {
     readonly lowPercent: number;
     readonly highPercent: number;
   } | null;
+  readonly statistics: LiquidityStatisticsView;
 }

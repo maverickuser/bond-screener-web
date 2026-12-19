@@ -1,0 +1,117 @@
+{
+  "latestTradeDate": "2026-11-27",
+  "asOfDate": "2026-11-28",
+  "volumePeriod": "1M",
+  "bond": {
+    "isin": "INE102T07102",
+    "issuerName": "Example Issuer 001 Limited",
+    "bseScripCode": "950001",
+    "rating": {
+      "grade": "AA",
+      "notch": "AA+",
+      "text": null,
+      "agency": "ICRA",
+      "agencyName": "ICRA",
+      "ratingDate": "2026-06-08",
+      "outlook": "Stable"
+    },
+    "ratings": [
+      {
+        "grade": "AA",
+        "notch": "AA+",
+        "text": null,
+        "agency": "ICRA",
+        "agencyName": "ICRA",
+        "ratingDate": "2026-06-08",
+        "outlook": "Stable"
+      }
+    ],
+    "couponRate": {
+      "value": 7.25,
+      "unit": "PERCENT"
+    },
+    "incomePerLakhFaceValuePerYear": 7250,
+    "interestFrequency": "QUARTERLY",
+    "structure": "REGULAR",
+    "redemptionDate": "2026-10-15",
+    "matured": true,
+    "lastTrade": {
+      "tradeDate": "2026-10-12",
+      "closePrice": 1000.5,
+      "faceValue": 1000,
+      "tradedVolume": 1
+    },
+    "tradedVolume": 0,
+    "backing": "SECURED",
+    "repaymentPriority": "SENIOR",
+    "issuerType": "GOVERNMENT_PSU",
+    "defaultOnRecord": false,
+    "creditEnhanced": false
+  },
+  "lastTradeAgeDays": 47,
+  "priceStale": true,
+  "thinlyTraded": false,
+  "outstandingFaceValue": {
+    "value": 0,
+    "basis": "FULL_REDEMPTION",
+    "changedOn": "2026-10-15"
+  },
+  "issueDate": "2021-06-10",
+  "securityCover": {
+    "value": {
+      "value": 110,
+      "unit": "PERCENT"
+    },
+    "basis": "principal and interest"
+  },
+  "collateralAssets": [
+    {
+      "assetType": "Receivables",
+      "description": "Book debts of the company",
+      "remarks": "First pari passu charge"
+    }
+  ],
+  "trading": {
+    "issuerBondCount": 2,
+    "periods": [
+      {
+        "period": "1W",
+        "bond": 0,
+        "issuer": 5
+      },
+      {
+        "period": "1M",
+        "bond": 0,
+        "issuer": 5
+      },
+      {
+        "period": "3M",
+        "bond": 1,
+        "issuer": 6
+      },
+      {
+        "period": "6M",
+        "bond": 4,
+        "issuer": 9
+      }
+    ]
+  },
+  "cashFlows": {
+    "quantity": 1,
+    "payments": [],
+    "totalPerBond": {
+      "interest": 0,
+      "principal": 0,
+      "total": 0
+    },
+    "totalForQuantity": {
+      "interest": 0,
+      "principal": 0,
+      "total": 0
+    },
+    "youPay": 1000.5,
+    "youReceive": null,
+    "youEarn": null,
+    "youGetBack": null
+  }
+}

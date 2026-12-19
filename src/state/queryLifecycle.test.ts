@@ -90,6 +90,8 @@ function page(isins: string[], nextToken: string | null = null): BondPageView {
   return {
     latestTradeDate: '2026-11-27',
     asOfDate: '2026-11-28',
+    latestTradeAgeDays: 1,
+    stale: false,
     volumePeriod: '1M',
     items: isins.map(row),
     groups: null,

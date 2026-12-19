@@ -86,6 +86,8 @@ const group = shape({
 const bondPage = shape({
   latestTradeDate: nullable(text),
   asOfDate: text,
+  latestTradeAgeDays: nullable(num),
+  stale: nullable(flag),
   volumePeriod: text,
   items: listOf(bond),
   groups: nullable(listOf(group)),
@@ -96,6 +98,8 @@ const counts = listOf(shape({ value: text, count: num }));
 const facets = shape({
   latestTradeDate: nullable(text),
   asOfDate: text,
+  latestTradeAgeDays: nullable(num),
+  stale: nullable(flag),
   totals: shape({ matching: num, ratedAOrBetter: num, issuers: num }),
   groups: shape({
     ratingGrade: counts,
@@ -129,6 +133,10 @@ const bondDetail = shape({
   asOfDate: text,
   volumePeriod: text,
   bond,
+  lastTradeAgeDays: nullable(num),
+  priceStale: nullable(flag),
+  thinlyTraded: flag,
+  outstandingFaceValue: nullable(shape({ value: num, basis: text, changedOn: nullable(text) })),
   issueDate: nullable(text),
   securityCover: nullable(shape({ value: nullable(percent), basis: nullable(text) })),
   collateralAssets: listOf(
@@ -143,6 +151,10 @@ const bondDetail = shape({
     payments: listOf(shape({ dueDate: text, kind: text, perBond: amounts, forQuantity: amounts })),
     totalPerBond: amounts,
     totalForQuantity: amounts,
+    youPay: nullable(num),
+    youReceive: nullable(num),
+    youEarn: nullable(num),
+    youGetBack: nullable(shape({ comparedWithYouPay: text, by: num })),
   }),
 });
 
@@ -157,6 +169,13 @@ const volumes = shape({
   totalUnits: num,
   bars: listOf(shape({ firstDay: text, lastDay: text, units: num, heightPercent: num })),
   band: nullable(shape({ low: num, high: num, lowPercent: num, highPercent: num })),
+  statistics: shape({
+    firstTradedDay: nullable(text),
+    marketDays: num,
+    daysTraded: num,
+    longestNoTradeDays: num,
+    lastTradedDay: nullable(text),
+  }),
 });
 
 /** isBondPage reports whether a parsed body has the shape of a bonds page. */

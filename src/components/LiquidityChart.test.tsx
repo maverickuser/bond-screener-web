@@ -24,6 +24,13 @@ const VOLUMES: VolumesView = {
     { firstDay: '2026-11-27', lastDay: '2026-11-27', units: 250, heightPercent: 25 },
   ],
   band: { low: 250, high: 1000, lowPercent: 25, highPercent: 100 },
+  statistics: {
+    firstTradedDay: '2026-11-02',
+    marketDays: 20,
+    daysTraded: 2,
+    longestNoTradeDays: 18,
+    lastTradedDay: '2026-11-27',
+  },
 };
 
 /** renderChart renders a loaded chart, then `props` over it, and returns the handlers. */

@@ -96,6 +96,50 @@ describe('C-WEB-02: checkFixtures', () => {
     ]);
   });
 
+  it('decision 0012: the details fixtures cover every face-value basis, null, and every youGetBack', async () => {
+    const files = (await readdir(FIXTURES)).filter((file) => file.startsWith('bond-detail'));
+    const bodies = await Promise.all(
+      files.map(async (file) => JSON.parse(await readFile(join(FIXTURES, file), 'utf8'))),
+    );
+    const bases = new Set(bodies.map((body) => body.outstandingFaceValue?.basis ?? null));
+    const getBacks = new Set(
+      bodies.map((body) => body.cashFlows.youGetBack?.comparedWithYouPay ?? null),
+    );
+    expect([...bases].sort()).toEqual(
+      ['FULL_REDEMPTION', 'LAST_TRADE', 'ORIGINAL_FACE_VALUE', 'PARTIAL_REDEMPTION', null].sort(),
+    );
+    expect([...getBacks].sort()).toEqual(['LESS', 'MORE', 'SAME', null].sort());
+  });
+
+  it.each([
+    ['bonds-page-1.json', (body) => delete body.stale, "/ must have required property 'stale'"],
+    [
+      'facets.json',
+      (body) => delete body.latestTradeAgeDays,
+      "/ must have required property 'latestTradeAgeDays'",
+    ],
+    [
+      'bond-detail.json',
+      (body) => delete body.outstandingFaceValue,
+      "/ must have required property 'outstandingFaceValue'",
+    ],
+    [
+      'bond-detail.json',
+      (body) => delete body.cashFlows.youGetBack,
+      "/cashFlows must have required property 'youGetBack'",
+    ],
+    [
+      'volumes.json',
+      (body) => delete body.statistics,
+      "/ must have required property 'statistics'",
+    ],
+  ])('decision 0012: rejects %s without a 1.5.0 property', async (name, change, message) => {
+    const problems = checkFixtures(COPY, await fixturesWith({ name, change }));
+    expect(problems.some((problem) => problem.startsWith(name) && problem.endsWith(message))).toBe(
+      true,
+    );
+  });
+
   it('rejects a fixture whose name maps to no operation', async () => {
     const dir = await fixturesWith({ extra: { 'problem-500.json': { type: 'about:blank' } } });
     expect(checkFixtures(COPY, dir)).toEqual([

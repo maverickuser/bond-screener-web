@@ -168,6 +168,8 @@ function page(isins: string[], nextToken: string | null = null): BondPageView {
   return {
     latestTradeDate: '2026-11-27',
     asOfDate: '2026-11-28',
+    latestTradeAgeDays: 1,
+    stale: false,
     volumePeriod: '1M',
     items: isins.map(bond),
     groups: null,
@@ -202,6 +204,8 @@ function facets(matching: number): FacetsView {
   return {
     latestTradeDate: '2026-11-27',
     asOfDate: '2026-11-28',
+    latestTradeAgeDays: 1,
+    stale: false,
     totals: { matching, ratedAOrBetter: matching, issuers: 2 },
     groups: {
       ratingGrade: [{ value: 'AAA', count: matching }],
@@ -734,6 +738,10 @@ function detail(
     asOfDate: '2026-11-28',
     volumePeriod: '1M',
     bond: { ...bond(isin), issuerName },
+    lastTradeAgeDays: 1,
+    priceStale: false,
+    thinlyTraded: false,
+    outstandingFaceValue: { value: 1000, basis: 'ORIGINAL_FACE_VALUE', changedOn: null },
     issueDate: '2020-01-01',
     securityCover: null,
     collateralAssets: [],
@@ -745,6 +753,10 @@ function detail(
       ],
       totalPerBond: amounts,
       totalForQuantity: amounts,
+      youPay: null,
+      youReceive: 90,
+      youEarn: null,
+      youGetBack: null,
     },
   };
 }
@@ -878,6 +890,13 @@ describe('U-WEB-26: the liquidity chart wiring (decision 0007)', () => {
       totalUnits: 40,
       bars: [{ firstDay: '2026-11-27', lastDay: '2026-11-27', units: 40, heightPercent: 100 }],
       band: null,
+      statistics: {
+        firstTradedDay: '2026-11-27',
+        marketDays: 1,
+        daysTraded: 1,
+        longestNoTradeDays: 0,
+        lastTradedDay: '2026-11-27',
+      },
     };
   }
 

@@ -1,4 +1,4 @@
-// C-WEB-01, type half (LLD 5): the W4 view types and the W12a client's return types equal the types
+// C-WEB-01, type half (LLD 5, read OpenAPI 1.5.0 since decision 0012): the W4 view types and the W12a client's return types equal the types
 // generated from the OpenAPI copy. The checks are types, so `make lint` (tsc --noEmit) fails on any
 // drift; the test only keeps Vitest from reporting an empty file.
 import { describe, expectTypeOf, it } from 'vitest';
@@ -15,7 +15,11 @@ import type {
 import type {
   AmountsView,
   BondDetailView,
+  DataAgeView,
+  LiquidityStatisticsView,
+  OutstandingFaceValueView,
   VolumesView,
+  YouGetBackView,
   BondPageView,
   BondView,
   FacetsView,
@@ -64,6 +68,20 @@ describe('C-WEB-01: view types and client return types equal the generated types
     expectTypeOf<VolumesView>().toEqualTypeOf<Schemas['ScreenerVolumes']>();
     expectTypeOf<AmountsView>().toEqualTypeOf<Schemas['ScreenerAmounts']>();
     expectTypeOf<PaymentView>().toEqualTypeOf<Schemas['ScreenerPayment']>();
+
+    // Decision 0012: the read OpenAPI 1.5.0 properties, named one by one.
+    type Detail = Schemas['ScreenerBondDetail'];
+    expectTypeOf<DataAgeView>().toEqualTypeOf<
+      Pick<Schemas['ScreenerBondPage'], 'latestTradeAgeDays' | 'stale'>
+    >();
+    expectTypeOf<DataAgeView>().toEqualTypeOf<
+      Pick<Schemas['ScreenerFacets'], 'latestTradeAgeDays' | 'stale'>
+    >();
+    expectTypeOf<OutstandingFaceValueView | null>().toEqualTypeOf<Detail['outstandingFaceValue']>();
+    expectTypeOf<YouGetBackView | null>().toEqualTypeOf<Detail['cashFlows']['youGetBack']>();
+    expectTypeOf<LiquidityStatisticsView>().toEqualTypeOf<
+      Schemas['ScreenerVolumes']['statistics']
+    >();
 
     expectTypeOf<Awaited<ReturnType<ScreenerClient['listBonds']>>>().toEqualTypeOf<
       Ok200<'listScreenerBonds'>
