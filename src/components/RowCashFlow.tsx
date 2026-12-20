@@ -3,11 +3,10 @@
 // payments once opened, with a number-of-bonds box between − and + buttons, then the purchase rows
 // and "In plain words" (decision 0012). Every amount and total is the API's, for the number of
 // bonds asked; nothing is computed here.
-import { useId, useRef } from 'react';
-import { MAX_QUANTITY } from '../domain/bondPage';
 import { formatDate, formatNumber, formatRupees } from '../domain/format';
 import type { AmountsView, BondDetailView } from '../domain/viewTypes';
 import { PurchaseSummary } from './PurchaseSummary';
+import { QuantityBox } from './QuantityBox';
 
 /** RowCashFlowStatus is the payments call's state: not asked yet, loading, loaded or failed. */
 export type RowCashFlowStatus = 'idle' | 'loading' | 'loaded' | 'error';
@@ -24,9 +23,6 @@ export interface RowCashFlowProps {
   readonly onOpen: () => void;
   readonly onRetry: () => void;
 }
-
-/** ROW_QUANTITY_HINT explains the box when its text is not a number the API accepts. */
-export const ROW_QUANTITY_HINT = `Enter a whole number of bonds from 1 to ${formatNumber(MAX_QUANTITY)}.`;
 
 /** Amounts renders the interest, principal and total cells as sent. */
 function Amounts({ amounts }: { readonly amounts: AmountsView }) {
@@ -81,28 +77,10 @@ function Payments({ detail, busy }: { readonly detail: BondDetailView; readonly 
 
 /**
  * RowCashFlow renders the closed disclosure. Opening it calls onOpen. Inside, the number-of-bonds
- * box sits between − and + buttons, which step the box natively (`stepDown`, `stepUp`) and report
- * its new text; then the payments, a loading line, or the error with Try again.
+ * box (QuantityBox), then the payments, a loading line, or the error with Try again.
  */
 export function RowCashFlow(props: RowCashFlowProps) {
   const { status, detail, quantityText, quantityValid, onQuantityChange } = props;
-  const inputRef = useRef<HTMLInputElement>(null);
-  const inputId = useId();
-  const hintId = useId();
-
-  /** step moves the box one bond down or up within its bounds, as its own arrows would. */
-  function step(direction: 'down' | 'up'): void {
-    const input = inputRef.current;
-    if (input === null) {
-      return;
-    }
-    if (direction === 'down') {
-      input.stepDown();
-    } else {
-      input.stepUp();
-    }
-    onQuantityChange(input.value);
-  }
 
   return (
     <details
@@ -118,47 +96,11 @@ export function RowCashFlow(props: RowCashFlowProps) {
         <span className="row-cash-flow-hint">Every payment until maturity</span>
       </summary>
       <div className="row-cash-flow-body">
-        <div className="row-quantity">
-          <label htmlFor={inputId}>Number of bonds</label>
-          <button
-            type="button"
-            aria-label="One bond fewer"
-            onClick={() => {
-              step('down');
-            }}
-          >
-            −
-          </button>
-          <input
-            id={inputId}
-            ref={inputRef}
-            type="number"
-            inputMode="numeric"
-            min="1"
-            max={String(MAX_QUANTITY)}
-            step="1"
-            value={quantityText}
-            aria-invalid={!quantityValid}
-            aria-describedby={quantityValid ? undefined : hintId}
-            onChange={(event) => {
-              onQuantityChange(event.target.value);
-            }}
-          />
-          <button
-            type="button"
-            aria-label="One bond more"
-            onClick={() => {
-              step('up');
-            }}
-          >
-            +
-          </button>
-        </div>
-        {!quantityValid && (
-          <p className="row-quantity-hint" id={hintId}>
-            {ROW_QUANTITY_HINT}
-          </p>
-        )}
+        <QuantityBox
+          quantityText={quantityText}
+          quantityValid={quantityValid}
+          onQuantityChange={onQuantityChange}
+        />
         {status === 'error' && (
           <p className="paging-error" role="alert">
             The payments could not be loaded.{' '}

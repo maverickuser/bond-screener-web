@@ -22,6 +22,8 @@ export interface HowToBuyLines {
   readonly priceAge: PriceAgeLine | null;
   readonly matured: string | null;
   readonly thinTrading: string | null;
+  /** traded is the month's traded units; its link goes to the page's Trading section. */
+  readonly traded?: string | null;
 }
 
 /** BondDetailProps describe the bond whose detail is shown and the id of the detail element. */
@@ -105,6 +107,7 @@ function HowToBuy({
   const priceAge = howToBuyLines?.priceAge ?? null;
   const matured = howToBuyLines?.matured ?? null;
   const thinTrading = howToBuyLines?.thinTrading ?? null;
+  const traded = howToBuyLines?.traded ?? null;
   const titleId = useId();
   const price = bond.lastTrade.closePrice;
   return (
@@ -129,6 +132,11 @@ function HowToBuy({
           <p className="how-to-buy-price-age">{priceAge.text}</p>
         ))}
       {matured !== null && <p className="how-to-buy-note how-to-buy-matured">{matured}</p>}
+      {traded !== null && (
+        <p className="how-to-buy-traded">
+          {traded} <a href="#bond-trading">See the trend</a>
+        </p>
+      )}
       {thinTrading !== null && <p className="how-to-buy-note how-to-buy-thin">{thinTrading}</p>}
       <p>
         Search for this ISIN in your broker&apos;s app and place a <strong>limit order</strong>, so

@@ -6,7 +6,6 @@ import { useCallback, useEffect, useId, useRef, useState, type ReactNode } from 
 import {
   bondHref,
   issuerHref,
-  MAX_QUANTITY,
   PAYMENT_KIND_LABELS,
   TRADING_PERIOD_LABELS,
 } from '../domain/bondPage';
@@ -15,6 +14,7 @@ import {
   formatNumber,
   formatPercent,
   formatRupees,
+  formatTimeLeft,
   NOT_ON_RECORD,
 } from '../domain/format';
 import { outstandingFaceValueText } from '../domain/faceValue';
@@ -26,6 +26,7 @@ import type { AmountsView, BondDetailView, BondPageView } from '../domain/viewTy
 import { BondDetail, type HowToBuyLines } from './BondDetail';
 import { InfoButton } from './InfoButton';
 import { PlainWords, PurchaseSummary } from './PurchaseSummary';
+import { QuantityBox } from './QuantityBox';
 import { RatingPill } from './RatingPill';
 
 /** BondPageStatus is the state of the details call: loading, loaded, no such bond, or failed. */
@@ -281,7 +282,7 @@ function KeyFigures({ detail }: { readonly detail: BondDetailView }) {
         label="Matures"
         topic="timeToMaturity"
         value={formatDate(bond.redemptionDate)}
-        sub={bond.matured ? 'Matured' : null}
+        sub={formatTimeLeft(bond.timeToMaturity, bond.matured)}
       />
       <KeyFigure
         label="Price of one bond"
@@ -381,9 +382,6 @@ function AmountCells({ amounts }: { readonly amounts: AmountsView }) {
   );
 }
 
-/** QUANTITY_HINT explains the number-of-bonds box when its text is not a number the API accepts. */
-export const QUANTITY_HINT = `Enter a whole number of bonds from 1 to ${formatNumber(MAX_QUANTITY)}.`;
-
 /**
  * CashFlowSection renders the number-of-bonds box, the future payments for that many bonds, and
  * their purchase rows and "In plain words" (decision 0012).
@@ -397,34 +395,14 @@ function CashFlowSection(
   },
 ) {
   const { detail, quantityText, quantityValid, onQuantityChange, status } = props;
-  const inputId = useId();
-  const hintId = useId();
   const flows = detail.cashFlows;
   return (
     <Accordion id="bond-cash-flows" title="Cash flows" hint="Every payment until maturity" open>
-      <p>
-        <label htmlFor={inputId}>Number of bonds</label>{' '}
-        <input
-          id={inputId}
-          className="bond-quantity"
-          type="number"
-          inputMode="numeric"
-          min="1"
-          max={String(MAX_QUANTITY)}
-          step="1"
-          value={quantityText}
-          aria-invalid={!quantityValid}
-          aria-describedby={quantityValid ? undefined : hintId}
-          onChange={(event) => {
-            onQuantityChange(event.target.value);
-          }}
-        />
-      </p>
-      {!quantityValid && (
-        <p className="bond-quantity-hint" id={hintId}>
-          {QUANTITY_HINT}
-        </p>
-      )}
+      <QuantityBox
+        quantityText={quantityText}
+        quantityValid={quantityValid}
+        onQuantityChange={onQuantityChange}
+      />
       {flows.payments.length === 0 ? (
         <p>No future payment on record</p>
       ) : (
@@ -475,6 +453,20 @@ function CashFlowSection(
   );
 }
 
+/** IssuerTotal is the month's units across all the issuer's bonds, as the API sent them. */
+function IssuerTotal({ detail }: { readonly detail: BondDetailView }) {
+  const total = monthOf(detail)?.issuer ?? null;
+  if (total === null || detail.latestTradeDate === null) {
+    return null;
+  }
+  return (
+    <p className="bond-issuer-total">
+      Traded across all of this issuer’s bonds in the month to {formatDate(detail.latestTradeDate)}:{' '}
+      <strong>{formatNumber(total)}</strong>
+    </p>
+  );
+}
+
 /** IssuerSection lists the issuer's bonds by maturity, this one marked, with a link to all of them. */
 function IssuerSection({
   detail,
@@ -505,21 +497,50 @@ function IssuerSection({
         )
       ) : (
         <>
-          <ul className="bond-issuer-list">
-            {issuerBonds.items.map((bond) =>
-              bond.isin === detail.bond.isin ? (
-                <li key={bond.isin} aria-current="page">
-                  <strong>{bond.isin}</strong> (this bond) · {formatPercent(bond.couponRate)} ·
-                  matures {formatDate(bond.redemptionDate)}
-                </li>
-              ) : (
-                <li key={bond.isin}>
-                  <a href={bondHref(bond.isin)}>{bond.isin}</a> · {formatPercent(bond.couponRate)} ·
-                  matures {formatDate(bond.redemptionDate)}
-                </li>
-              ),
-            )}
-          </ul>
+          <div
+            className="bond-issuer-table"
+            tabIndex={0}
+            role="region"
+            aria-label="Table of other bonds"
+          >
+            <table className="bond-table">
+              <thead>
+                <tr>
+                  <th scope="col">Matures</th>
+                  <th scope="col">Coupon · pays</th>
+                  <th scope="col">Price per bond</th>
+                  <th scope="col">Traded, 1 month</th>
+                </tr>
+              </thead>
+              <tbody>
+                {issuerBonds.items.map((bond) => (
+                  <tr
+                    key={bond.isin}
+                    aria-current={bond.isin === detail.bond.isin ? 'page' : undefined}
+                  >
+                    <th scope="row">
+                      {bond.isin === detail.bond.isin ? (
+                        <strong>{formatDate(bond.redemptionDate)}</strong>
+                      ) : (
+                        <a href={bondHref(bond.isin)}>{formatDate(bond.redemptionDate)}</a>
+                      )}
+                      <small>
+                        {bond.isin}
+                        {bond.isin === detail.bond.isin && ' (this bond)'}
+                      </small>
+                    </th>
+                    <td>
+                      {formatPercent(bond.couponRate)}
+                      <small>{INTEREST_FREQUENCY_LABELS[bond.interestFrequency]}</small>
+                    </td>
+                    <td>{formatRupees(bond.lastTrade.closePrice)}</td>
+                    <td>{formatNumber(bond.tradedVolume)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          <IssuerTotal detail={detail} />
           <p>
             <a href={issuerHref(name)}>See all of {name}’s bonds in the screener</a>
           </p>
@@ -529,12 +550,28 @@ function IssuerSection({
   );
 }
 
+/** monthOf returns the units of the 1-month row of the trading table, as the API sent it. */
+function monthOf(detail: BondDetailView) {
+  return detail.trading.periods.find((entry) => entry.period === '1M');
+}
+
+/** monthTradedLine says how many bonds traded in the month, or null without a trade on record. */
+function monthTradedLine(detail: BondDetailView): string | null {
+  const month = monthOf(detail);
+  if (month === undefined || detail.latestTradeDate === null) {
+    return null;
+  }
+  const units = `${formatNumber(month.bond)} ${month.bond === 1 ? 'bond' : 'bonds'}`;
+  return `${units} traded in the month to ${formatDate(detail.latestTradeDate)}.`;
+}
+
 /** howToBuyLines fills the How to buy card's lines from the details response as sent (decision 0012). */
 function howToBuyLines(detail: BondDetailView): HowToBuyLines {
   return {
     priceAge: priceAgeLine(detail),
     matured: maturedLine(detail.bond),
     thinTrading: thinTradingLine(detail),
+    traded: monthTradedLine(detail),
   };
 }
 

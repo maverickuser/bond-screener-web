@@ -1446,17 +1446,17 @@ th.col-volume select {
   overflow-x: auto;
 }
 
-.bond-quantity {
-  width: 7rem;
-}
-
-.bond-quantity-hint,
 .bond-collateral-note {
   color: var(--text-muted);
 }
 
-.bond-issuer-list {
-  padding-left: 1.25rem;
+.bond-issuer-table {
+  overflow-x: auto;
+}
+.bond-issuer-table small {
+  display: block;
+  color: var(--text-muted);
+  font-weight: normal;
 }
 
 .full-details {
