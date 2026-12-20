@@ -158,7 +158,7 @@ export interface paths {
         };
         /**
          * A bond's or its issuer's traded volume in day, week or month bars
-         * @description A bond of the screener's universe (since 1.4.0, decision 0015): the BSE units traded by the bond, or by every bond with its issuer name, over a window ending on latestTradeDate, one bar per day, Monday-to-Sunday week or calendar month holding a market day. Each bar's height for drawing, the total and the usual range are in the response, so the site only renders. A bond without an issuer name has no ISSUER series (404).
+         * @description A bond of the screener's universe (since 1.4.0, decision 0015): the BSE units traded by the bond, or by every bond with its issuer name, over a period ending on latestTradeDate or over chosen days, one bar per day, Monday-to-Sunday week or calendar month holding a market day. Each bar's height for drawing, the total and the usual range are in the response, so the site only renders. A bond without an issuer name has no ISSUER series (404).
          */
         readonly get: operations["getScreenerVolumes"];
         readonly put?: never;
@@ -627,7 +627,7 @@ export interface components {
         readonly ScreenerVolumes: {
             /**
              * Format: date
-             * @description The window's last day: the latest BSE trade date held.
+             * @description The latest BSE trade date held, where a period's window ends; lastDay closes the window.
              */
             readonly latestTradeDate: string;
             /**
@@ -678,6 +678,8 @@ export interface components {
                 readonly min: number | null;
                 readonly max: number | null;
                 readonly barsInRange: number;
+                /** @description All the series' bars. */
+                readonly barCount: number;
             } | null;
             /** @description The 25th to 75th percentile of the bars' units by nearest rank, with their heights; null without bars. */
             readonly band: {
@@ -1167,9 +1169,9 @@ export interface operations {
                 readonly scope?: "BOND" | "ISSUER";
                 /** @description The window's length, ending on latestTradeDate. */
                 readonly period?: "1W" | "1M" | "2M" | "3M" | "4M" | "5M" | "6M" | "7M" | "8M" | "9M" | "10M" | "11M" | "12M";
-                /** @description The first day, moved into the last 12 months held; not with period. Without it, 3 months before to (since 1.7.0). */
+                /** @description The first day, moved into the last 12 months held; not with period. Without it, the day after 3 months before to (since 1.7.0). */
                 readonly from?: string;
-                /** @description The last day, at most the latest trade date; not with period. Without it, the latest trade date (since 1.7.0). */
+                /** @description The last day, a later one is taken as the latest trade date; not with period. Without it, the latest trade date (since 1.7.0). */
                 readonly to?: string;
                 /** @description The fewest bonds a bar needs to count as in range (since 1.7.0). */
                 readonly minUnits?: number;
