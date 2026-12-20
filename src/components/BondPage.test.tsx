@@ -54,6 +54,7 @@ const DETAIL: BondDetailView = {
     issuerBondCount: 3,
     periods: [
       { period: '1W', bond: 0, issuer: 12 },
+      { period: '1M', bond: 1, issuer: 4200 },
       { period: '6M', bond: 1400, issuer: null },
     ],
   },

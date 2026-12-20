@@ -2,7 +2,7 @@
 // the name, the key figures and "In plain words", then cards and accordions: How to buy, the cash
 // flows for a number of bonds, ratings, security and collateral, bond details, trading and the
 // issuer's bonds. Every amount, sum and product comes from the API; the page formats them.
-import { useCallback, useEffect, useId, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import {
   bondHref,
   issuerHref,
