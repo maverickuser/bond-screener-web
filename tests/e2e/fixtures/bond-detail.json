@@ -35,6 +35,7 @@
     "structure": "REGULAR",
     "redemptionDate": "2028-02-15",
     "matured": false,
+    "timeToMaturity": { "value": 1.2, "unit": "YEARS" },
     "lastTrade": {
       "tradeDate": "2026-11-27",
       "closePrice": 100010,

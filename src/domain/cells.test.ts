@@ -47,6 +47,7 @@ const BOND: BondView = {
   interestFrequency: 'MONTHLY',
   structure: 'REGULAR',
   redemptionDate: '2029-06-08',
+  timeToMaturity: { value: 2.5, unit: 'YEARS' },
   matured: false,
   lastTrade: { tradeDate: '2026-11-27', closePrice: 114200.5, faceValue: 100000, tradedVolume: 14 },
   tradedVolume: 123456,
@@ -73,7 +74,7 @@ const GROUP: IssuerGroupView = {
 
 describe('U-WEB-14 cell text', () => {
   it('formats every column of a bond row as sent', () => {
-    expect(COLUMN_IDS.map((id) => bondCellText(id, BOND, '2026-11-30'))).toEqual([
+    expect(COLUMN_IDS.map((id) => bondCellText(id, BOND))).toEqual([
       'Example Finance Limited',
       'AAA · CRISIL',
       '8.94% · Pays monthly',
@@ -95,10 +96,11 @@ describe('U-WEB-14 cell text', () => {
       couponRate: null,
       incomePerLakhFaceValuePerYear: null,
       redemptionDate: null,
+      timeToMaturity: null,
       lastTrade: { tradeDate: '2026-11-27', closePrice: null, faceValue: null, tradedVolume: null },
     };
 
-    expect(COLUMN_IDS.map((id) => bondCellText(id, bare, '2026-11-30'))).toEqual([
+    expect(COLUMN_IDS.map((id) => bondCellText(id, bare))).toEqual([
       'Not on record',
       'Unrated',
       'Not on record · Pays monthly',
@@ -170,19 +172,20 @@ describe('U-WEB-14 cell text', () => {
   });
 
   it('splits a two-part cell into its main value and second line', () => {
-    expect(bondCellParts('coupon', BOND, '2026-12-01')).toEqual({
+    expect(bondCellParts('coupon', BOND)).toEqual({
       main: '8.94%',
       sub: 'Pays monthly',
     });
-    expect(bondCellParts('rating', BOND, '2026-12-01')).toEqual({ main: 'AAA', sub: 'CRISIL' });
-    expect(bondCellParts('rating', { ...BOND, rating: null }, '2026-12-01')).toEqual({
+    expect(bondCellParts('rating', BOND)).toEqual({ main: 'AAA', sub: 'CRISIL' });
+    expect(bondCellParts('rating', { ...BOND, rating: null })).toEqual({
       main: 'Unrated',
       sub: null,
     });
-    expect(bondCellParts('volume', BOND, '2026-12-01').sub).toBeNull();
-    expect(
-      bondCellParts('ratedOn', { ...BOND, rating: { ...ICRA_D, ratingDate: null } }, '2026-12-01'),
-    ).toEqual({ main: 'Not on record', sub: null });
+    expect(bondCellParts('volume', BOND).sub).toBeNull();
+    expect(bondCellParts('ratedOn', { ...BOND, rating: { ...ICRA_D, ratingDate: null } })).toEqual({
+      main: 'Not on record',
+      sub: null,
+    });
   });
 
   it('names each agency rating the bond D, even when the lead rating is not D (AC-13)', () => {

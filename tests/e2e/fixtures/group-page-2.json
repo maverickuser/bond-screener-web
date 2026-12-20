@@ -38,6 +38,7 @@
       "structure": "REGULAR",
       "redemptionDate": "2030-07-15",
       "matured": false,
+      "timeToMaturity": { "value": 3.6, "unit": "YEARS" },
       "lastTrade": {
         "tradeDate": "2026-11-27",
         "closePrice": 100510,
@@ -84,6 +85,7 @@
       "structure": "REGULAR",
       "redemptionDate": "2031-08-15",
       "matured": false,
+      "timeToMaturity": { "value": 4.7, "unit": "YEARS" },
       "lastTrade": {
         "tradeDate": "2026-11-27",
         "closePrice": 100520,
@@ -130,6 +132,7 @@
       "structure": "REGULAR",
       "redemptionDate": "2032-09-15",
       "matured": false,
+      "timeToMaturity": { "value": 5.8, "unit": "YEARS" },
       "lastTrade": {
         "tradeDate": "2026-11-27",
         "closePrice": 100530,

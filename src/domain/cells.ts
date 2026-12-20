@@ -59,7 +59,7 @@ function single(main: string): CellParts {
 }
 
 /** bondCellParts returns the main value and second line of one column of a bond row. */
-export function bondCellParts(id: ColumnId, bond: BondView, asOfDate: string): CellParts {
+export function bondCellParts(id: ColumnId, bond: BondView): CellParts {
   switch (id) {
     case 'bond':
       return single(bond.issuerName ?? NOT_ON_RECORD);
@@ -75,7 +75,7 @@ export function bondCellParts(id: ColumnId, bond: BondView, asOfDate: string): C
     case 'maturity':
       return pair(
         formatDate(bond.redemptionDate),
-        formatTimeLeft(bond.redemptionDate, bond.matured, asOfDate),
+        formatTimeLeft(bond.timeToMaturity, bond.matured),
       );
     case 'price':
       return pair(formatRupees(bond.lastTrade.closePrice), formatRupees(bond.lastTrade.faceValue));
@@ -96,8 +96,8 @@ export function bondCellParts(id: ColumnId, bond: BondView, asOfDate: string): C
 }
 
 /** bondCellText returns the text of one column of a bond row, or of its card field: "a · b". */
-export function bondCellText(id: ColumnId, bond: BondView, asOfDate: string): string {
-  const { main, sub } = bondCellParts(id, bond, asOfDate);
+export function bondCellText(id: ColumnId, bond: BondView): string {
+  const { main, sub } = bondCellParts(id, bond);
   return sub === null ? main : `${main} · ${sub}`;
 }
 

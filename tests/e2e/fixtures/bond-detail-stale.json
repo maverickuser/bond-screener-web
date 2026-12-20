@@ -32,6 +32,7 @@
     "structure": "ZERO_COUPON",
     "redemptionDate": "2027-07-01",
     "matured": false,
+    "timeToMaturity": { "value": 7, "unit": "MONTHS" },
     "lastTrade": {
       "tradeDate": "2026-07-01",
       "closePrice": 1000,

@@ -56,6 +56,7 @@ const bond = shape({
   structure: text,
   redemptionDate: nullable(text),
   matured: flag,
+  timeToMaturity: nullable(shape({ value: num, unit: text })),
   lastTrade: shape({
     tradeDate: text,
     closePrice: nullable(num),

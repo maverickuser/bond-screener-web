@@ -35,6 +35,7 @@
     "structure": "REGULAR",
     "redemptionDate": "2026-10-15",
     "matured": true,
+    "timeToMaturity": null,
     "lastTrade": {
       "tradeDate": "2026-10-12",
       "closePrice": 1000.5,

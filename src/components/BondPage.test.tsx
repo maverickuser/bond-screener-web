@@ -23,6 +23,7 @@ const BOND: BondView = {
   interestFrequency: 'YEARLY',
   structure: 'REGULAR',
   redemptionDate: '2029-06-08',
+  timeToMaturity: { value: 2.5, unit: 'YEARS' },
   matured: false,
   lastTrade: { tradeDate: '2026-11-27', closePrice: 1001.5, faceValue: 1000, tradedVolume: 4 },
   tradedVolume: 4,
