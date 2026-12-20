@@ -41,6 +41,12 @@ export interface LastTradeView {
   readonly tradedVolume: number | null;
 }
 
+/** TimeToMaturityView is a bond's time left in the unit the API chose (ScreenerTimeToMaturity). */
+export interface TimeToMaturityView {
+  readonly value: number;
+  readonly unit: 'DAYS' | 'MONTHS' | 'YEARS';
+}
+
 /** BondView is one bond row (ScreenerBond). */
 export interface BondView {
   readonly isin: string;
@@ -54,6 +60,8 @@ export interface BondView {
   readonly structure: Structure;
   readonly redemptionDate: IsoDate | null;
   readonly matured: boolean;
+  /** timeToMaturity is the API's time left (DPS decision 0017); null once matured or without a date. */
+  readonly timeToMaturity: TimeToMaturityView | null;
   readonly lastTrade: LastTradeView;
   readonly tradedVolume: number;
   readonly backing: Backing;

@@ -14,6 +14,7 @@ const BOND = {
   isin: 'INE001A07AB1',
   issuerName: 'Example Finance Limited',
   redemptionDate: '2028-06-08',
+  timeToMaturity: { value: 2.5, unit: 'YEARS' },
   matured: false,
   lastTrade: { tradeDate: '2026-11-27', closePrice: null, faceValue: 1000, tradedVolume: null },
 } as unknown as BondView;

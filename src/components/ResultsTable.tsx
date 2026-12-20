@@ -94,7 +94,6 @@ export interface ResultsTableProps {
 interface RowContext {
   readonly columns: readonly ColumnId[];
   readonly cards: boolean;
-  readonly asOfDate: string;
   readonly idPrefix: string;
   readonly isOpen: (isin: string) => boolean;
   readonly toggle: (isin: string) => void;
@@ -127,7 +126,7 @@ function PeriodSelect(props: Pick<ResultsTableProps, 'volumePeriod' | 'onVolumeP
 function BondName({ bond }: { readonly bond: BondView }) {
   return (
     <>
-      <span className="bond-issuer">{bondCellText('bond', bond, '')}</span>
+      <span className="bond-issuer">{bondCellText('bond', bond)}</span>
       <span className="visually-hidden"> </span>
       <span className="bond-isin">{bond.isin}</span>
       {bond.defaultOnRecord && <span className="tag-default">Default on record</span>}
@@ -141,15 +140,11 @@ function BondName({ bond }: { readonly bond: BondView }) {
  * design's two-line cell). The " · " between them is visually hidden, so the cell's text, and what
  * a screen reader reads, is still the cell text.
  */
-function BondCell(props: {
-  readonly id: ColumnId;
-  readonly bond: BondView;
-  readonly asOfDate: string;
-}) {
+function BondCell(props: { readonly id: ColumnId; readonly bond: BondView }) {
   if (props.id === 'rating') {
     return <RatingPill rating={props.bond.rating} />;
   }
-  const { main, sub } = bondCellParts(props.id, props.bond, props.asOfDate);
+  const { main, sub } = bondCellParts(props.id, props.bond);
   return (
     <>
       <span className="cell-main">{main}</span>
@@ -228,7 +223,7 @@ function BondRow({
             <div key={id}>
               <dt>{COLUMNS[id].cardLabel}</dt>
               <dd>
-                <BondCell id={id} bond={bond} asOfDate={ctx.asOfDate} />
+                <BondCell id={id} bond={bond} />
               </dd>
             </div>
           ))}
@@ -247,7 +242,7 @@ function BondRow({
                 <BondName bond={bond} />
               </RowToggle>
             ) : (
-              <BondCell id={id} bond={bond} asOfDate={ctx.asOfDate} />
+              <BondCell id={id} bond={bond} />
             )}
           </td>
         ))}
@@ -583,7 +578,6 @@ export function ResultsTable(props: ResultsTableProps) {
   const ctx: RowContext = {
     columns: shownColumns(props.columns),
     cards: props.layout === 'cards',
-    asOfDate: page.asOfDate,
     idPrefix,
     copyText: props.copyText,
     renderCashFlow: props.renderCashFlow,

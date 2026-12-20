@@ -1,6 +1,6 @@
 // Display formatting (LLD 3.1, AC-8, AC-13). Values are shown with every fraction digit they carry and
 // are never used in arithmetic: the client computes no price, income or percentage of money.
-import type { IsoDate, Percent } from './viewTypes';
+import type { TimeToMaturityView, IsoDate, Percent } from './viewTypes';
 
 /** NOT_ON_RECORD is shown for a value the API sends as null. */
 export const NOT_ON_RECORD = 'Not on record';
@@ -79,42 +79,29 @@ export function formatDate(date: IsoDate | null): string {
   return `${day} ${MONTH_NAMES[month - 1] ?? ''} ${year}`;
 }
 
-/** wholeMonths returns the whole calendar months from `from` to `to` (negative when `to` is earlier). */
-function wholeMonths(
-  from: readonly [number, number, number],
-  to: readonly [number, number, number],
-): number {
-  const months = (to[0] - from[0]) * 12 + (to[1] - from[1]);
-  return to[2] < from[2] ? months - 1 : months;
-}
-
 /**
- * formatTimeLeft returns the time from the response's as-of date to redemption: "N months left"
- * under a year, otherwise "Y.Y yrs left" from whole calendar months; "Matured" when the bond has
- * matured or redeems before the as-of date; "Not on record" without a valid redemption date.
+ * formatTimeLeft words the time to redemption the API sent: "Matures today", "N days left", "N
+ * months left" or "Y.Y yrs left"; "Matured" when the bond has matured; "Not on record" without it.
  */
-export function formatTimeLeft(
-  redemptionDate: IsoDate | null,
-  matured: boolean,
-  asOfDate: IsoDate,
-): string {
+export function formatTimeLeft(timeLeft: TimeToMaturityView | null, matured: boolean): string {
   if (matured) {
     return MATURED;
   }
-  const redemption = redemptionDate === null ? null : parseIsoDate(redemptionDate);
-  const asOf = parseIsoDate(asOfDate);
-  if (redemption === null || asOf === null) {
+  if (timeLeft === null) {
     return NOT_ON_RECORD;
   }
-  const months = wholeMonths(asOf, redemption);
-  if (months < 0) {
-    return MATURED;
+  const { value, unit } = timeLeft;
+  switch (unit) {
+    case 'DAYS':
+      if (value === 0) {
+        return 'Matures today';
+      }
+      return value === 1 ? '1 day left' : `${value} days left`;
+    case 'MONTHS':
+      return value === 1 ? '1 month left' : `${value} months left`;
+    case 'YEARS':
+      return `${value.toFixed(1)} yrs left`;
   }
-  if (months < 12) {
-    return months === 1 ? '1 month left' : `${months} months left`;
-  }
-  const tenths = Math.round((months * 10) / 12);
-  return `${Math.floor(tenths / 10)}.${tenths % 10} yrs left`;
 }
 
 /**

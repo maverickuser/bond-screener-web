@@ -43,6 +43,7 @@ function bond(isin: string, overrides: Partial<BondView> = {}): BondView {
     interestFrequency: 'YEARLY',
     structure: 'REGULAR',
     redemptionDate: '2027-11-30',
+    timeToMaturity: { value: 1, unit: 'YEARS' },
     matured: false,
     lastTrade: { tradeDate: '2026-11-27', closePrice: 1000, faceValue: 1000, tradedVolume: 3 },
     tradedVolume: 40,

@@ -9,6 +9,7 @@ import {
   formatRupees,
   formatTimeLeft,
 } from './format';
+import type { TimeToMaturityView } from './viewTypes';
 
 describe('formatNumber and formatRupees', () => {
   it.each<[number | null, string, string]>([
@@ -64,30 +65,19 @@ describe('formatDate', () => {
 });
 
 describe('formatTimeLeft', () => {
-  const asOf = '2026-11-28';
-
-  it.each<[string | null, boolean, string]>([
-    ['2026-11-28', false, '0 months left'],
-    ['2026-12-27', false, '0 months left'],
-    ['2026-12-28', false, '1 month left'],
-    ['2027-05-30', false, '6 months left'],
-    ['2027-11-27', false, '11 months left'],
-    ['2027-11-28', false, '1.0 yrs left'],
-    ['2029-06-08', false, '2.5 yrs left'],
-    ['2029-07-08', false, '2.6 yrs left'],
-    ['2036-11-28', false, '10.0 yrs left'],
-    ['2026-11-27', false, 'Matured'],
-    ['2020-01-01', false, 'Matured'],
-    ['2029-06-08', true, 'Matured'],
+  it.each<[TimeToMaturityView | null, boolean, string]>([
+    [{ value: 0, unit: 'DAYS' }, false, 'Matures today'],
+    [{ value: 1, unit: 'DAYS' }, false, '1 day left'],
+    [{ value: 30, unit: 'DAYS' }, false, '30 days left'],
+    [{ value: 1, unit: 'MONTHS' }, false, '1 month left'],
+    [{ value: 11, unit: 'MONTHS' }, false, '11 months left'],
+    [{ value: 1, unit: 'YEARS' }, false, '1.0 yrs left'],
+    [{ value: 2.5, unit: 'YEARS' }, false, '2.5 yrs left'],
+    [{ value: 2.5, unit: 'YEARS' }, true, 'Matured'],
     [null, true, 'Matured'],
     [null, false, 'Not on record'],
-    ['soon', false, 'Not on record'],
-  ])('shows redemption %s (matured %s) as %s', (redemption, matured, text) => {
-    expect(formatTimeLeft(redemption, matured, asOf)).toBe(text);
-  });
-
-  it('shows "Not on record" for a malformed as-of date', () => {
-    expect(formatTimeLeft('2029-06-08', false, 'today')).toBe('Not on record');
+  ])('words %o (matured %s) as %s', (timeLeft, matured, text) => {
+    expect(formatTimeLeft(timeLeft, matured)).toBe(text);
   });
 });
 

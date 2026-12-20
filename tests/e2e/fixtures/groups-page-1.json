@@ -130,6 +130,7 @@
         "structure": "REGULAR",
         "redemptionDate": "2033-01-15",
         "matured": false,
+        "timeToMaturity": { "value": 6.1, "unit": "YEARS" },
         "lastTrade": {
           "tradeDate": "2026-11-27",
           "closePrice": 100540,
