@@ -281,6 +281,7 @@ describe('U-WEB-25: the bond page (decision 0006)', () => {
     expect(rows.map((row) => row.textContent)).toEqual([
       'PeriodThis bondAll 3 of the issuer’s bonds',
       '1 week012',
+      '1 month14,200',
       '6 months1,400Not on record',
     ]);
     cleanup();
