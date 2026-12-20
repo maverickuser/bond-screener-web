@@ -1,6 +1,6 @@
 // The filter rail (LLD 4.2, AC-4, AC-5, AC-7): the design's sections of chips, ranges, the issuer
 // filter, the two flags and the disabled "needs data" entries. Every count comes from the facets.
-import { useId, type ReactNode } from 'react';
+import { useId, useState, type ReactNode } from 'react';
 import {
   BACKINGS,
   INTEREST_FREQUENCIES,
@@ -103,24 +103,41 @@ export interface FilterRailProps {
   readonly onChange: (filters: ScreenerFilters) => void;
 }
 
-/** RailSection renders one titled section, with an info button beside the heading when given. */
+/**
+ * RailSection renders one section that opens and closes under its title, with the number of the
+ * filter values chosen in it, and an info button beside the title when given. It starts open when
+ * `open` is true or something in it is chosen.
+ */
 function RailSection({
   title,
   topic,
+  chosen,
+  open = false,
   children,
 }: {
   readonly title: string;
   readonly topic?: TopicId;
+  readonly chosen: number;
+  readonly open?: boolean;
   readonly children: ReactNode;
 }) {
   const headingId = useId();
+  const [initiallyOpen] = useState(open || chosen > 0);
   return (
     <section className="rail-section" aria-labelledby={headingId}>
-      <div className="rail-heading">
-        <h2 id={headingId}>{title}</h2>
-        {topic !== undefined && <InfoButton topic={topic} />}
-      </div>
-      {children}
+      {topic !== undefined && <InfoButton topic={topic} />}
+      <details open={initiallyOpen}>
+        <summary>
+          <h2 id={headingId}>{title}</h2>
+          {chosen > 0 && (
+            <span className="rail-count">
+              {chosen}
+              <span className="visually-hidden"> chosen</span>
+            </span>
+          )}
+        </summary>
+        <div className="rail-body">{children}</div>
+      </details>
     </section>
   );
 }
@@ -206,14 +223,23 @@ export function FilterRail({
       />
     );
   };
+  /** chosenRange is 1 when a range has either end typed. */
+  const chosenRange = (value: readonly string[]) => (value.every((end) => end === '') ? 0 : 1);
   return (
     <div className="filter-rail">
-      <RailSection title="Credit rating" topic="rating">
+      <RailSection
+        title="Credit rating"
+        topic="rating"
+        chosen={filters.ratingGrades.length + filters.ratingAgencies.length}
+        open
+      >
         {chips('ratingGrade')}
         {chips('ratingAgency')}
       </RailSection>
-      <RailSection title="Coupon">{range('coupon')}</RailSection>
-      <RailSection title="Price">
+      <RailSection title="Coupon" chosen={chosenRange(filters.coupon)}>
+        {range('coupon')}
+      </RailSection>
+      <RailSection title="Price" chosen={chosenRange(filters.price)} open>
         <PriceFilter
           value={filters.price}
           edges={facets?.priceHistogram.bins.map((bin) => bin.from) ?? null}
@@ -223,7 +249,10 @@ export function FilterRail({
           }}
         />
       </RailSection>
-      <RailSection title="Time to maturity">
+      <RailSection
+        title="Time to maturity"
+        chosen={chosenRange(filters.maturityYears) + Number(filters.includeMatured)}
+      >
         {range('maturityYears')}
         <FlagField
           label="Include bonds that have already matured"
@@ -233,7 +262,7 @@ export function FilterRail({
           }}
         />
       </RailSection>
-      <RailSection title="Issuer">
+      <RailSection title="Issuer" chosen={filters.issuers.length + filters.issuerTypes.length} open>
         <IssuerFilter
           issuers={facets?.issuers ?? null}
           selected={filters.issuers}
@@ -243,15 +272,24 @@ export function FilterRail({
         />
         {chips('issuerType')}
       </RailSection>
-      <RailSection title="Security and seniority">
+      <RailSection
+        title="Security and seniority"
+        chosen={filters.security.length + filters.seniority.length}
+      >
         {chips('security')}
         {chips('seniority')}
       </RailSection>
-      <RailSection title="Interest payout and structure">
+      <RailSection
+        title="Interest payout and structure"
+        chosen={filters.interestFrequencies.length + filters.structures.length}
+      >
         {chips('interestFrequency')}
         {chips('structure')}
       </RailSection>
-      <RailSection title="More filters">
+      <RailSection
+        title="More filters"
+        chosen={Number(filters.hideDefaults) + Number(filters.creditEnhanced)}
+      >
         <FlagField
           label="Hide bonds with a recorded payment default"
           checked={filters.hideDefaults}

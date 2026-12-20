@@ -1673,3 +1673,80 @@ th.col-volume select {
 .liquidity-band-note {
   color: var(--text-muted);
 }
+
+/* The top row and notices run across the page; search sits beside the title (prototype) */
+.site-top {
+  padding: 0 1rem;
+}
+.site-top .site-title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem 1.75rem;
+}
+.site-top .search-box {
+  flex: 1 1 18rem;
+  max-width: 32rem;
+}
+.site-top .glossary-button {
+  margin-left: auto;
+}
+
+/* Filter sections open and close; the info button sits at the right of the closed title */
+.rail-section {
+  position: relative;
+}
+.rail-section > .info-button,
+.rail-section > .info {
+  position: absolute;
+  top: 0.75rem;
+  right: 0;
+}
+.rail-section summary {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 2.75rem;
+  padding-right: 2rem;
+  cursor: pointer;
+}
+.rail-section summary h2 {
+  margin: 0;
+}
+.rail-count {
+  margin-left: auto;
+  min-width: 1.5rem;
+  border: 1px solid var(--accent);
+  border-radius: 999px;
+  text-align: center;
+  font-size: var(--text-xs);
+}
+
+/* An expandable row has an arrow and, when open, a blue side bar */
+.bond-row .row-toggle::before {
+  content: '▸';
+  content: '▸' / '';
+  display: inline-block;
+  margin-right: 0.375rem;
+  color: var(--accent);
+}
+.bond-row .row-toggle[aria-expanded='true']::before {
+  transform: rotate(90deg);
+}
+.bond-row.expanded td:first-child {
+  box-shadow: inset 3px 0 0 var(--accent);
+}
+
+.volume-link {
+  border: 0;
+  padding: 0;
+  text-decoration: underline dotted;
+  text-underline-offset: 3px;
+}
+.chart-dialog {
+  width: min(60rem, calc(100vw - 1.5rem));
+  max-width: none;
+}
+.chart-dialog-body {
+  overflow: auto;
+}

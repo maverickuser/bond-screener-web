@@ -5,6 +5,7 @@ import { useEffect, useState } from 'react';
 import { FilterRail } from '../components/FilterRail';
 import { ResultsHeader } from '../components/ResultsHeader';
 import { ResultsTable } from '../components/ResultsTable';
+import { SearchBox } from '../components/SearchBox';
 import { EmptyState, ListStatus, StaleBanner } from '../components/ResultStates';
 import {
   CARDS_MEDIA_QUERY,
@@ -17,7 +18,7 @@ import { emptyFilters, type ScreenerFilters } from '../domain/filters';
 import { DEFAULT_SORT, type ScreenerSort } from '../domain/sort';
 import { clearAll } from '../domain/tags';
 import type { DataAgeSource } from '../domain/priceAge';
-import type { BondPageView } from '../domain/viewTypes';
+import type { BondPageView, BondView } from '../domain/viewTypes';
 import { loadPreferences, savePreferences, type Preferences } from '../state/preferences';
 import {
   createQueryLifecycle,
@@ -27,6 +28,7 @@ import {
 import { createUrlWriter, readBond, readFilters, writeFilters, type UrlWriter } from '../state/url';
 import { BondScreen } from './BondScreen';
 import { RowCashFlowLoader } from './RowCashFlowLoader';
+import { VolumeDialog } from './VolumeDialog';
 import type { AppDeps } from './deps';
 import { useLifecycleState, useMediaQuery } from './hooks';
 
@@ -79,6 +81,7 @@ function Screener({ deps, lifecycle, landing }: ScreenerProps) {
   const { inputs, list, paging, facets, groups } = useLifecycleState(lifecycle);
   const [preferences, setPreferences] = useState(landing.preferences);
   const [filtersHidden, setFiltersHidden] = useState(false);
+  const [chartBond, setChartBond] = useState<BondView | null>(null);
   const narrow = useMediaQuery(deps.matchMedia, DRAWER_MEDIA_QUERY);
   const cards = useMediaQuery(deps.matchMedia, CARDS_MEDIA_QUERY);
   const { writer } = landing;
@@ -149,6 +152,7 @@ function Screener({ deps, lifecycle, landing }: ScreenerProps) {
         paging={paging}
         createObserver={deps.createObserver}
         copyText={deps.copyText}
+        onShowVolume={setChartBond}
         renderCashFlow={(bond) => <RowCashFlowLoader deps={deps} isin={bond.isin} />}
       />
     );
@@ -180,7 +184,25 @@ function Screener({ deps, lifecycle, landing }: ScreenerProps) {
       narrow={narrow}
       filtersHidden={filtersHidden}
       matching={facets.data?.totals.matching ?? null}
-      header={
+      search={
+        <SearchBox
+          filters={inputs.filters}
+          issuers={facets.data?.issuers ?? null}
+          onChange={changeFilters}
+        />
+      }
+      dialog={
+        chartBond && (
+          <VolumeDialog
+            deps={deps}
+            bond={chartBond}
+            onClose={() => {
+              setChartBond(null);
+            }}
+          />
+        )
+      }
+      notices={
         <>
           <StaleBanner
             {...dataAge(page ?? facets.data)}
@@ -196,13 +218,15 @@ function Screener({ deps, lifecycle, landing }: ScreenerProps) {
               }}
             />
           )}
-          <ResultsHeader
-            filters={inputs.filters}
-            facets={facets.data}
-            onChange={changeFilters}
-            options={toolbar}
-          />
         </>
+      }
+      header={
+        <ResultsHeader
+          filters={inputs.filters}
+          facets={facets.data}
+          onChange={changeFilters}
+          options={toolbar}
+        />
       }
       rail={
         <FilterRail

@@ -25,7 +25,7 @@ export interface LiquidityChartProps {
   /** volumes is the last answer, kept while another query loads. */
   readonly volumes: VolumesView | null;
   /** issuerBondCount is the bonds of the bond's issuer, or null without an issuer name. */
-  readonly issuerBondCount: number | null;
+  readonly issuerBondCount: number | 'all' | null;
   readonly onChange: (query: ChartQuery) => void;
   readonly onRetry: () => void;
 }
@@ -83,7 +83,9 @@ export function LiquidityChart(props: LiquidityChartProps) {
             />{' '}
             {issuerBondCount === null
               ? 'All the issuer’s bonds (no issuer name on record)'
-              : `All ${formatNumber(issuerBondCount)} of the issuer’s bonds`}
+              : issuerBondCount === 'all'
+                ? 'All the issuer’s bonds'
+                : `All ${formatNumber(issuerBondCount)} of the issuer’s bonds`}
           </label>
         </fieldset>
         <label htmlFor={periodId}>Over</label>{' '}
@@ -169,6 +171,29 @@ export function LiquidityChart(props: LiquidityChartProps) {
             )}
           </figure>
           <p className="liquidity-statistics">{liquidityText(volumes)}</p>
+          <details className="liquidity-table">
+            <summary>Show as a table</summary>
+            <table className="bond-table">
+              <thead>
+                <tr>
+                  <th scope="col">Days</th>
+                  <th scope="col">Bonds traded</th>
+                </tr>
+              </thead>
+              <tbody>
+                {volumes.bars.map((bar) => (
+                  <tr key={bar.firstDay}>
+                    <th scope="row">
+                      {bar.firstDay === bar.lastDay
+                        ? formatDate(bar.firstDay)
+                        : `${formatDate(bar.firstDay)} to ${formatDate(bar.lastDay)}`}
+                    </th>
+                    <td>{formatNumber(bar.units)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </details>
         </>
       )}
     </div>

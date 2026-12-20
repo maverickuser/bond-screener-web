@@ -42,6 +42,11 @@ export interface ScreenerLayoutProps {
   readonly filtersHidden: boolean;
   readonly matching: number | null;
   readonly header: ReactNode;
+  /** search renders beside the title, and notices under them, across the whole page. */
+  readonly search?: ReactNode;
+  readonly notices?: ReactNode;
+  /** dialog is a modal over the page, which is inert while it is shown. */
+  readonly dialog?: ReactNode;
   /** toolbar renders after the header; App passes it to the header's results bar instead. */
   readonly toolbar?: ReactNode;
   readonly rail: ReactNode;
@@ -70,6 +75,7 @@ export function Footer() {
  */
 export function ScreenerLayout(props: ScreenerLayoutProps) {
   const { narrow, filtersHidden, matching, header, toolbar, rail, results } = props;
+  const { search, notices, dialog } = props;
   const [drawerOpen, setDrawerOpen] = useState(false);
   const filtersButtonRef = useRef<HTMLButtonElement>(null);
   const asideRef = useRef<HTMLElement>(null);
@@ -121,7 +127,7 @@ export function ScreenerLayout(props: ScreenerLayoutProps) {
 
   return (
     <div className="screener">
-      <div className="screener-page" inert={open || glossaryOpen}>
+      <div className="screener-page" inert={open || glossaryOpen || Boolean(dialog)}>
         {narrow && (
           <button
             type="button"
@@ -136,6 +142,25 @@ export function ScreenerLayout(props: ScreenerLayoutProps) {
             Filters
           </button>
         )}
+        <header className="site-top">
+          <div className="site-title">
+            <h1>Bond Screener</h1>
+            {search}
+            <button
+              type="button"
+              className="glossary-button"
+              ref={glossaryButtonRef}
+              aria-haspopup="dialog"
+              aria-expanded={glossaryOpen}
+              onClick={() => {
+                setGlossaryOpen(true);
+              }}
+            >
+              {GLOSSARY_BUTTON_LABEL}
+            </button>
+          </div>
+          {notices}
+        </header>
         <div className="screener-body">
           {!narrow && !filtersHidden && (
             <aside className="rail-column" aria-label="Filters" ref={asideRef} tabIndex={-1}>
@@ -143,21 +168,6 @@ export function ScreenerLayout(props: ScreenerLayoutProps) {
             </aside>
           )}
           <main className="results-column">
-            <div className="site-title">
-              <h1>Bond Screener</h1>
-              <button
-                type="button"
-                className="glossary-button"
-                ref={glossaryButtonRef}
-                aria-haspopup="dialog"
-                aria-expanded={glossaryOpen}
-                onClick={() => {
-                  setGlossaryOpen(true);
-                }}
-              >
-                {GLOSSARY_BUTTON_LABEL}
-              </button>
-            </div>
             {header}
             {toolbar}
             {results}
@@ -166,6 +176,7 @@ export function ScreenerLayout(props: ScreenerLayoutProps) {
         <Footer />
       </div>
       {glossaryOpen && <GlossaryDialog onClose={closeGlossary} />}
+      {dialog}
       {open && (
         <FilterDrawer matching={matching} onClose={closeDrawer}>
           {rail}
