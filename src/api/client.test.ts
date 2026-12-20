@@ -58,10 +58,20 @@ function volumesBody(): VolumesView {
     period: '3M',
     bucket: 'DAY',
     firstDay: '2026-08-28',
+    lastDay: '2026-11-27',
     bondCount: 1,
     totalUnits: 40,
-    bars: [{ firstDay: '2026-11-27', lastDay: '2026-11-27', units: 40, heightPercent: 100 }],
+    bars: [
+      {
+        firstDay: '2026-11-27',
+        lastDay: '2026-11-27',
+        units: 40,
+        heightPercent: 100,
+        inRange: null,
+      },
+    ],
     band: { low: 40, high: 40, lowPercent: 100, highPercent: 100 },
+    range: null,
     statistics: {
       firstTradedDay: '2026-11-27',
       marketDays: 1,

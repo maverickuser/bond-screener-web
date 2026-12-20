@@ -263,6 +263,8 @@ export interface VolumeBarView {
   readonly lastDay: IsoDate;
   readonly units: number;
   readonly heightPercent: number;
+  /** inRange says whether the bar is within the reader's range; null without one. */
+  readonly inRange: boolean | null;
 }
 
 /** LiquidityStatisticsView is a volume series' trading days, counted from its first traded day. */
@@ -279,9 +281,11 @@ export interface VolumesView {
   readonly latestTradeDate: IsoDate;
   readonly asOfDate: IsoDate;
   readonly scope: VolumeScope;
-  readonly period: SeriesPeriod;
+  /** period is null when the reader chose the days. */
+  readonly period: SeriesPeriod | null;
   readonly bucket: VolumeBucket;
   readonly firstDay: IsoDate;
+  readonly lastDay: IsoDate;
   readonly bondCount: number;
   readonly totalUnits: number;
   readonly bars: readonly VolumeBarView[];
@@ -290,6 +294,12 @@ export interface VolumesView {
     readonly high: number;
     readonly lowPercent: number;
     readonly highPercent: number;
+  } | null;
+  readonly range: {
+    readonly min: number | null;
+    readonly max: number | null;
+    readonly barsInRange: number;
+    readonly barCount: number;
   } | null;
   readonly statistics: LiquidityStatisticsView;
 }

@@ -155,7 +155,8 @@ button,
 select,
 input[type='text'],
 input[type='search'],
-input[type='number'] {
+input[type='number'],
+input[type='date'] {
   border: 1px solid var(--border);
   border-radius: 0.5rem;
   background: var(--bg);
@@ -1762,4 +1763,35 @@ th.col-volume select {
 .chart-dialog-body {
   overflow: auto;
   padding: 0 1rem 1rem;
+}
+
+/* The chart's own dates and range (decision 0016): bars outside the range are faded */
+.chart-filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 0.5rem 1rem;
+}
+.chart-filters fieldset {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  border: 0;
+  margin: 0;
+  padding: 0;
+}
+.chart-entry {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+}
+.chart-entry input {
+  min-height: 2.25rem;
+}
+.chart-entry input[type='number'] {
+  width: 7rem;
+}
+.liquidity-bar-out {
+  background: transparent;
+  border: 1px solid var(--accent);
 }

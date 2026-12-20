@@ -905,10 +905,20 @@ describe('U-WEB-26: the liquidity chart wiring (decision 0007)', () => {
       period,
       bucket: 'DAY',
       firstDay: '2026-08-28',
+      lastDay: '2026-11-27',
       bondCount: scope === 'BOND' ? 1 : 4,
       totalUnits: 40,
-      bars: [{ firstDay: '2026-11-27', lastDay: '2026-11-27', units: 40, heightPercent: 100 }],
+      bars: [
+        {
+          firstDay: '2026-11-27',
+          lastDay: '2026-11-27',
+          units: 40,
+          heightPercent: 100,
+          inRange: null,
+        },
+      ],
       band: null,
+      range: null,
       statistics: {
         firstTradedDay: '2026-11-27',
         marketDays: 1,

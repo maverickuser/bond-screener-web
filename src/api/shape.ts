@@ -163,12 +163,24 @@ const volumes = shape({
   latestTradeDate: text,
   asOfDate: text,
   scope: text,
-  period: text,
+  period: nullable(text),
   bucket: text,
   firstDay: text,
+  lastDay: text,
   bondCount: num,
   totalUnits: num,
-  bars: listOf(shape({ firstDay: text, lastDay: text, units: num, heightPercent: num })),
+  bars: listOf(
+    shape({
+      firstDay: text,
+      lastDay: text,
+      units: num,
+      heightPercent: num,
+      inRange: nullable(flag),
+    }),
+  ),
+  range: nullable(
+    shape({ min: nullable(num), max: nullable(num), barsInRange: num, barCount: num }),
+  ),
   band: nullable(shape({ low: num, high: num, lowPercent: num, highPercent: num })),
   statistics: shape({
     firstTradedDay: nullable(text),

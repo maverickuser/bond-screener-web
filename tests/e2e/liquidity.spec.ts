@@ -152,7 +152,7 @@ for (const theme of ['light', 'dark'] as const) {
     expect(results.violations).toEqual([]);
     // The table under the chart is a Tab stop of the dialog, and closing returns to the figure
     const summary = dialog.locator('.liquidity-table summary');
-    await dialog.getByLabel('Bars').focus();
+    await dialog.getByRole('button', { name: 'Clear' }).focus();
     await page.keyboard.press('Tab');
     await expect(summary).toBeFocused();
     await page.keyboard.press('Escape');
@@ -160,3 +160,21 @@ for (const theme of ['light', 'dark'] as const) {
     await expect(page.locator('.volume-link').first()).toBeFocused();
   });
 }
+
+test('I-WEB-21: chosen days and a volume range are sent on Apply (decision 0016)', async ({
+  page,
+  baseURL,
+}) => {
+  const traffic = await openScreener(page, originOf(baseURL), undefined, {
+    path: `/?bond=${DETAIL_ISIN}`,
+  });
+  const chart = page.locator('.chart-filters');
+  await chart.getByLabel('From').fill('2026-10-01');
+  await chart.getByLabel('At least').fill('5');
+  await chart.getByRole('button', { name: 'Apply' }).click();
+
+  await expect
+    .poll(() => traffic.calls.filter((call) => call.endpoint === 'volumes').length)
+    .toBe(2);
+  await expect(page.getByLabel('Over')).toHaveValue('');
+});

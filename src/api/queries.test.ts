@@ -139,6 +139,19 @@ describe('volume series requests (decision 0007)', () => {
     expect(volumesUrl({ isin: 'A/B', scope: 'ISSUER', period: '1W', bucket: 'WEEK' })).toBe(
       '/v1/screener/bonds/A%2FB/volumes?bucket=WEEK&period=1W&scope=ISSUER',
     );
+    // U-WEB-35: chosen days replace the period, and unset entries are left out
+    expect(
+      volumesUrl({
+        isin: 'INE831R08076',
+        scope: 'BOND',
+        period: '1W',
+        bucket: 'DAY',
+        from: '2026-10-01',
+        to: '',
+        minUnits: '5',
+        maxUnits: '',
+      }),
+    ).toBe('/v1/screener/bonds/INE831R08076/volumes?from=2026-10-01&minUnits=5');
   });
 });
 

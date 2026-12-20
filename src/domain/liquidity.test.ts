@@ -7,7 +7,7 @@ import type { LiquidityStatisticsView, VolumesView } from './viewTypes';
 
 /** BARS is one bar, so the series has something to describe. */
 const BARS: VolumesView['bars'] = [
-  { firstDay: '2026-11-27', lastDay: '2026-11-27', units: 5, heightPercent: 100 },
+  { firstDay: '2026-11-27', lastDay: '2026-11-27', units: 5, heightPercent: 100, inRange: null },
 ];
 
 /** STATS are statistics with a first traded day. */
