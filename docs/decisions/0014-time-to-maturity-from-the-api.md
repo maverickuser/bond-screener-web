@@ -13,4 +13,4 @@ Word `timeToMaturity` as sent: "Matures today", "N days left" (under 60 days), "
 
 ## Consequences
 
-LLD 3.1 changes; U-WEB tests of `format` and `cells` and the mock fixtures carry the new field. The API must be deployed before the site.
+LLD 3.1 changes; U-WEB tests of `format` and `cells` and the mock fixtures carry the new field. The API must be deployed before the site, which rejects a bond without the field; in a rollback, revert the site first.
