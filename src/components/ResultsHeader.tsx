@@ -6,7 +6,6 @@ import { activePresetOf, applyPreset, PRESET_LABELS, PRESETS } from '../domain/p
 import { activeTags, clearAll, removeTag } from '../domain/tags';
 import type { FacetsView } from '../domain/viewTypes';
 import type { ReactNode } from 'react';
-import { SearchBox } from './SearchBox';
 
 /** ResultsHeaderProps describe the filters, the facets (null before the first response) and the change. */
 export interface ResultsHeaderProps {
@@ -60,7 +59,7 @@ function MatchSummary({ totals }: { readonly totals: FacetsView['totals'] | null
 }
 
 /**
- * ResultsHeader renders two rows (decision 0010), the search box beside the preset buttons (pressed while their filters are the
+ * ResultsHeader renders two rows (decision 0010), the preset buttons (pressed while their filters are the
  * current ones; a click on the active preset clears it), then the match summary (empty until facets
  * load) beside the options App passes (the toolbar),
  * and one remove button per active tag followed by "Clear all" while any filter is set. Every action
@@ -72,7 +71,6 @@ export function ResultsHeader({ filters, facets, onChange, options }: ResultsHea
   return (
     <header className="results-header">
       <div className="results-find">
-        <SearchBox filters={filters} issuers={facets?.issuers ?? null} onChange={onChange} />
         <div className="presets" role="group" aria-label="Presets">
           {PRESETS.map((preset) => (
             <button

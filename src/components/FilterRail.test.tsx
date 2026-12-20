@@ -369,3 +369,27 @@ describe('U-WEB-24 FilterRail price and credit enhancement', () => {
     expect(onChange).toHaveBeenCalledWith({ ...emptyFilters(), creditEnhanced: true });
   });
 });
+
+describe('U-WEB-34 rail sections open and close', () => {
+  const summaryOf = (title: string) =>
+    screen.getByRole('heading', { name: title }).closest('summary') as HTMLElement;
+  const isOpen = (title: string) => summaryOf(title).closest('details')?.open;
+
+  it('starts with rating, price and issuer open and no count with nothing chosen', () => {
+    renderRail();
+    expect(['Credit rating', 'Price', 'Issuer'].map(isOpen)).toEqual([true, true, true]);
+    expect(['Coupon', 'Time to maturity', 'More filters'].map(isOpen)).toEqual([
+      false,
+      false,
+      false,
+    ]);
+    expect(document.querySelectorAll('.rail-count')).toHaveLength(0);
+  });
+
+  it('opens a section with something chosen and counts it', () => {
+    renderRail({ ...emptyFilters(), coupon: ['9', '16'], structures: [STRUCTURES[0]] });
+    expect(isOpen('Coupon')).toBe(true);
+    expect(summaryOf('Coupon').textContent).toBe('Coupon1 chosen');
+    expect(summaryOf('Interest payout and structure').textContent).toContain('1 chosen');
+  });
+});

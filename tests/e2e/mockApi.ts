@@ -371,6 +371,15 @@ export async function openScreener(
     await page.clock.setFixedTime(now);
   }
   const traffic = await mockScreenerApi(page, origin, options);
+  // Most specs use filters in sections that start closed: open every section as it appears
+  await page.addInitScript(() => {
+    new MutationObserver(() => {
+      for (const details of document.querySelectorAll('.rail-section > details:not([data-seen])')) {
+        details.setAttribute('data-seen', '');
+        details.setAttribute('open', '');
+      }
+    }).observe(document, { childList: true, subtree: true });
+  });
   await page.goto(options.path ?? '/');
   return traffic;
 }

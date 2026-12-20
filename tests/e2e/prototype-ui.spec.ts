@@ -80,3 +80,24 @@ test('I-WEB-15: the start note and rating pills show in the list, and How to buy
   await expect(card).toContainText('place a limit order');
   await expect(card.getByRole('button', { name: 'Copy ISIN' })).toBeVisible();
 });
+
+test('I-WEB-15: a closed filter section shows an arrow, and its info popover stays on screen', async ({
+  page,
+  baseURL,
+}) => {
+  await openScreener(page, originOf(baseURL));
+  const button = page.locator('.rail-section > .info > .info-button').first();
+  await button.click();
+  const popover = page.locator('.rail-section > .info > .info-popover');
+  const box = await popover.boundingBox();
+  const rail = await page.locator('.rail-column').boundingBox();
+  expect(box?.x).toBeGreaterThanOrEqual(rail?.x ?? 0);
+  expect((box?.x ?? 0) + (box?.width ?? 0)).toBeLessThanOrEqual(
+    (rail?.x ?? 0) + (rail?.width ?? 0),
+  );
+  const arrow = await page
+    .locator('.rail-section summary')
+    .first()
+    .evaluate((element) => getComputedStyle(element, '::before').content);
+  expect(arrow).toContain('▸');
+});

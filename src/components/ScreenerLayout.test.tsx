@@ -70,9 +70,10 @@ describe('ScreenerLayout', () => {
     const aside = screen.getByRole('complementary', { name: 'Filters' });
     expect(within(aside).getByRole('spinbutton', { name: 'Coupon rate minimum' })).toBeTruthy();
     expect(within(screen.getByRole('main')).getByText('Results')).toBeTruthy();
-    expect(screen.getByRole('main').textContent).toBe(
-      'Bond ScreenerNew to bonds? Learn the termsHeaderToolbarResults',
+    expect(screen.getByRole('banner').textContent).toBe(
+      'Bond ScreenerNew to bonds? Learn the terms',
     );
+    expect(screen.getByRole('main').textContent).toBe('HeaderToolbarResults');
     expect(screen.queryByRole('button', { name: 'Filters' })).toBeNull();
   });
 

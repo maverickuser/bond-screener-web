@@ -4,7 +4,8 @@
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { BondDetailView, BondView } from '../domain/viewTypes';
-import { ROW_QUANTITY_HINT, RowCashFlow, type RowCashFlowProps } from './RowCashFlow';
+import { QUANTITY_HINT as ROW_QUANTITY_HINT } from './QuantityBox';
+import { RowCashFlow, type RowCashFlowProps } from './RowCashFlow';
 
 afterEach(() => {
   cleanup();

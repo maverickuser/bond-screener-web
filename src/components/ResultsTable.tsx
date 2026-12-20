@@ -88,6 +88,8 @@ export interface ResultsTableProps {
   readonly copyText?: ((text: string) => Promise<void>) | undefined;
   /** renderCashFlow renders an open row's Cash flow section (decision 0008); app wires its calls. */
   readonly renderCashFlow?: ((bond: BondView) => ReactNode) | undefined;
+  /** onShowVolume opens the trading chart of a bond from its volume figure. */
+  readonly onShowVolume?: ((bond: BondView, opener: HTMLElement) => void) | undefined;
 }
 
 /** RowContext is what every row needs: shown columns, layout, as-of date and the open details. */
@@ -99,6 +101,7 @@ interface RowContext {
   readonly toggle: (isin: string) => void;
   readonly copyText: ((text: string) => Promise<void>) | undefined;
   readonly renderCashFlow: ((bond: BondView) => ReactNode) | undefined;
+  readonly onShowVolume: ((bond: BondView, opener: HTMLElement) => void) | undefined;
 }
 
 /** PeriodSelect renders the traded-volume period select (AC-12). */
@@ -140,11 +143,32 @@ function BondName({ bond }: { readonly bond: BondView }) {
  * design's two-line cell). The " · " between them is visually hidden, so the cell's text, and what
  * a screen reader reads, is still the cell text.
  */
-function BondCell(props: { readonly id: ColumnId; readonly bond: BondView }) {
+function BondCell(props: {
+  readonly id: ColumnId;
+  readonly bond: BondView;
+  readonly onShowVolume?: ((bond: BondView, opener: HTMLElement) => void) | undefined;
+}) {
   if (props.id === 'rating') {
     return <RatingPill rating={props.bond.rating} />;
   }
   const { main, sub } = bondCellParts(props.id, props.bond);
+  const { bond, onShowVolume } = props;
+  if (props.id === 'volume' && onShowVolume !== undefined) {
+    return (
+      <button
+        type="button"
+        className="volume-link"
+        aria-label={`${main} traded: show the trading chart of ${bondCellText('bond', bond)}, ${bond.isin}`}
+        onClick={(event) => {
+          // The row's own click opens its detail: a volume figure opens the chart only
+          event.stopPropagation();
+          onShowVolume(bond, event.currentTarget);
+        }}
+      >
+        {main}
+      </button>
+    );
+  }
   return (
     <>
       <span className="cell-main">{main}</span>
@@ -223,7 +247,7 @@ function BondRow({
             <div key={id}>
               <dt>{COLUMNS[id].cardLabel}</dt>
               <dd>
-                <BondCell id={id} bond={bond} />
+                <BondCell id={id} bond={bond} onShowVolume={ctx.onShowVolume} />
               </dd>
             </div>
           ))}
@@ -242,7 +266,7 @@ function BondRow({
                 <BondName bond={bond} />
               </RowToggle>
             ) : (
-              <BondCell id={id} bond={bond} />
+              <BondCell id={id} bond={bond} onShowVolume={ctx.onShowVolume} />
             )}
           </td>
         ))}
@@ -581,6 +605,7 @@ export function ResultsTable(props: ResultsTableProps) {
     idPrefix,
     copyText: props.copyText,
     renderCashFlow: props.renderCashFlow,
+    onShowVolume: props.onShowVolume,
     isOpen: (isin) => openIsins.has(isin),
     toggle: (isin) => {
       setOpenIsins((current) => {

@@ -148,7 +148,7 @@ test('I-WEB-19: the Cash flows show the purchase rows and plain words for 1, the
     CAVEAT,
   ]);
 
-  await page.locator('#bond-cash-flows input.bond-quantity').fill('4');
+  await page.locator('#bond-cash-flows .row-quantity input').fill('4');
   await expect(page.locator('#bond-cash-flows .purchase-summary h3').first()).toHaveText(
     'For 4 bonds',
   );
@@ -270,7 +270,7 @@ for (const theme of ['light', 'dark'] as const) {
   }) => {
     await page.emulateMedia({ colorScheme: theme });
     await openBond(page, baseURL, DETAIL_ISIN);
-    await page.locator('#bond-cash-flows input.bond-quantity').fill('4');
+    await page.locator('#bond-cash-flows .row-quantity input').fill('4');
     await expect(plainWords(page).first()).toContainText('for 4 bonds');
     await expect(page.locator('#bond-trading .liquidity-statistics')).toBeVisible();
     const results = await new AxeBuilder({ page }).analyze();

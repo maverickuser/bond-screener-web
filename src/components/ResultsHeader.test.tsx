@@ -144,15 +144,4 @@ describe('U-WEB-09 ResultsHeader', () => {
     expect(screen.queryByRole('list', { name: 'Active filters' })).toBeNull();
     expect(screen.queryByRole('button', { name: 'Clear all' })).toBeNull();
   });
-
-  it('places the search box, which suggests the facets issuers', () => {
-    const onChange = renderHeader(
-      { ...emptyFilters(), q: 'hdfc' },
-      facetsWith({ matching: 3, ratedAOrBetter: 3, issuers: 1 }),
-    );
-
-    fireEvent.click(screen.getByRole('button', { name: 'HDFC Bank Limited 3 bonds' }));
-
-    expect(onChange.mock.calls).toEqual([[{ ...emptyFilters(), issuers: ['HDFC Bank Limited'] }]]);
-  });
 });

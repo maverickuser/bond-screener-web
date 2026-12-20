@@ -5,7 +5,8 @@
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { BondDetailView, BondPageView, BondView } from '../domain/viewTypes';
-import { BondPage, QUANTITY_HINT, SECTIONS, type BondPageProps } from './BondPage';
+import { BondPage, SECTIONS, type BondPageProps } from './BondPage';
+import { QUANTITY_HINT } from './QuantityBox';
 
 afterEach(() => {
   cleanup();
@@ -53,6 +54,7 @@ const DETAIL: BondDetailView = {
     issuerBondCount: 3,
     periods: [
       { period: '1W', bond: 0, issuer: 12 },
+      { period: '1M', bond: 1, issuer: 4200 },
       { period: '6M', bond: 1400, issuer: null },
     ],
   },
@@ -116,6 +118,14 @@ function section(name: string): HTMLElement {
 }
 
 describe('U-WEB-25: the bond page (decision 0006)', () => {
+  it('U-WEB-34: shows the time left under Matures and the month’s trades in How to buy', () => {
+    renderPage();
+    expect(document.querySelector('.bond-key')?.textContent).toContain('2.5 yrs left');
+    const trend = screen.getByRole('link', { name: 'See the trend' });
+    expect(trend.getAttribute('href')).toBe('#bond-trading');
+    expect(trend.parentElement?.textContent).toMatch(/bonds? traded in the month to /);
+  });
+
   it('shows the bar with the bond name and a tab to every section', () => {
     renderPage();
     const bar = screen.getByRole('banner');
@@ -271,6 +281,7 @@ describe('U-WEB-25: the bond page (decision 0006)', () => {
     expect(rows.map((row) => row.textContent)).toEqual([
       'PeriodThis bondAll 3 of the issuer’s bonds',
       '1 week012',
+      '1 month14,200',
       '6 months1,400Not on record',
     ]);
     cleanup();
@@ -363,9 +374,12 @@ describe('U-WEB-25: the bond page (decision 0006)', () => {
   it('lists the issuer’s bonds with this one marked and a link to all of them', () => {
     renderPage();
     const issuer = section('Bonds from this issuer');
-    const items = within(issuer).getAllByRole('listitem');
+    const items = within(issuer).getAllByRole('row').slice(1);
     expect(items[0]?.getAttribute('aria-current')).toBe('page');
     expect(items[0]?.textContent).toContain('INE831R08076 (this bond)');
+    expect(issuer.textContent).toContain(
+      'Traded across all of this issuer’s bonds in the month to',
+    );
     expect(
       within(items[1] as HTMLElement)
         .getByRole('link')

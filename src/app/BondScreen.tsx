@@ -4,12 +4,13 @@
 import { useEffect, useState } from 'react';
 import { ApiError } from '../api/errors';
 import { BondPage, type BondPageStatus } from '../components/BondPage';
-import { DEFAULT_CHART, LiquidityChart, type ChartQuery } from '../components/LiquidityChart';
+import { LiquidityChart } from '../components/LiquidityChart';
 import { parseQuantity } from '../domain/bondPage';
 import { emptyFilters } from '../domain/filters';
 import { DEFAULT_VOLUME_PERIOD } from '../domain/volumePeriod';
-import type { BondDetailView, BondPageView, VolumesView } from '../domain/viewTypes';
+import type { BondDetailView, BondPageView } from '../domain/viewTypes';
 import type { AppDeps } from './deps';
+import { useVolumeChart } from './useVolumeChart';
 
 /** QUANTITY_DEBOUNCE_MS is how long the page waits after the last keystroke before asking again. */
 export const QUANTITY_DEBOUNCE_MS = 300;
@@ -31,12 +32,6 @@ export function BondScreen({ deps, isin }: BondScreenProps) {
   const [issuerFailed, setIssuerFailed] = useState(false);
   const [issuerAttempt, setIssuerAttempt] = useState(0);
   const issuerName = detail?.bond.issuerName ?? null;
-  const [chart, setChart] = useState<ChartQuery>(DEFAULT_CHART);
-  const [chartAttempt, setChartAttempt] = useState(0);
-  const [chartStatus, setChartStatus] = useState<'loading' | 'loaded' | 'error'>('loading');
-  const [volumes, setVolumes] = useState<VolumesView | null>(null);
-  const found = detail !== null;
-
   useEffect(() => {
     const controller = new AbortController();
     setStatus('loading');
@@ -94,30 +89,9 @@ export function BondScreen({ deps, isin }: BondScreenProps) {
     };
   }, [deps, issuerName, issuerAttempt]);
 
+  const found = detail !== null;
   // The chart is asked for once the bond is known, so an ISIN outside the universe sends one call
-  useEffect(() => {
-    if (!found) {
-      return undefined;
-    }
-    const controller = new AbortController();
-    setChartStatus('loading');
-    deps.client.getVolumes({ isin, ...chart }, controller.signal).then(
-      (answer) => {
-        if (!controller.signal.aborted) {
-          setVolumes(answer);
-          setChartStatus('loaded');
-        }
-      },
-      () => {
-        if (!controller.signal.aborted) {
-          setChartStatus('error');
-        }
-      },
-    );
-    return () => {
-      controller.abort();
-    };
-  }, [deps, isin, chart, chartAttempt, found]);
+  const chart = useVolumeChart(deps, isin, found);
 
   useEffect(() => {
     const parsed = parseQuantity(quantityText);
@@ -151,14 +125,8 @@ export function BondScreen({ deps, isin }: BondScreenProps) {
       copyText={deps.copyText}
       liquidity={
         <LiquidityChart
-          query={chart}
-          status={chartStatus}
-          volumes={volumes}
+          {...chart}
           issuerBondCount={issuerName === null ? null : (detail?.trading.issuerBondCount ?? null)}
-          onChange={setChart}
-          onRetry={() => {
-            setChartAttempt((count) => count + 1);
-          }}
         />
       }
     />
