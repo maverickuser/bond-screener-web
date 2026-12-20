@@ -436,6 +436,11 @@ export interface components {
             /** @description Units traded on that day. */
             readonly tradedVolume: number | null;
         };
+        readonly ScreenerTimeToMaturity: {
+            readonly value: number;
+            /** @enum {string} */
+            readonly unit: "DAYS" | "MONTHS" | "YEARS";
+        };
         readonly ScreenerBond: {
             readonly isin: string;
             readonly issuerName: string | null;
@@ -452,6 +457,8 @@ export interface components {
             /** Format: date */
             readonly redemptionDate: string | null;
             readonly matured: boolean;
+            /** @description Time from asOfDate to redemptionDate: DAYS when under 60 (0 on the day), else whole calendar MONTHS when under 12, else YEARS to one decimal; null without redemptionDate or once matured (since 1.6.0). */
+            readonly timeToMaturity: components["schemas"]["ScreenerTimeToMaturity"] | null;
             readonly lastTrade: components["schemas"]["ScreenerLastTrade"];
             /** @description Units over the response's volumePeriod. */
             readonly tradedVolume: number;
