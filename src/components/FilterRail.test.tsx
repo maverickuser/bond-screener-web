@@ -370,7 +370,7 @@ describe('U-WEB-24 FilterRail price and credit enhancement', () => {
   });
 });
 
-describe('U-WEB-18 rail sections open and close', () => {
+describe('U-WEB-34 rail sections open and close', () => {
   const summaryOf = (title: string) =>
     screen.getByRole('heading', { name: title }).closest('summary') as HTMLElement;
   const isOpen = (title: string) => summaryOf(title).closest('details')?.open;

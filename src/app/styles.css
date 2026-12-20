@@ -1681,7 +1681,7 @@ th.col-volume select {
 .site-top .site-title {
   display: flex;
   flex-wrap: wrap;
-  align-items: center;
+  align-items: flex-start;
   gap: 0.75rem 1.75rem;
 }
 .site-top .search-box {
@@ -1709,6 +1709,18 @@ th.col-volume select {
   min-height: 2.75rem;
   padding-right: 2rem;
   cursor: pointer;
+}
+.rail-section summary::before {
+  content: '▸';
+  content: '▸' / '';
+  color: var(--accent);
+}
+.rail-section details[open] > summary::before {
+  transform: rotate(90deg);
+}
+.rail-section > .info > .info-popover {
+  right: 0;
+  left: auto;
 }
 .rail-section summary h2 {
   margin: 0;

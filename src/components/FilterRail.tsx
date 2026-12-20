@@ -1,6 +1,6 @@
 // The filter rail (LLD 4.2, AC-4, AC-5, AC-7): the design's sections of chips, ranges, the issuer
 // filter, the two flags and the disabled "needs data" entries. Every count comes from the facets.
-import { useId, useState, type ReactNode } from 'react';
+import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import {
   BACKINGS,
   INTEREST_FREQUENCIES,
@@ -123,10 +123,17 @@ function RailSection({
 }) {
   const headingId = useId();
   const [initiallyOpen] = useState(open || chosen > 0);
+  const detailsRef = useRef<HTMLDetailsElement>(null);
+  const active = chosen > 0;
+  // A preset or Back that chooses something in a closed section opens it
+  useEffect(() => {
+    if (active && detailsRef.current !== null) {
+      detailsRef.current.open = true;
+    }
+  }, [active]);
   return (
     <section className="rail-section" aria-labelledby={headingId}>
-      {topic !== undefined && <InfoButton topic={topic} />}
-      <details open={initiallyOpen}>
+      <details ref={detailsRef} open={initiallyOpen}>
         <summary>
           <h2 id={headingId}>{title}</h2>
           {chosen > 0 && (
@@ -138,6 +145,8 @@ function RailSection({
         </summary>
         <div className="rail-body">{children}</div>
       </details>
+      {/* After the disclosure in Tab order, as it is placed to the title's right */}
+      {topic !== undefined && <InfoButton topic={topic} />}
     </section>
   );
 }

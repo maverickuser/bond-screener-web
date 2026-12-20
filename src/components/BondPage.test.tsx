@@ -118,7 +118,7 @@ function section(name: string): HTMLElement {
 }
 
 describe('U-WEB-25: the bond page (decision 0006)', () => {
-  it('shows the time left under Matures and the month’s trades in How to buy', () => {
+  it('U-WEB-34: shows the time left under Matures and the month’s trades in How to buy', () => {
     renderPage();
     expect(document.querySelector('.bond-key')?.textContent).toContain('2.5 yrs left');
     const trend = screen.getByRole('link', { name: 'See the trend' });

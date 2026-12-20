@@ -30,13 +30,16 @@ export interface LiquidityChartProps {
   readonly onRetry: () => void;
 }
 
+/** daysText names one bar's days: a single date, or its first and last. */
+function daysText(firstDay: string, lastDay: string): string {
+  return firstDay === lastDay
+    ? formatDate(firstDay)
+    : `${formatDate(firstDay)} to ${formatDate(lastDay)}`;
+}
+
 /** barText names one bar for assistive technology: its days and the units traded. */
 function barText(firstDay: string, lastDay: string, units: number): string {
-  const days =
-    firstDay === lastDay
-      ? formatDate(firstDay)
-      : `${formatDate(firstDay)} to ${formatDate(lastDay)}`;
-  return `${days}: ${formatNumber(units)} traded`;
+  return `${daysText(firstDay, lastDay)}: ${formatNumber(units)} traded`;
 }
 
 /** summaryText describes the series in one sentence, as the API sent it. */
@@ -174,6 +177,7 @@ export function LiquidityChart(props: LiquidityChartProps) {
           <details className="liquidity-table">
             <summary>Show as a table</summary>
             <table className="bond-table">
+              <caption>{summaryText(volumes)}</caption>
               <thead>
                 <tr>
                   <th scope="col">Days</th>
@@ -183,11 +187,7 @@ export function LiquidityChart(props: LiquidityChartProps) {
               <tbody>
                 {volumes.bars.map((bar) => (
                   <tr key={bar.firstDay}>
-                    <th scope="row">
-                      {bar.firstDay === bar.lastDay
-                        ? formatDate(bar.firstDay)
-                        : `${formatDate(bar.firstDay)} to ${formatDate(bar.lastDay)}`}
-                    </th>
+                    <th scope="row">{daysText(bar.firstDay, bar.lastDay)}</th>
                     <td>{formatNumber(bar.units)}</td>
                   </tr>
                 ))}

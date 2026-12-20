@@ -1,4 +1,4 @@
-// U-WEB-27: the list's chart dialog closes by Close, Esc and a click on the backdrop.
+// U-WEB-34: the list's chart dialog closes by Close, Esc and a click on the backdrop.
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ChartDialog } from './ChartDialog';

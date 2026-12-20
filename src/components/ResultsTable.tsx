@@ -89,7 +89,7 @@ export interface ResultsTableProps {
   /** renderCashFlow renders an open row's Cash flow section (decision 0008); app wires its calls. */
   readonly renderCashFlow?: ((bond: BondView) => ReactNode) | undefined;
   /** onShowVolume opens the trading chart of a bond from its volume figure. */
-  readonly onShowVolume?: ((bond: BondView) => void) | undefined;
+  readonly onShowVolume?: ((bond: BondView, opener: HTMLElement) => void) | undefined;
 }
 
 /** RowContext is what every row needs: shown columns, layout, as-of date and the open details. */
@@ -101,7 +101,7 @@ interface RowContext {
   readonly toggle: (isin: string) => void;
   readonly copyText: ((text: string) => Promise<void>) | undefined;
   readonly renderCashFlow: ((bond: BondView) => ReactNode) | undefined;
-  readonly onShowVolume: ((bond: BondView) => void) | undefined;
+  readonly onShowVolume: ((bond: BondView, opener: HTMLElement) => void) | undefined;
 }
 
 /** PeriodSelect renders the traded-volume period select (AC-12). */
@@ -146,7 +146,7 @@ function BondName({ bond }: { readonly bond: BondView }) {
 function BondCell(props: {
   readonly id: ColumnId;
   readonly bond: BondView;
-  readonly onShowVolume?: ((bond: BondView) => void) | undefined;
+  readonly onShowVolume?: ((bond: BondView, opener: HTMLElement) => void) | undefined;
 }) {
   if (props.id === 'rating') {
     return <RatingPill rating={props.bond.rating} />;
@@ -162,7 +162,7 @@ function BondCell(props: {
         onClick={(event) => {
           // The row's own click opens its detail: a volume figure opens the chart only
           event.stopPropagation();
-          onShowVolume(bond);
+          onShowVolume(bond, event.currentTarget);
         }}
       >
         {main}

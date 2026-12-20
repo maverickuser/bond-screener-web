@@ -1071,7 +1071,7 @@ describe('U-WEB-27: the row Cash flow wiring (decision 0008)', () => {
   });
 });
 
-describe('App: the list’s trading chart', () => {
+describe('U-WEB-34: the list’s trading chart', () => {
   it('opens from a volume figure without opening the row, asks for that bond’s series and closes', async () => {
     await loaded(page(['A', 'B'], 't1'));
     const figure = screen.getAllByRole('button', { name: /show the trading chart of/ })[0];
@@ -1083,5 +1083,6 @@ describe('App: the list’s trading chart', () => {
     expect(document.querySelector('.detail-row')).toBeNull();
     fireEvent.click(within(dialog).getByRole('button', { name: 'Close' }));
     expect(screen.queryByRole('dialog')).toBeNull();
+    expect(document.activeElement).toBe(figure);
   });
 });

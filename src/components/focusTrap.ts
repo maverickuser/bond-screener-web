@@ -3,7 +3,7 @@ import type { KeyboardEvent } from 'react';
 
 /** FOCUSABLE selects a dialog's enabled controls, the stops of its focus trap. */
 export const FOCUSABLE =
-  'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), [tabindex="0"]';
+  'summary, a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), [tabindex="0"]';
 
 /**
  * keepFocusInside handles Tab and Shift+Tab on a modal dialog: from its last control Tab wraps to

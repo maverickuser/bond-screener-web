@@ -150,7 +150,13 @@ for (const theme of ['light', 'dark'] as const) {
     await expect(page.locator('.detail-row, .bond-card .detail-field')).toHaveCount(0);
     const results = await new AxeBuilder({ page }).include('.chart-dialog').analyze();
     expect(results.violations).toEqual([]);
+    // The table under the chart is a Tab stop of the dialog, and closing returns to the figure
+    const summary = dialog.locator('.liquidity-table summary');
+    await dialog.getByLabel('Bars').focus();
+    await page.keyboard.press('Tab');
+    await expect(summary).toBeFocused();
     await page.keyboard.press('Escape');
     await expect(dialog).toHaveCount(0);
+    await expect(page.locator('.volume-link').first()).toBeFocused();
   });
 }
