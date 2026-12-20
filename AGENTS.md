@@ -83,12 +83,13 @@ src/
                           and dialog (Glossary.tsx), the rating pill (RatingPill.tsx), the
                           modal focus trap (focusTrap.ts), the dismissible notices (Notice.tsx), the bond page (BondPage.tsx), its
                           liquidity chart (LiquidityChart.tsx), the row detail's Cash flow
-                          section (RowCashFlow.tsx) and the purchase rows with "In plain words"
+                          section (RowCashFlow.tsx), its number-of-bonds box (QuantityBox.tsx), the list's chart dialog
+                          (ChartDialog.tsx) and the purchase rows with "In plain words"
                           that the row's Cash flow section shows; the bond page shows the two apart (PurchaseSummary.tsx)
   app/                    App.tsx (the screener page joining URL, preferences, query lifecycle and
                           components, or the bond page for ?bond=), BondScreen.tsx (the bond
                           page's details, issuer and volume series calls), RowCashFlowLoader.tsx (the
-                          row Cash flow's details calls), hooks.ts (lifecycle state, media queries), deps.ts (injected
+                          row Cash flow's details calls), VolumeDialog.tsx and useVolumeChart.ts (the chart's calls), hooks.ts (lifecycle state, media queries), deps.ts (injected
                           browser dependencies), mountApp.tsx and the main.tsx entry; styles.css (the
                           site stylesheet: Inter, light and dark palettes, reduced motion, layout,
                           component styles)

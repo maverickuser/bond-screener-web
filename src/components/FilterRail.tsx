@@ -11,7 +11,7 @@ import {
   STRUCTURES,
 } from '../domain/enums';
 import type { TopicId } from '../domain/explanations';
-import type { RangeKind, ScreenerFilters } from '../domain/filters';
+import { emptyFilters, type RangeKind, type ScreenerFilters } from '../domain/filters';
 import { formatNumber } from '../domain/format';
 import { histogramBars } from '../domain/histogram';
 import {
@@ -223,8 +223,9 @@ export function FilterRail({
       />
     );
   };
-  /** chosenRange is 1 when a range has either end typed. */
-  const chosenRange = (value: readonly string[]) => (value.every((end) => end === '') ? 0 : 1);
+  /** chosenRange is 1 when a range differs from its value with no filter. */
+  const chosenRange = (kind: 'coupon' | 'maturityYears' | 'price') =>
+    String(filters[kind]) === String(emptyFilters()[kind]) ? 0 : 1;
   return (
     <div className="filter-rail">
       <RailSection
@@ -236,10 +237,10 @@ export function FilterRail({
         {chips('ratingGrade')}
         {chips('ratingAgency')}
       </RailSection>
-      <RailSection title="Coupon" chosen={chosenRange(filters.coupon)}>
+      <RailSection title="Coupon" chosen={chosenRange('coupon')}>
         {range('coupon')}
       </RailSection>
-      <RailSection title="Price" chosen={chosenRange(filters.price)} open>
+      <RailSection title="Price" chosen={chosenRange('price')} open>
         <PriceFilter
           value={filters.price}
           edges={facets?.priceHistogram.bins.map((bin) => bin.from) ?? null}
@@ -251,7 +252,7 @@ export function FilterRail({
       </RailSection>
       <RailSection
         title="Time to maturity"
-        chosen={chosenRange(filters.maturityYears) + Number(filters.includeMatured)}
+        chosen={chosenRange('maturityYears') + Number(filters.includeMatured)}
       >
         {range('maturityYears')}
         <FlagField

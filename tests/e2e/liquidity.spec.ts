@@ -136,3 +136,21 @@ for (const theme of ['light', 'dark'] as const) {
     expect(results.violations).toEqual([]);
   });
 }
+
+for (const theme of ['light', 'dark'] as const) {
+  test(`I-WEB-17: a volume figure opens the chart dialog, clean under axe-core, in the ${theme} theme`, async ({
+    page,
+    baseURL,
+  }) => {
+    await page.emulateMedia({ colorScheme: theme });
+    await openScreener(page, originOf(baseURL));
+    await page.locator('.volume-link').first().click();
+    const dialog = page.getByRole('dialog');
+    await expect(dialog.locator('.liquidity-figure')).toBeVisible();
+    await expect(page.locator('.detail-row, .bond-card .detail-field')).toHaveCount(0);
+    const results = await new AxeBuilder({ page }).include('.chart-dialog').analyze();
+    expect(results.violations).toEqual([]);
+    await page.keyboard.press('Escape');
+    await expect(dialog).toHaveCount(0);
+  });
+}

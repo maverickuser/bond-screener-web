@@ -1676,7 +1676,7 @@ th.col-volume select {
 
 /* The top row and notices run across the page; search sits beside the title (prototype) */
 .site-top {
-  padding: 0 1rem;
+  padding: 0;
 }
 .site-top .site-title {
   display: flex;
@@ -1749,4 +1749,5 @@ th.col-volume select {
 }
 .chart-dialog-body {
   overflow: auto;
+  padding: 0 1rem 1rem;
 }

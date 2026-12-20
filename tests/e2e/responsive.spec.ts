@@ -37,7 +37,7 @@ test('I-WEB-10: at 700 px rows are cards with labelled fields, and at 701 px a t
   await expect(page.locator('.results > table')).toHaveCount(0);
   const first = page.locator('.bond-card').first();
   await expect(first.locator('dt').first()).toBeVisible();
-  await expect(first.getByRole('button')).toHaveAttribute('aria-expanded', 'false');
+  await expect(first.locator(':scope > button')).toHaveAttribute('aria-expanded', 'false');
 
   await page.setViewportSize({ width: 701, height: HEIGHT });
   await expect(page.locator('.results > table')).toBeVisible();
@@ -79,7 +79,7 @@ test('I-WEB-10: at 360 px nothing scrolls horizontally, with cards, an open deta
   await expect(page.locator('.bond-card')).toHaveCount(FIXTURES.bondsPage1.items.length);
   expect(await horizontalOverflow(page)).toEqual({ extra: 0, scrolledTo: 0 });
 
-  await page.locator('.bond-card').first().getByRole('button').click();
+  await page.locator('.bond-card > button').first().click();
   await expect(page.locator('.bond-card').first().locator('.detail-field').first()).toBeVisible();
   expect(await horizontalOverflow(page)).toEqual({ extra: 0, scrolledTo: 0 });
 

@@ -20,6 +20,7 @@ File name: `NNNN-short-title.md`, numbered from `0001`. Each number is used once
 - [0012 — Render the screener's derived values as the API sends them](0012-render-derived-values.md)
 - [0013 — Lay the bond page out like the reference prototype](0013-bond-page-prototype-layout.md)
 - [0014 — Show the time to maturity the API sends](0014-time-to-maturity-from-the-api.md)
+- [0015 — The prototype’s remaining web-only controls](0015-prototype-list-and-bond-page-controls.md)
 
 ## Template
 

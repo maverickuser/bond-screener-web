@@ -19,7 +19,7 @@ function nextFocus(notice: HTMLElement): HTMLElement | null {
   if (next instanceof HTMLElement && next.classList.contains('notice')) {
     return next.querySelector<HTMLElement>('.notice-close');
   }
-  return notice.closest('main')?.querySelector<HTMLElement>('input[type="search"]') ?? null;
+  return notice.ownerDocument.querySelector<HTMLElement>('input[type="search"]');
 }
 
 /** Notice renders a note with its text and a close button that calls onDismiss. */
