@@ -155,7 +155,8 @@ button,
 select,
 input[type='text'],
 input[type='search'],
-input[type='number'] {
+input[type='number'],
+input[type='date'] {
   border: 1px solid var(--border);
   border-radius: 0.5rem;
   background: var(--bg);
@@ -1791,5 +1792,6 @@ th.col-volume select {
   width: 7rem;
 }
 .liquidity-bar-out {
-  opacity: 0.35;
+  background: transparent;
+  border: 1px solid var(--accent);
 }

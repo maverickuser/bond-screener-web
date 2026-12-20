@@ -204,8 +204,9 @@ export function LiquidityChart(props: LiquidityChartProps) {
           </figure>
           {volumes.range !== null && (
             <p className="liquidity-range-note">
-              Bars with {rangeText(volumes.range)} traded: {formatNumber(volumes.range.barsInRange)}{' '}
-              of {formatNumber(volumes.bars.length)}. Other bars are faded.
+              Bars with trades, {rangeText(volumes.range)}:{' '}
+              {formatNumber(volumes.range.barsInRange)} of {formatNumber(volumes.range.barCount)}.
+              Other bars, those without a trade included, are outlined.
             </p>
           )}
           <p className="liquidity-statistics">{liquidityText(volumes)}</p>

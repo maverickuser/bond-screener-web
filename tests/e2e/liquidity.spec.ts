@@ -161,7 +161,7 @@ for (const theme of ['light', 'dark'] as const) {
   });
 }
 
-test('U-WEB-35: chosen days and a volume range are sent on Apply (decision 0016)', async ({
+test('I-WEB-21: chosen days and a volume range are sent on Apply (decision 0016)', async ({
   page,
   baseURL,
 }) => {

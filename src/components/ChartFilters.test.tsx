@@ -1,7 +1,7 @@
 // U-WEB-35: the chart's own dates and volume range (decision 0016) are sent as typed on Apply.
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { ChartFilters, ORDER_HINT } from './ChartFilters';
+import { ChartFilters, ORDER_HINT, UNREADABLE_HINT } from './ChartFilters';
 import type { ChartQuery } from './LiquidityChart';
 
 afterEach(cleanup);
@@ -46,6 +46,19 @@ describe('ChartFilters', () => {
     );
     rerender(<ChartFilters query={QUERY} onChange={vi.fn()} />);
     expect(screen.getByLabelText<HTMLInputElement>('From').value).toBe('');
+  });
+
+  it('refuses a half-typed entry without a call', () => {
+    const onChange = vi.fn();
+    render(<ChartFilters query={QUERY} onChange={onChange} />);
+    Object.defineProperty(screen.getByLabelText('From'), 'validity', {
+      value: { badInput: true, rangeOverflow: false },
+    });
+
+    fireEvent.click(screen.getByRole('button', { name: 'Apply' }));
+
+    expect(screen.getByRole('alert').textContent).toBe(UNREADABLE_HINT);
+    expect(onChange).not.toHaveBeenCalled();
   });
 
   it.each([

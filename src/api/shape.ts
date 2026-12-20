@@ -178,7 +178,9 @@ const volumes = shape({
       inRange: nullable(flag),
     }),
   ),
-  range: nullable(shape({ min: nullable(num), max: nullable(num), barsInRange: num })),
+  range: nullable(
+    shape({ min: nullable(num), max: nullable(num), barsInRange: num, barCount: num }),
+  ),
   band: nullable(shape({ low: num, high: num, lowPercent: num, highPercent: num })),
   statistics: shape({
     firstTradedDay: nullable(text),

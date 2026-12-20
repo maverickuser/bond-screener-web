@@ -299,6 +299,7 @@ export interface VolumesView {
     readonly min: number | null;
     readonly max: number | null;
     readonly barsInRange: number;
+    readonly barCount: number;
   } | null;
   readonly statistics: LiquidityStatisticsView;
 }

@@ -7,6 +7,9 @@ import type { ChartQuery } from './LiquidityChart';
 /** ORDER_HINT explains a pair typed the wrong way round. */
 export const ORDER_HINT = 'The first value of each pair must not be after the second.';
 
+/** UNREADABLE_HINT explains an entry the browser cannot read. */
+export const UNREADABLE_HINT = 'Finish or clear each date and number.';
+
 /** Entry is one labelled box of the form. */
 function Entry({
   label,
@@ -26,7 +29,9 @@ function Entry({
       <input
         id={id}
         type={type}
-        {...(type === 'number' ? { min: '0', step: '1', inputMode: 'numeric' as const } : {})}
+        {...(type === 'number'
+          ? { min: '0', step: '1', inputMode: 'numeric' as const }
+          : { max: '9999-12-31' })}
         value={value}
         onChange={(event) => {
           onChange(event.target.value);
@@ -54,22 +59,30 @@ export function ChartFilters({
     minUnits: query.minUnits ?? '',
     maxUnits: query.maxUnits ?? '',
   });
-  const [sent, setSent] = useState(`${sentFrom} ${sentTo}`);
-  // A period chosen above clears the dates: the boxes follow what was sent
-  if (sent !== `${sentFrom} ${sentTo}`) {
-    setSent(`${sentFrom} ${sentTo}`);
-    setDraft({ ...draft, from: sentFrom, to: sentTo });
-  }
   const [problem, setProblem] = useState<string | null>(null);
+  const chosen = `${query.period} ${sentFrom} ${sentTo}`;
+  const [sent, setSent] = useState(chosen);
+  // A period chosen above replaces the dates: the boxes follow what was sent
+  if (sent !== chosen) {
+    setSent(chosen);
+    setDraft({ ...draft, from: sentFrom, to: sentTo });
+    setProblem(null);
+  }
   const set = (name: keyof typeof draft) => (value: string) => {
     setDraft({ ...draft, [name]: value });
   };
 
   /** apply sends the entries as typed once each pair is in order. */
-  function apply(event: FormEvent): void {
+  function apply(event: FormEvent<HTMLFormElement>): void {
     event.preventDefault();
     const { from, to, minUnits, maxUnits } = draft;
-    if (!WHOLE_UNITS.test(minUnits) || !WHOLE_UNITS.test(maxUnits)) {
+    // A half-typed date or number reads as '' while the box still shows it
+    const unreadable = [...event.currentTarget.querySelectorAll('input')].some(
+      (input) => input.validity.badInput || input.validity.rangeOverflow,
+    );
+    if (unreadable) {
+      setProblem(UNREADABLE_HINT);
+    } else if (!WHOLE_UNITS.test(minUnits) || !WHOLE_UNITS.test(maxUnits)) {
       setProblem('Enter whole numbers of bonds.');
     } else if (
       (from !== '' && to !== '' && from > to) ||

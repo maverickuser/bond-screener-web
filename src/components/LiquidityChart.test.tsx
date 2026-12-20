@@ -185,7 +185,7 @@ describe('U-WEB-35: the reader’s volume range on the chart (decision 0016)', (
     ...VOLUMES,
     period: null,
     bars: VOLUMES.bars.map((bar, index) => ({ ...bar, inRange: index === 0 })),
-    range: { min, max, barsInRange: 1 },
+    range: { min, max, barsInRange: 1, barCount: 2 },
   });
 
   it.each<[number | null, number | null, string]>([
@@ -195,7 +195,7 @@ describe('U-WEB-35: the reader’s volume range on the chart (decision 0016)', (
   ])('fades the bars the API marks outside %s to %s', (min, max, words) => {
     const { container } = renderChart({ volumes: marked(min, max) });
     expect(container.querySelector('.liquidity-range-note')?.textContent).toBe(
-      `Bars with ${words} traded: 1 of 2. Other bars are faded.`,
+      `Bars with trades, ${words}: 1 of 2. Other bars, those without a trade included, are outlined.`,
     );
     const bars = container.querySelectorAll('.liquidity-bar');
     expect(bars[0]?.getAttribute('aria-label')).toContain(', in your range');
