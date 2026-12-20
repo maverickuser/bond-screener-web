@@ -86,13 +86,22 @@ export interface VolumesRequest {
   readonly scope: VolumeScope;
   readonly period: SeriesPeriod;
   readonly bucket: VolumeBucket;
+  /** from and to are the reader's own first and last day, instead of the period; '' is unset. */
+  readonly from?: string;
+  readonly to?: string;
+  /** minUnits and maxUnits are the reader's own range per bar; '' is unset. */
+  readonly minUnits?: string;
+  readonly maxUnits?: string;
 }
 
 /** volumesUrl returns the relative URL of a volume series request; the API's defaults are left out. */
 export function volumesUrl(request: VolumesRequest): string {
   const path = `${BONDS_PATH}/${encodeURIComponent(request.isin)}/volumes`;
-  const { scope, period, bucket } = request;
-  return withQuery(path, canonicalQuery({ scope, period, bucket }, VOLUMES_DEFAULTS));
+  const { scope, bucket, from = '', to = '', minUnits = '', maxUnits = '' } = request;
+  // The API refuses a period beside chosen days
+  const period = from === '' && to === '' ? request.period : '';
+  const params = { scope, period, bucket, from, to, minUnits, maxUnits };
+  return withQuery(path, canonicalQuery(params, VOLUMES_DEFAULTS));
 }
 
 /** withQuery joins a path and a query string, leaving out "?" when the query is empty. */

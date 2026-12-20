@@ -637,8 +637,8 @@ export interface components {
             readonly asOfDate: string;
             /** @enum {string} */
             readonly scope: "BOND" | "ISSUER";
-            /** @enum {string} */
-            readonly period: "1W" | "1M" | "2M" | "3M" | "4M" | "5M" | "6M" | "7M" | "8M" | "9M" | "10M" | "11M" | "12M";
+            /** @description The period asked for; null when from or to chose the days (since 1.7.0). */
+            readonly period: ("1W" | "1M" | "2M" | "3M" | "4M" | "5M" | "6M" | "7M" | "8M" | "9M" | "10M" | "11M" | "12M") | null;
             /** @enum {string} */
             readonly bucket: "DAY" | "WEEK" | "MONTH";
             /**
@@ -646,6 +646,11 @@ export interface components {
              * @description The window's first calendar day.
              */
             readonly firstDay: string;
+            /**
+             * Format: date
+             * @description The window's last calendar day (since 1.7.0).
+             */
+            readonly lastDay: string;
             /** @description The bonds summed, matured ones included. */
             readonly bondCount: number;
             /** @description Units traded over every bar. */
@@ -665,7 +670,15 @@ export interface components {
                 readonly units: number;
                 /** @description Units as a whole percentage of the tallest bar's, rounded down; 0 when no bar has units. For drawing only. */
                 readonly heightPercent: number;
+                /** @description Whether units are above 0 and within minUnits and maxUnits; null without either (since 1.7.0). */
+                readonly inRange: boolean | null;
             }[];
+            /** @description The reader's range and the bars within it; null without minUnits or maxUnits (since 1.7.0). */
+            readonly range: {
+                readonly min: number | null;
+                readonly max: number | null;
+                readonly barsInRange: number;
+            } | null;
             /** @description The 25th to 75th percentile of the bars' units by nearest rank, with their heights; null without bars. */
             readonly band: {
                 readonly low: number;
@@ -1154,6 +1167,14 @@ export interface operations {
                 readonly scope?: "BOND" | "ISSUER";
                 /** @description The window's length, ending on latestTradeDate. */
                 readonly period?: "1W" | "1M" | "2M" | "3M" | "4M" | "5M" | "6M" | "7M" | "8M" | "9M" | "10M" | "11M" | "12M";
+                /** @description The first day, moved into the last 12 months held; not with period. Without it, 3 months before to (since 1.7.0). */
+                readonly from?: string;
+                /** @description The last day, at most the latest trade date; not with period. Without it, the latest trade date (since 1.7.0). */
+                readonly to?: string;
+                /** @description The fewest bonds a bar needs to count as in range (since 1.7.0). */
+                readonly minUnits?: number;
+                /** @description The most bonds a bar may have to count as in range; at least minUnits (since 1.7.0). */
+                readonly maxUnits?: number;
                 /** @description The bar length. */
                 readonly bucket?: "DAY" | "WEEK" | "MONTH";
             };

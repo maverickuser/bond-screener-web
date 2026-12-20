@@ -18,13 +18,21 @@ const VOLUMES: VolumesView = {
   period: '1M',
   bucket: 'WEEK',
   firstDay: '2026-10-28',
+  lastDay: '2026-11-27',
   bondCount: 3,
   totalUnits: 1250,
   bars: [
-    { firstDay: '2026-11-02', lastDay: '2026-11-06', units: 1000, heightPercent: 100 },
-    { firstDay: '2026-11-27', lastDay: '2026-11-27', units: 250, heightPercent: 25 },
+    {
+      firstDay: '2026-11-02',
+      lastDay: '2026-11-06',
+      units: 1000,
+      heightPercent: 100,
+      inRange: null,
+    },
+    { firstDay: '2026-11-27', lastDay: '2026-11-27', units: 250, heightPercent: 25, inRange: null },
   ],
   band: { low: 250, high: 1000, lowPercent: 25, highPercent: 100 },
+  range: null,
   statistics: {
     firstTradedDay: '2026-11-02',
     marketDays: 20,
@@ -133,7 +141,7 @@ describe('U-WEB-26: the liquidity chart (decision 0007)', () => {
     fireEvent.change(screen.getByLabelText('Bars'), { target: { value: 'MONTH' } });
     expect(onChange.mock.calls.map(([query]) => query)).toEqual([
       { scope: 'ISSUER', period: '3M', bucket: 'DAY' },
-      { scope: 'BOND', period: '12M', bucket: 'DAY' },
+      { scope: 'BOND', period: '12M', bucket: 'DAY', from: '', to: '' },
       { scope: 'BOND', period: '3M', bucket: 'MONTH' },
     ]);
     cleanup();
@@ -169,5 +177,43 @@ describe('U-WEB-26: the liquidity chart (decision 0007)', () => {
     expect(screen.getByRole('alert').textContent).toContain('The chart could not be loaded.');
     fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
     expect(onRetry).toHaveBeenCalledOnce();
+  });
+});
+
+describe('U-WEB-35: the reader’s volume range on the chart (decision 0016)', () => {
+  const marked = (min: number | null, max: number | null): VolumesView => ({
+    ...VOLUMES,
+    period: null,
+    bars: VOLUMES.bars.map((bar, index) => ({ ...bar, inRange: index === 0 })),
+    range: { min, max, barsInRange: 1 },
+  });
+
+  it.each<[number | null, number | null, string]>([
+    [100, 2000, '100 to 2,000'],
+    [100, null, 'at least 100'],
+    [null, 2000, 'at most 2,000'],
+  ])('fades the bars the API marks outside %s to %s', (min, max, words) => {
+    const { container } = renderChart({ volumes: marked(min, max) });
+    expect(container.querySelector('.liquidity-range-note')?.textContent).toBe(
+      `Bars with ${words} traded: 1 of 2. Other bars are faded.`,
+    );
+    const bars = container.querySelectorAll('.liquidity-bar');
+    expect(bars[0]?.getAttribute('aria-label')).toContain(', in your range');
+    expect(bars[1]?.getAttribute('aria-label')).toContain(', outside your range');
+    expect(bars[1]?.classList.contains('liquidity-bar-out')).toBe(true);
+    expect(screen.getByRole('table', { hidden: true }).textContent).toContain('In your range');
+  });
+});
+
+describe('U-WEB-35: a period replaces the reader’s own dates', () => {
+  it('shows the dates as their own choice and clears them when a period is picked', () => {
+    const query = { ...DEFAULT_CHART, from: '2026-10-01', to: '' };
+    const { onChange } = renderChart({ query });
+    const over = screen.getByLabelText<HTMLSelectElement>('Over');
+    expect(over.value).toBe('');
+
+    fireEvent.change(over, { target: { value: '1M' } });
+
+    expect(onChange).toHaveBeenCalledWith({ ...query, period: '1M', from: '', to: '' });
   });
 });

@@ -5,6 +5,7 @@
   "period": "12M",
   "bucket": "MONTH",
   "firstDay": "2025-11-28",
+  "lastDay": "2026-11-27",
   "bondCount": 2,
   "totalUnits": 300,
   "bars": [
@@ -12,19 +13,22 @@
       "firstDay": "2026-09-01",
       "lastDay": "2026-09-30",
       "units": 60,
-      "heightPercent": 40
+      "heightPercent": 40,
+      "inRange": null
     },
     {
       "firstDay": "2026-10-01",
       "lastDay": "2026-10-30",
       "units": 150,
-      "heightPercent": 100
+      "heightPercent": 100,
+      "inRange": null
     },
     {
       "firstDay": "2026-11-02",
       "lastDay": "2026-11-27",
       "units": 90,
-      "heightPercent": 60
+      "heightPercent": 60,
+      "inRange": null
     }
   ],
   "band": {
@@ -33,6 +37,7 @@
     "lowPercent": 40,
     "highPercent": 100
   },
+  "range": null,
   "statistics": {
     "firstTradedDay": "2026-09-01",
     "marketDays": 64,
