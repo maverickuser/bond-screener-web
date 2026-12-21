@@ -1,0 +1,140 @@
+// I-WEB-22 (decision 0017; LLD 4.2, "Yield: wording"): the bond page shows the YTM first among the
+// key figures with its price date and, in Bond details, the street and average-price yields, the
+// settlement date, the accrued interest and the price with accrued interest, all as the fixture
+// sent them. Fixtures whose yield is OUT_OF_RANGE, MISSING_FUTURE_AMOUNTS or NOT_YET_COMPUTED show
+// the short text and the long text in the popover, never a number. The stale fixture says its price
+// is old. axe-core finds no violation in either theme. (I-WEB-23, the list's YTM column, is W-2b.)
+// Elements are found by class or id, never by accessible name, on pages axe scans (in Firefox the two
+// together crash the page; LLD 4.2, "Keyboard and semantics").
+import AxeBuilder from '@axe-core/playwright';
+import type { Page } from '@playwright/test';
+import { expect, originOf, test } from './helpers';
+import { DETAIL_ISIN, FIXTURES, openScreener } from './mockApi';
+
+/** NONE is a figure the API sends without a number, for `reason`. */
+function none(reason: string) {
+  return { value: null, percent: null, reason };
+}
+
+/** missingAmounts is the main fixture whose yield is unavailable: NSDL's amounts are not all in. */
+const MISSING_AMOUNTS = {
+  ...FIXTURES.bondDetail,
+  yieldToMaturity: {
+    ...FIXTURES.bondDetail.yieldToMaturity,
+    status: 'UNAVAILABLE',
+    reason: 'MISSING_FUTURE_AMOUNTS',
+    settlementDate: null,
+    accruedInterest: null,
+    dirtyPrice: null,
+    vwapPrice: null,
+    streetYieldCompounding: null,
+    xirr: none('MISSING_FUTURE_AMOUNTS'),
+    streetYield: none('MISSING_FUTURE_AMOUNTS'),
+    vwapYield: none('MISSING_FUTURE_AMOUNTS'),
+  },
+};
+
+/** open opens the bond page of `isin`, answering its details with `body` when one is given. */
+async function openBond(page: Page, origin: string, isin: string, body?: unknown): Promise<void> {
+  await openScreener(page, origin, undefined, {
+    path: `/?bond=${isin}`,
+    ...(body === undefined
+      ? {}
+      : {
+          answer: (call) => (call.endpoint === 'bond' && call.isin === isin ? { body } : undefined),
+        }),
+  });
+  await expect(page.locator('.bond-key')).toBeVisible();
+}
+
+test('I-WEB-22: the YTM is the first key figure with its price date, and the details rows follow', async ({
+  page,
+  baseURL,
+}) => {
+  await openBond(page, originOf(baseURL), DETAIL_ISIN);
+
+  const first = page.locator('.bond-key > div').first();
+  await expect(first.locator('dt')).toContainText('YTM');
+  await expect(first.locator('dd')).toHaveText('7.69%Price of 27 Nov 2026');
+  const details = page.locator('#bond-details');
+  await expect(details).toContainText('Street yield (quarterly compounding)7.51%');
+  await expect(details).toContainText("Yield on the day's average price7.62%");
+  await expect(details).toContainText('Settlement date30 Nov 2026');
+  await expect(details).toContainText('Accrued interest₹1,812.5');
+  await expect(details).toContainText('Price with accrued interest₹1,01,822.5');
+});
+
+test('I-WEB-22: an old price is named on the YTM, and a street yield without a pattern says why', async ({
+  page,
+  baseURL,
+}) => {
+  await openBond(page, originOf(baseURL), FIXTURES.bondDetailStale.bond.isin);
+
+  const first = page.locator('.bond-key > div').first();
+  await expect(first.locator('dd')).toHaveText('8.12%Price of 1 Jul 2026, 150 days ago');
+  await expect(first.locator('dd strong')).toHaveText('Price of 1 Jul 2026, 150 days ago');
+  const details = page.locator('#bond-details');
+  await expect(details).toContainText('Street yieldIrregular payments');
+  await expect(details).toContainText('The payments are not at a regular interval');
+});
+
+for (const [name, isin, body, short, long] of [
+  [
+    'OUT_OF_RANGE',
+    FIXTURES.bondDetailQuantity4.bond.isin,
+    FIXTURES.bondDetailQuantity4,
+    'Unusual price',
+    'This price gives a yield outside the range shown',
+  ],
+  [
+    'MISSING_FUTURE_AMOUNTS',
+    DETAIL_ISIN,
+    MISSING_AMOUNTS,
+    'Not yet published',
+    'Not yet published by NSDL: some future payment amounts are missing',
+  ],
+  [
+    'NOT_YET_COMPUTED',
+    FIXTURES.bondDetailPartialRedemption.bond.isin,
+    FIXTURES.bondDetailPartialRedemption,
+    'Not yet worked out',
+    'This yield has not been worked out yet.',
+  ],
+] as const) {
+  test(`I-WEB-22: ${name} shows its short text and a long popover, never a number`, async ({
+    page,
+    baseURL,
+  }) => {
+    await openBond(page, originOf(baseURL), isin, body);
+
+    const first = page.locator('.bond-key > div').first();
+    await expect(first.locator('dd')).toHaveText(short);
+    await expect(first).not.toContainText('%');
+    await first.locator('.info-button').click();
+    await expect(first.locator('.info-popover')).toContainText(long);
+    await expect(first.locator('.info-popover .info-example')).toHaveCount(0);
+    await page.keyboard.press('Escape');
+    await expect(
+      page.locator('#bond-details .detail-field', { hasText: 'Street yield' }),
+    ).toContainText(short);
+  });
+}
+
+for (const theme of ['light', 'dark'] as const) {
+  for (const [name, isin, body] of [
+    ['an available yield', DETAIL_ISIN, undefined],
+    ['an unusual price', FIXTURES.bondDetailQuantity4.bond.isin, FIXTURES.bondDetailQuantity4],
+    ['an old price', FIXTURES.bondDetailStale.bond.isin, undefined],
+  ] as const) {
+    test(`I-WEB-22: axe-core finds no violation with ${name} in the ${theme} theme`, async ({
+      page,
+      baseURL,
+    }) => {
+      await page.emulateMedia({ colorScheme: theme });
+      await openBond(page, originOf(baseURL), isin, body);
+      await expect(page.locator('#bond-details')).toContainText('Street yield');
+      const results = await new AxeBuilder({ page }).analyze();
+      expect(results.violations).toEqual([]);
+    });
+  }
+}

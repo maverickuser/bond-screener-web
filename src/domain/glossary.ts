@@ -42,6 +42,12 @@ export const GLOSSARY: readonly GlossaryEntry[] = [
     note: 'A 9% coupon on ₹1,000 pays ₹90 a year.',
   },
   {
+    term: 'Yield to maturity (YTM)',
+    meaning:
+      "What a bond returns each year if you buy it at today's price and hold it until it matures.",
+    note: 'Shown only when every future payment amount is on record.',
+  },
+  {
     term: 'Maturity',
     meaning: 'The date the issuer repays your face value and the bond ends.',
   },

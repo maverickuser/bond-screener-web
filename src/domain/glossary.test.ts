@@ -10,6 +10,7 @@ describe('U-WEB-22 GLOSSARY', () => {
       'Face value',
       'Price',
       'Coupon',
+      'Yield to maturity (YTM)',
       'Maturity',
       'Credit rating',
       'Secured and senior',
@@ -18,6 +19,15 @@ describe('U-WEB-22 GLOSSARY', () => {
       'Limit order',
       'ISIN',
     ]);
+  });
+
+  it('explains yield to maturity in the fixed words of LLD 4.2 (decision 0017)', () => {
+    const entry = GLOSSARY.find((term) => term.term === 'Yield to maturity (YTM)');
+    expect(entry?.meaning).toBe(
+      "What a bond returns each year if you buy it at today's price and hold it until it matures.",
+    );
+    expect(entry?.note).toBe('Shown only when every future payment amount is on record.');
+    expect(GLOSSARY).toHaveLength(13);
   });
 
   it('gives every term a meaning, and never says principal', () => {

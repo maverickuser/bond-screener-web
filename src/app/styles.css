@@ -1203,7 +1203,7 @@ th.col-volume select {
 .bond-key {
   position: relative;
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  grid-template-columns: repeat(5, 1fr);
   margin: 1.125rem 0;
   border: 1px solid var(--line);
   border-radius: 0.75rem;
@@ -1248,6 +1248,15 @@ th.col-volume select {
   color: var(--text-muted);
   font-size: var(--text-xs);
   font-weight: 400;
+}
+
+/* An old price under the YTM: the warning colours of the How to buy notes, with the text bold. */
+.bond-key small.key-figure-stale {
+  margin-top: 0.25rem;
+  border-radius: 0.375rem;
+  padding: 0.125rem 0.375rem;
+  background: var(--warn-bg);
+  color: var(--warn-text);
 }
 
 .bond-main .plain-words {

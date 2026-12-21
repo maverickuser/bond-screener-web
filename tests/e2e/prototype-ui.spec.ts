@@ -29,7 +29,7 @@ for (const theme of ['light', 'dark'] as const) {
     const dialog = page.getByRole('dialog', { name: 'Bond terms in plain words' });
     await expect(dialog).toBeVisible();
     await expect(dialog.getByRole('button', { name: 'Close' })).toBeFocused();
-    await expect(dialog.locator('dt')).toHaveCount(12);
+    await expect(dialog.locator('dt')).toHaveCount(13);
 
     await page.keyboard.press('Tab');
     await expect(dialog.locator('.glossary-terms')).toBeFocused();
@@ -52,7 +52,7 @@ for (const theme of ['light', 'dark'] as const) {
     await page.emulateMedia({ colorScheme: theme, reducedMotion: 'reduce' });
     await openScreener(page, originOf(baseURL));
     await page.locator('.site-title button').click();
-    await expect(page.locator('.glossary dt')).toHaveCount(12);
+    await expect(page.locator('.glossary dt')).toHaveCount(13);
     expect(await axeViolations(page)).toEqual([]);
   });
 }

@@ -209,4 +209,16 @@ describe('U-WEB-15 InfoButton', () => {
     expect(container.querySelectorAll('p p, p div, th div, th p')).toHaveLength(0);
     expect(errors).not.toHaveBeenCalled();
   });
+
+  it('shows given text in place of the topic’s, with no example, keeping the topic’s title', () => {
+    render(<InfoButton topic="ytm" text="No trade price on record for this day, so no yield." />);
+
+    fireEvent.click(screen.getByRole('button', { name: 'About Yield to maturity (YTM)' }));
+
+    const popover = screen.getByRole('dialog', { name: 'Yield to maturity (YTM)' });
+    expect(popover.textContent).toBe(
+      'Yield to maturity (YTM)No trade price on record for this day, so no yield.',
+    );
+    expect(popover.querySelector('.info-example')).toBeNull();
+  });
 });

@@ -118,6 +118,36 @@ const DOMAIN_CLOCK_SELECTORS = [
   `MemberExpression${named('property', 'now')}${viaGlobalObject('object', 'Date')}`,
 ].map((selector) => ({ selector, message: DOMAIN_CLOCK_MESSAGE }));
 
+/** YIELD_FILES are the yield text modules (src/domain/yield.ts), where no yield is ever worked out (decision 0017, U-WEB-38). */
+const YIELD_FILES = 'src/domain/yield*.ts';
+
+/** YIELD_MESSAGE tells the next author where a yield's number comes from. */
+const YIELD_MESSAGE =
+  "The yield module does no arithmetic and never reads `value`: show the API's `percent` as sent through Intl formatting instead (decision 0017).";
+
+/** YIELD_ARITHMETIC lists the banned operators of the yield module. */
+const YIELD_ARITHMETIC = ['+', '-', '*', '/', '%', '**'];
+
+/**
+ * YIELD_SELECTORS are the syntax the yield module may not use: reading a property named `value`
+ * (also by destructuring), binary arithmetic, its assignment forms, unary plus and minus and
+ * increment and decrement.
+ */
+const YIELD_SELECTORS = [
+  `MemberExpression${named('property', 'value')}`,
+  "ObjectPattern > Property[key.name='value']",
+  `BinaryExpression:matches(${YIELD_ARITHMETIC.map((operator) => `[operator='${operator}']`).join(', ')})`,
+  `AssignmentExpression:matches(${YIELD_ARITHMETIC.map((operator) => `[operator='${operator}=']`).join(', ')})`,
+  "UnaryExpression:matches([operator='-'], [operator='+'])",
+  'UpdateExpression',
+].map((selector) => ({ selector, message: YIELD_MESSAGE }));
+
+/** YIELD_GLOBALS are the globals the yield module may not call: Math.*, parseFloat, parseInt, Number. */
+const YIELD_GLOBALS = ['Math', 'parseFloat', 'parseInt', 'Number'].map((name) => ({
+  name,
+  message: YIELD_MESSAGE,
+}));
+
 /** REACT_IMPORTS matches React and React DOM, including their subpaths. */
 const REACT_IMPORTS = ['react', 'react/*', 'react-dom', 'react-dom/*'];
 
@@ -282,6 +312,23 @@ export function createConfig(rootDir) {
           { object: 'Date', property: 'now', message: DOMAIN_CLOCK_MESSAGE },
         ]),
         'no-restricted-syntax': restrictedSyntax(notOwnedBy(null), DOMAIN_CLOCK_SELECTORS),
+      },
+    },
+    {
+      files: [YIELD_FILES],
+      rules: {
+        'no-restricted-globals': restrictedGlobals(null, [
+          ...BROWSER_ONLY_GLOBALS.map((name) => ({ name, message: DOMAIN_GLOBALS_MESSAGE })),
+          ...YIELD_GLOBALS,
+        ]),
+        'no-restricted-properties': restrictedProperties(notOwnedBy(null), [
+          { object: 'Date', property: 'now', message: DOMAIN_CLOCK_MESSAGE },
+          { object: 'Math', message: YIELD_MESSAGE },
+        ]),
+        'no-restricted-syntax': restrictedSyntax(notOwnedBy(null), [
+          ...DOMAIN_CLOCK_SELECTORS,
+          ...YIELD_SELECTORS,
+        ]),
       },
     },
     {

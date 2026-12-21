@@ -5,6 +5,11 @@ import { EXPLANATIONS, type TopicId } from '../domain/explanations';
 /** InfoButtonProps name the topic the button explains. */
 export interface InfoButtonProps {
   readonly topic: TopicId;
+  /**
+   * text replaces the topic's text and drops its example: the bond page's YTM figure gives the long
+   * text of the reason there is no yield (decision 0017). The title stays the topic's.
+   */
+  readonly text?: string | null;
 }
 
 /**
@@ -16,7 +21,7 @@ export interface InfoButtonProps {
  * returns focus to the button; Esc elsewhere does nothing to it, and after an outside click focus
  * stays on another control the click focused.
  */
-export function InfoButton({ topic }: InfoButtonProps) {
+export function InfoButton({ topic, text = null }: InfoButtonProps) {
   const explanation = EXPLANATIONS[topic];
   const [open, setOpen] = useState(false);
   const wrapperRef = useRef<HTMLSpanElement>(null);
@@ -93,19 +98,21 @@ export function InfoButton({ topic }: InfoButtonProps) {
           role="dialog"
           aria-modal="false"
           aria-labelledby={titleId}
-          aria-describedby={`${textId} ${exampleId}`}
+          aria-describedby={text === null ? `${textId} ${exampleId}` : textId}
           tabIndex={-1}
         >
           <span className="info-title" id={titleId}>
             {explanation.title}
           </span>
           <span className="info-text" id={textId}>
-            {explanation.text}
+            {text ?? explanation.text}
           </span>
-          <span className="info-example" id={exampleId}>
-            <span className="info-example-label">Example: </span>
-            {explanation.example}
-          </span>
+          {text === null && (
+            <span className="info-example" id={exampleId}>
+              <span className="info-example-label">Example: </span>
+              {explanation.example}
+            </span>
+          )}
         </span>
       )}
     </span>

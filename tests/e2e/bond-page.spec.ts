@@ -194,8 +194,8 @@ for (const width of [360, 1280] as const) {
     await page.setViewportSize({ width, height: 740 });
     await openScreener(page, originOf(baseURL), undefined, { path: `/?bond=${DETAIL_ISIN}` });
     const buttons = page.locator('.bond-key .info-button');
-    await expect(buttons).toHaveCount(4);
-    for (let index = 0; index < 4; index += 1) {
+    await expect(buttons).toHaveCount(5);
+    for (let index = 0; index < 5; index += 1) {
       await buttons.nth(index).click();
       const popover = page.locator('.bond-key .info-popover');
       await expect(popover).toBeInViewport({ ratio: 1 });

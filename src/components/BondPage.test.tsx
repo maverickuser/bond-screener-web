@@ -4,6 +4,7 @@
 // (decision 0012): the Cash flows section ends with the "For N bonds" list and "In plain words".
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import type { YieldReason } from '../domain/enums';
 import type { BondDetailView, BondPageView, BondView } from '../domain/viewTypes';
 import { BondPage, SECTIONS, type BondPageProps } from './BondPage';
 import { QUANTITY_HINT } from './QuantityBox';
@@ -164,14 +165,16 @@ describe('U-WEB-25: the bond page (decision 0006)', () => {
     expect(document.querySelector('.bond-meta')?.textContent).toContain('INE831R08076');
     const figures = [...document.querySelectorAll('.bond-key > div')];
     expect(figures.map((cell) => cell.querySelector('dt')?.firstChild?.textContent)).toEqual([
+      'YTM',
       'Rating',
       'Coupon',
       'Matures',
       'Price of one bond',
     ]);
-    expect(figures[1]?.textContent).toContain('8.94%');
-    expect(figures[2]?.textContent).toContain('8 Jun 2029');
-    expect(figures[3]?.textContent).toContain('₹1,001.5Face value ₹1,000');
+    expect(figures[0]?.textContent).toContain('7.69%Price of 27 Nov 2026');
+    expect(figures[2]?.textContent).toContain('8.94%');
+    expect(figures[3]?.textContent).toContain('8 Jun 2029');
+    expect(figures[4]?.textContent).toContain('₹1,001.5Face value ₹1,000');
   });
 
   it('keeps the chosen tab marked at the foot of the page, and else marks the last one', () => {
@@ -446,5 +449,90 @@ describe('U-WEB-25: the bond page (decision 0006)', () => {
     expect(section('Cash flows')).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
     expect(onRetry).toHaveBeenCalledOnce();
+  });
+});
+
+/** unavailable returns DETAIL with the yield unavailable for `reason`, as the API sends it. */
+function unavailable(reason: YieldReason): BondDetailView {
+  const none = { value: null, percent: null, reason };
+  return {
+    ...DETAIL,
+    yieldToMaturity: {
+      ...DETAIL.yieldToMaturity,
+      status: 'UNAVAILABLE',
+      reason,
+      settlementDate: null,
+      cleanPrice: null,
+      accruedInterest: null,
+      dirtyPrice: null,
+      vwapPrice: null,
+      streetYieldCompounding: null,
+      xirr: none,
+      streetYield: none,
+      vwapYield: none,
+    },
+  };
+}
+
+/** firstFigure returns the YTM key figure's cell. */
+function firstFigure(): HTMLElement {
+  return document.querySelector('.bond-key > div') as HTMLElement;
+}
+
+describe('U-WEB-37: the YTM key figure and the yield rows on the bond page (decision 0017)', () => {
+  it('shows the YTM first, with its price date and a popover explaining it', () => {
+    renderPage();
+    const cell = firstFigure();
+    expect(cell.querySelector('dd')?.firstChild?.textContent).toBe('7.69%');
+    expect(cell.querySelector('small')?.textContent).toBe('Price of 27 Nov 2026');
+    fireEvent.click(within(cell).getByRole('button', { name: 'About Yield to maturity (YTM)' }));
+    const popover = screen.getByRole('dialog', { name: 'Yield to maturity (YTM)' });
+    expect(popover.textContent).toContain('It is worked out as XIRR');
+    expect(popover.textContent).toContain('Example: ');
+  });
+
+  it('emphasises the price’s age, from the yield, when the details say it is stale', () => {
+    renderPage({
+      detail: {
+        ...DETAIL,
+        priceStale: true,
+        lastTradeAgeDays: 99,
+        yieldToMaturity: { ...DETAIL.yieldToMaturity, priceAgeDays: 3 },
+      },
+    });
+    const line = firstFigure().querySelector('small');
+    expect(line?.textContent).toBe('Price of 27 Nov 2026, 3 days ago');
+    expect(line?.querySelector('strong')).not.toBeNull();
+  });
+
+  it('shows the short reason and no number, with the long reason in the popover, when unavailable', () => {
+    renderPage({ detail: unavailable('OUT_OF_RANGE') });
+    const cell = firstFigure();
+    expect(cell.querySelector('dd')?.textContent).toBe('Unusual price');
+    expect(cell.textContent).not.toMatch(/[0-9]%/);
+    fireEvent.click(within(cell).getByRole('button', { name: 'About Yield to maturity (YTM)' }));
+    const popover = screen.getByRole('dialog', { name: 'Yield to maturity (YTM)' });
+    expect(popover.textContent).toContain(
+      'This price gives a yield outside the range shown, which usually means an unusual trade, so it is not shown.',
+    );
+    expect(popover.textContent).not.toContain('Example');
+    expect(popover.getAttribute('aria-describedby')?.split(' ')).toHaveLength(1);
+  });
+
+  it('adds the yield rows to Bond details, with the long reason under a missing figure', () => {
+    renderPage();
+    const text = section('Bond details').textContent;
+    expect(text).toContain('Street yield (yearly compounding)7.51%');
+    expect(text).toContain("Yield on the day's average price7.62%");
+    expect(text).toContain('Settlement date30 Nov 2026');
+    expect(text).toContain('Accrued interest₹12.5');
+    expect(text).toContain('Price with accrued interest₹1,012.5');
+    cleanup();
+    renderPage({ detail: unavailable('MISSING_FUTURE_AMOUNTS') });
+    const rows = section('Bond details').textContent;
+    expect(rows).toContain('Street yieldNot yet published');
+    expect(rows).toContain('Settlement dateNot yet published');
+    expect(rows).toContain('Not yet published by NSDL: some future payment amounts are missing');
+    expect(rows).not.toMatch(/Accrued interest₹/);
   });
 });

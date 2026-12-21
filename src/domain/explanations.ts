@@ -18,6 +18,7 @@ export const TOPIC_IDS = [
   'tradedVolume',
   'paymentDefault',
   'creditEnhancement',
+  'ytm',
 ] as const;
 
 /** TopicId is one info-button topic. */
@@ -128,5 +129,12 @@ export const EXPLANATIONS: Readonly<Record<TopicId, Explanation>> = {
     text: 'A rating marked (CE) or (SO) rests on support from someone other than the issuer, such as a guarantee or a structured payment mechanism. Without that support the rating could be lower.',
     example:
       'CARE BBB (CE): the bond is rated BBB because a guarantor stands behind it, not on the issuer alone.',
+  },
+  ytm: {
+    id: 'ytm',
+    title: 'Yield to maturity (YTM)',
+    text: 'The yearly return if you buy at this price, hold the bond to maturity and every payment arrives as NSDL lists it. It is worked out as XIRR: on the price plus the interest built up since the last payment, counting actual days over 365 and compounding once a year, from the settlement day after the trade.',
+    example:
+      'A bond bought for ₹98,000 the day after a payment, that pays ₹6,670 a year later and ₹1,06,670 at maturity two years later, yields about 7.79% a year.',
   },
 };

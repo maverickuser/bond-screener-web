@@ -23,3 +23,4 @@ In merge order. Each merge to `main` deploys.
 - 2026-12-20: design written on branch `docs/bond-yield` (W-0).
 - 2026-12-21: W-0 open as [#52](https://github.com/maverickuser/bond-screener-web/pull/52) on `docs/bond-yield`; review fixes applied.
 - 2026-12-21: W-0 merged (ed52c6f). W-1 committed on `feat/bond-yield-resync`; it merges only after the owner's recompute and live checks.
+- 2026-12-21: W-2a committed on `feat/bond-yield-render`, stacked on W-1 (#53): `domain/yield.ts`, the YTM key figure and the yield rows on the bond page, the `ytm` info topic and the thirteenth glossary term.
