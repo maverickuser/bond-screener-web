@@ -22,6 +22,7 @@ import { agencyText, ratingText } from '../domain/cells';
 import type { TopicId } from '../domain/explanations';
 import { BACKING_LABELS, INTEREST_FREQUENCY_LABELS } from '../domain/labels';
 import { maturedLine, priceAgeLine, thinTradingLine } from '../domain/priceAge';
+import { yieldDetailRows, ytmKeyFigure } from '../domain/yield';
 import type { AmountsView, BondDetailView, BondPageView } from '../domain/viewTypes';
 import { BondDetail, type HowToBuyLines } from './BondDetail';
 import { InfoButton } from './InfoButton';
@@ -241,31 +242,50 @@ function KeyFigure({
   topic,
   value,
   sub,
+  emphasised = false,
+  explanation = null,
 }: {
   readonly label: string;
   readonly topic: TopicId;
   readonly value: string;
   readonly sub: string | null;
+  /** emphasised shows the line under the value in the warning style (an old price). */
+  readonly emphasised?: boolean;
+  /** explanation replaces the info popover's text, as the YTM figure's reason does. */
+  readonly explanation?: string | null;
 }) {
   return (
     <div>
       <dt>
-        {label} <InfoButton topic={topic} />
+        {label} <InfoButton topic={topic} text={explanation} />
       </dt>
       <dd>
         {value}
-        {sub !== null && <small>{sub}</small>}
+        {sub !== null && (
+          <small className={emphasised ? 'key-figure-stale' : undefined}>
+            {emphasised ? <strong>{sub}</strong> : sub}
+          </small>
+        )}
       </dd>
     </div>
   );
 }
 
-/** KeyFigures renders the rating, coupon, maturity and price of the bond, as sent. */
+/** KeyFigures renders the YTM, rating, coupon, maturity and price of the bond, as sent. */
 function KeyFigures({ detail }: { readonly detail: BondDetailView }) {
   const { bond } = detail;
   const { rating, lastTrade } = bond;
+  const ytm = ytmKeyFigure(detail);
   return (
     <dl className="bond-key">
+      <KeyFigure
+        label="YTM"
+        topic="ytm"
+        value={ytm.main}
+        sub={ytm.sub}
+        emphasised={ytm.emphasised}
+        explanation={ytm.explanation}
+      />
       <KeyFigure
         label="Rating"
         topic="rating"
@@ -618,6 +638,7 @@ export function BondPage(props: BondPageProps) {
           copyText={copyText}
           pageLink={false}
           outstandingFaceValue={outstandingFaceValueText(detail)}
+          yieldRows={yieldDetailRows(detail)}
           howToBuyLines={howToBuyLines(detail)}
           cashFlow={<CashFlowSection {...props} detail={detail} />}
           security={<SecuritySection detail={detail} />}

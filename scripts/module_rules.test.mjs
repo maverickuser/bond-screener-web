@@ -226,6 +226,30 @@ const GLOBAL_CASES = [
     code: "export const v = window['Math']['random']();\n",
     message: RANDOM,
   },
+  ...[
+    ['reading value', 'yieldValue', 'export const v = (f) => f.value;\n'],
+    ['reading value by index', 'yieldIndex', "export const v = (f) => f['value'];\n"],
+    ['destructuring value', 'yieldPattern', 'export const v = ({ value }) => value;\n'],
+    ['Math.round', 'yieldMath', 'export const v = (p) => Math.round(p);\n'],
+    ['multiplying a percent', 'yieldTimes', 'export const v = (p) => p * 100;\n'],
+    ['adding to a percent', 'yieldPlus', 'export const v = (p) => p + 1;\n'],
+    ['dividing a percent', 'yieldDivide', 'export const v = (p) => p / 100;\n'],
+    ['the remainder of a percent', 'yieldRemainder', 'export const v = (p) => p % 2;\n'],
+    [
+      'an assignment form',
+      'yieldAssign',
+      'export const v = (p) => { let x = p; x -= 1; return x; };\n',
+    ],
+    ['negating a percent', 'yieldNegate', 'export const v = (p) => -p;\n'],
+    ['parseFloat', 'yieldFloat', "export const v = parseFloat('7.7');\n"],
+    ['parseInt', 'yieldInt', "export const v = parseInt('7', 10);\n"],
+    ['Number()', 'yieldNumber', "export const v = Number('7.7');\n"],
+  ].map(([name, file, code]) => ({
+    name: `${name} in the yield module`,
+    file: `src/domain/${file}.ts`,
+    code,
+    message: 'The yield module does no arithmetic and never reads `value`',
+  })),
   {
     name: 'React in domain',
     file: 'src/domain/view.ts',
@@ -303,6 +327,16 @@ const ALLOWED_CASES = [
     name: 'domain building a date from given parts',
     file: 'src/domain/build.ts',
     code: 'export const v = [new Date(2026, 10, 28), new globalThis.Date(0), Date.UTC(2026, 10, 28)];\n',
+  },
+  {
+    name: 'the yield module formatting the percent as sent, with Intl and toFixed',
+    file: 'src/domain/yield.ts',
+    code: "export const v = (p) => [new Intl.NumberFormat('en-IN').format(`${p}`), p.toFixed(2)];\n",
+  },
+  {
+    name: 'a yield unit test reading value and doing arithmetic',
+    file: 'src/domain/yield.test.ts',
+    code: 'export const v = (f) => Math.round(f.value * 100);\n',
   },
   {
     name: 'components using document',

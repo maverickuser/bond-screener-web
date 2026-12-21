@@ -11,6 +11,7 @@ import { bondHref } from '../domain/bondPage';
 import type { FaceValueText } from '../domain/faceValue';
 import { mayBeRestricted } from '../domain/howToBuy';
 import type { PriceAgeLine } from '../domain/priceAge';
+import type { YieldRow } from '../domain/yield';
 import { BACKING_LABELS, ISSUER_TYPE_LABELS, REPAYMENT_PRIORITY_LABELS } from '../domain/labels';
 import type { BondView } from '../domain/viewTypes';
 
@@ -45,6 +46,8 @@ export interface BondDetailProps {
   readonly leadFields?: readonly { readonly label: string; readonly value: string }[];
   /** outstandingFaceValue is the page's field text from `outstandingFaceValueText`; a row has none. */
   readonly outstandingFaceValue?: FaceValueText | undefined;
+  /** yieldRows are the page's yield rows from `yieldDetailRows`, after the outstanding face value. */
+  readonly yieldRows?: readonly YieldRow[] | undefined;
   /** howToBuyLines are the page's How to buy lines; a row has no How to buy card. */
   readonly howToBuyLines?: HowToBuyLines | undefined;
 }
@@ -184,6 +187,7 @@ export function BondDetail({
   pageLink = true,
   cashFlow,
   outstandingFaceValue,
+  yieldRows = [],
   howToBuyLines,
   security,
   leadFields = [],
@@ -231,6 +235,9 @@ export function BondDetail({
             sub={outstandingFaceValue.sub}
           />
         )}
+        {yieldRows.map((row) => (
+          <Field key={row.label} label={row.label} value={row.value} sub={row.sub} />
+        ))}
       </dl>
       {bond.defaultOnRecord && (
         <div className="detail-default">

@@ -28,6 +28,7 @@ describe('U-WEB-15 explanations', () => {
       'tradedVolume',
       'paymentDefault',
       'creditEnhancement',
+      'ytm',
     ]);
     expect(Object.keys(EXPLANATIONS).sort()).toEqual([...TOPIC_IDS].sort());
     for (const id of TOPIC_IDS) {
@@ -44,12 +45,18 @@ describe('U-WEB-15 explanations', () => {
     expect(new Set(ALL.map((explanation) => explanation.title)).size).toBe(ALL.length);
   });
 
-  it('never mentions the words v1 does not show, in any letter case', () => {
-    // Built from pieces so the U-WEB-12 guard over src/ does not match this test itself.
-    const forbidden = new RegExp(['yi', 'eld|xi', 'rr'].join(''), 'i');
-    for (const explanation of ALL) {
-      expect(copyOf(explanation), explanation.id).not.toMatch(forbidden);
+  it('mentions yield or XIRR only in the ytm topic, with its fixed text and example (decision 0017)', () => {
+    for (const explanation of ALL.filter((entry) => entry.id !== 'ytm')) {
+      expect(copyOf(explanation), explanation.id).not.toMatch(/yield|xirr/i);
     }
+    expect(EXPLANATIONS.ytm.title).toBe('Yield to maturity (YTM)');
+    expect(EXPLANATIONS.ytm.text).toBe(
+      'The yearly return if you buy at this price, hold the bond to maturity and every payment arrives as NSDL lists it. It is worked out as XIRR: on the price plus the interest built up since the last payment, counting actual days over 365 and compounding once a year, from the settlement day after the trade.',
+    );
+    expect(EXPLANATIONS.ytm.example).toBe(
+      'A bond bought for ₹98,000 the day after a payment, that pays ₹6,670 a year later and ₹1,06,670 at maturity two years later, yields about 7.79% a year.',
+    );
+    expect(copyOf(EXPLANATIONS.ytm)).not.toMatch(/sebi/i);
   });
 
   it('says face value, never outstanding principal', () => {

@@ -115,6 +115,7 @@ const BACKGROUNDS = {
   '.rating-pill-low': ['text', 'grade-low'],
   '.rating-pill-none': ['text', 'surface'],
   '.how-to-buy-note': ['warn-text', 'warn-bg'],
+  '.bond-key small.key-figure-stale': ['warn-text', 'warn-bg'],
   '.full-details': ['accent-text', 'accent'],
   '.row-cash-flow': ['text', 'bg'],
   '.bond-bar': ['text', 'bg'],
