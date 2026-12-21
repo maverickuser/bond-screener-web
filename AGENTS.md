@@ -44,7 +44,6 @@ docs/                     specs/ (LLD; data-processing-service-read-openapi.yaml
 scripts/                  check_coverage.mjs (coverage gate) and tests, check_bundle.mjs (the 200 KB
                           gzipped JS budget, LLD 7) and tests, module_rules.test.mjs (U-WEB-16),
                           check_docs.py (documentation check) and test_check_docs.py (U-WEB-19),
-                          no_yield_labels.test.mjs (U-WEB-12 guard over src/ and index.html),
                           styles.test.mjs (U-WEB-20: palettes, contrast, components, motion, fonts),
                           sync_dps_openapi.sh (copy and --check of the OpenAPI copy) and
                           check_fixtures.mjs (Ajv over tests/e2e/fixtures), each with tests (C-WEB-01, C-WEB-02),

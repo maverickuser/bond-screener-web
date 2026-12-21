@@ -46,6 +46,7 @@ function bondRow(): BondView {
     issuerType: 'NON_PSU',
     defaultOnRecord: false,
     creditEnhanced: false,
+    ytm: { value: 0.0769, percent: 7.69, reason: null },
   };
 }
 
@@ -95,6 +96,23 @@ function detailBody(): BondDetailView {
     thinlyTraded: false,
     outstandingFaceValue: { value: 100000, basis: 'ORIGINAL_FACE_VALUE', changedOn: null },
     issueDate: '2019-06-10',
+    yieldToMaturity: {
+      status: 'AVAILABLE',
+      reason: null,
+      priceDate: '2026-11-27',
+      priceAgeDays: 1,
+      settlementDate: '2026-11-30',
+      cleanPrice: 1000,
+      accruedInterest: 12.5,
+      dirtyPrice: 1012.5,
+      vwapPrice: 1001.25,
+      streetYieldCompounding: 'YEARLY',
+      xirr: { value: 0.0769, percent: 7.69, reason: null },
+      streetYield: { value: 0.0751, percent: 7.51, reason: null },
+      vwapYield: { value: 0.0762, percent: 7.62, reason: null },
+      calculationVersion: 1,
+      computedAt: '2026-12-21T06:00:00Z',
+    },
     securityCover: { value: { value: 100, unit: 'PERCENT' }, basis: null },
     collateralAssets: [{ assetType: 'Receivables', description: null, remarks: null }],
     trading: { issuerBondCount: 2, periods: [{ period: '1W', bond: 0, issuer: null }] },
@@ -585,6 +603,23 @@ describe('response shape checks', () => {
         ...detail,
         latestTradeDate: null,
         issueDate: null,
+        yieldToMaturity: {
+          status: 'AVAILABLE',
+          reason: null,
+          priceDate: '2026-11-27',
+          priceAgeDays: 1,
+          settlementDate: '2026-11-30',
+          cleanPrice: 1000,
+          accruedInterest: 12.5,
+          dirtyPrice: 1012.5,
+          vwapPrice: 1001.25,
+          streetYieldCompounding: 'YEARLY',
+          xirr: { value: 0.0769, percent: 7.69, reason: null },
+          streetYield: { value: 0.0751, percent: 7.51, reason: null },
+          vwapYield: { value: 0.0762, percent: 7.62, reason: null },
+          calculationVersion: 1,
+          computedAt: '2026-12-21T06:00:00Z',
+        },
         securityCover: null,
         collateralAssets: [],
         cashFlows: { ...detail.cashFlows, payments: [] },
@@ -714,6 +749,56 @@ describe('response shape checks', () => {
     }
     expect(isVolumes({ ...body, statistics: null })).toBe(false);
     expect(isVolumes({ ...body, statistics: { ...statistics, marketDays: null } })).toBe(false);
+  });
+
+  it('U-WEB-12 (decision 0017): accept a yield figure with a value or a reason, refuse a malformed one', () => {
+    const row = bondRow();
+    const unavailable = { value: null, percent: null, reason: 'OUT_OF_RANGE' };
+    expect(isBondPage({ ...bondPage(), items: [{ ...row, ytm: unavailable }] })).toBe(true);
+    for (const key of Object.keys(row.ytm)) {
+      expect(
+        isBondPage({ ...bondPage(), items: [{ ...row, ytm: withoutKey(row.ytm, key) }] }),
+      ).toBe(false);
+    }
+    expect(isBondPage({ ...bondPage(), items: [{ ...row, ytm: null }] })).toBe(false);
+    expect(
+      isBondPage({ ...bondPage(), items: [{ ...row, ytm: { ...row.ytm, percent: '7.69' } }] }),
+    ).toBe(false);
+  });
+
+  it('U-WEB-12 (decision 0017): accept each yield case of the details, refuse a missing or malformed record', () => {
+    const detail = detailBody();
+    const record = detail.yieldToMaturity;
+    const reason = { value: null, percent: null, reason: 'NOT_YET_COMPUTED' };
+    const notYet = {
+      ...record,
+      status: 'UNAVAILABLE',
+      reason: 'NOT_YET_COMPUTED',
+      priceDate: null,
+      priceAgeDays: null,
+      settlementDate: null,
+      cleanPrice: null,
+      accruedInterest: null,
+      dirtyPrice: null,
+      vwapPrice: null,
+      streetYieldCompounding: null,
+      xirr: reason,
+      streetYield: reason,
+      vwapYield: reason,
+      calculationVersion: null,
+      computedAt: null,
+    };
+    expect(isBondDetail(detail)).toBe(true);
+    expect(isBondDetail({ ...detail, yieldToMaturity: notYet })).toBe(true);
+    for (const key of Object.keys(record)) {
+      expect(isBondDetail({ ...detail, yieldToMaturity: withoutKey(record, key) })).toBe(false);
+    }
+    expect(isBondDetail({ ...detail, yieldToMaturity: null })).toBe(false);
+    expect(isBondDetail({ ...detail, yieldToMaturity: { ...record, xirr: null } })).toBe(false);
+    expect(isBondDetail({ ...detail, yieldToMaturity: { ...record, cleanPrice: '1' } })).toBe(
+      false,
+    );
+    expect(isBondDetail({ ...detail, bond: withoutKey(detail.bond, 'ytm') })).toBe(false);
   });
 
   it('reject wrong JSON types, nulls where none is allowed, and non-objects', () => {

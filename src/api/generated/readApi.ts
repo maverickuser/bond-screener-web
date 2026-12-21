@@ -404,6 +404,59 @@ export interface components {
         readonly ScreenerRatingAgency: "CRISIL" | "ICRA" | "INDIA_RATINGS" | "CARE" | "OTHER";
         /** @enum {string} */
         readonly ScreenerIssuerType: "GOVERNMENT_PSU" | "NON_PSU" | "NOT_KNOWN";
+        /**
+         * @description Why a yield figure has no value (since 1.8.0).
+         * @enum {string}
+         */
+        readonly ScreenerYieldReason: "NO_PRICE" | "MATURED" | "NO_CASH_FLOWS" | "MISSING_FUTURE_AMOUNTS" | "INCONSISTENT_SCHEDULE" | "IRREGULAR_SCHEDULE" | "NOT_CONVERGED" | "OUT_OF_RANGE" | "CALCULATION_ERROR" | "NOT_YET_COMPUTED";
+        /**
+         * @description How often the street yield compounds; not the payout frequency (since 1.8.0).
+         * @enum {string}
+         */
+        readonly ScreenerYieldCompounding: "MONTHLY" | "QUARTERLY" | "HALF_YEARLY" | "YEARLY";
+        /** @description One yield figure; value and percent are both null exactly when reason is set (since 1.8.0). */
+        readonly ScreenerYieldFigure: {
+            /** @description Decimal yield (0.05 is 5%), 12 decimal places, as stored. */
+            readonly value: number | null;
+            /** @description value times 100 rounded half up to 2 decimal places (a tie rounds away from zero), for display. */
+            readonly percent: number | null;
+            readonly reason: components["schemas"]["ScreenerYieldReason"] | null;
+        };
+        /** @description The stored yield record of the bond's last trade date, or NOT_YET_COMPUTED everywhere without one (since 1.8.0, decision 0020). */
+        readonly ScreenerBondYield: {
+            /**
+             * @description AVAILABLE exactly when the headline yield (xirr) has no reason.
+             * @enum {string}
+             */
+            readonly status: "AVAILABLE" | "UNAVAILABLE";
+            /** @description The reason of xirr. */
+            readonly reason: components["schemas"]["ScreenerYieldReason"] | null;
+            /**
+             * Format: date
+             * @description The last trade date the record belongs to.
+             */
+            readonly priceDate: string | null;
+            /** @description The details' lastTradeAgeDays, repeated. */
+            readonly priceAgeDays: number | null;
+            /** Format: date */
+            readonly settlementDate: string | null;
+            /** @description The close price used, rupees for one bond. */
+            readonly cleanPrice: number | null;
+            /** @description Rupees, paise precision; negative when ex-interest. */
+            readonly accruedInterest: number | null;
+            /** @description cleanPrice plus accruedInterest. */
+            readonly dirtyPrice: number | null;
+            /** @description The volume-weighted price, paise precision. */
+            readonly vwapPrice: number | null;
+            /** @description Null when no street yield was attempted. */
+            readonly streetYieldCompounding: components["schemas"]["ScreenerYieldCompounding"] | null;
+            readonly xirr: components["schemas"]["ScreenerYieldFigure"];
+            readonly streetYield: components["schemas"]["ScreenerYieldFigure"];
+            readonly vwapYield: components["schemas"]["ScreenerYieldFigure"];
+            readonly calculationVersion: number | null;
+            /** Format: date-time */
+            readonly computedAt: string | null;
+        };
         /** @enum {string} */
         readonly ScreenerBacking: "SECURED" | "UNSECURED" | "NOT_KNOWN";
         /** @enum {string} */
@@ -469,6 +522,8 @@ export interface components {
             readonly defaultOnRecord: boolean;
             /** @description True when any agency's current rating is marked (CE) or (SO): the rating rests on a guarantee or other credit enhancement (since 1.2.0). */
             readonly creditEnhanced: boolean;
+            /** @description The stored XIRR of the latest BSE summary, 12 decimal places, with its percentage for display; never null as a whole, and a bond without an available yield has a reason, never 0 (since 1.8.0). */
+            readonly ytm: components["schemas"]["ScreenerYieldFigure"];
         };
         readonly ScreenerGradeNotch: {
             readonly grade: components["schemas"]["ScreenerRatingGrade"];
@@ -580,6 +635,8 @@ export interface components {
              * @description The allotment date.
              */
             readonly issueDate: string | null;
+            /** @description The bond's yield record for its last trade date; never null (since 1.8.0). */
+            readonly yieldToMaturity: components["schemas"]["ScreenerBondYield"];
             /** @description The asset cover and what it is measured on; null when not recorded. */
             readonly securityCover: {
                 readonly value: components["schemas"]["Percent"] | null;
@@ -1096,8 +1153,8 @@ export interface operations {
                 readonly priceMax?: components["parameters"]["ScreenerPriceMax"];
                 /** @description Keeps only credit-enhanced bonds (creditEnhanced true) when true; false does not restrict (since 1.2.0). */
                 readonly creditEnhanced?: components["parameters"]["ScreenerCreditEnhanced"];
-                readonly sort?: "rating" | "coupon" | "maturity" | "price" | "issuer" | "volume";
-                /** @description Default per sort: rating asc (best first), coupon desc, maturity asc (soonest), price asc, issuer asc, volume desc. */
+                readonly sort?: "rating" | "coupon" | "maturity" | "price" | "issuer" | "volume" | "ytm";
+                /** @description Default per sort: rating asc (best first), coupon desc, maturity asc (soonest), price asc, issuer asc, volume desc, ytm desc (highest first; a bond without an available yield is last in both orders, since 1.8.0). */
                 readonly order?: "asc" | "desc";
                 /** @description Window of BSE daily summaries, ending at latestTradeDate, summed for tradedVolume. */
                 readonly volumePeriod?: components["schemas"]["ScreenerVolumePeriod"];

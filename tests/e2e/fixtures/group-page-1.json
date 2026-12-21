@@ -50,7 +50,8 @@
       "repaymentPriority": "SENIOR",
       "issuerType": "NON_PSU",
       "defaultOnRecord": false,
-      "creditEnhanced": false
+      "creditEnhanced": false,
+      "ytm": { "value": 0.0653, "percent": 6.53, "reason": null }
     },
     {
       "isin": "INE900G07002",
@@ -97,7 +98,8 @@
       "repaymentPriority": "SENIOR",
       "issuerType": "NON_PSU",
       "defaultOnRecord": false,
-      "creditEnhanced": false
+      "creditEnhanced": false,
+      "ytm": { "value": 0.0666, "percent": 6.66, "reason": null }
     },
     {
       "isin": "INE900G07003",
@@ -144,7 +146,8 @@
       "repaymentPriority": "SENIOR",
       "issuerType": "NON_PSU",
       "defaultOnRecord": false,
-      "creditEnhanced": false
+      "creditEnhanced": false,
+      "ytm": { "value": null, "percent": null, "reason": "OUT_OF_RANGE" }
     },
     {
       "isin": "INE900G07004",
@@ -191,7 +194,8 @@
       "repaymentPriority": "SENIOR",
       "issuerType": "NON_PSU",
       "defaultOnRecord": false,
-      "creditEnhanced": false
+      "creditEnhanced": false,
+      "ytm": { "value": 0.0692, "percent": 6.92, "reason": null }
     },
     {
       "isin": "INE900G07005",
@@ -238,7 +242,8 @@
       "repaymentPriority": "SENIOR",
       "issuerType": "NON_PSU",
       "defaultOnRecord": false,
-      "creditEnhanced": false
+      "creditEnhanced": false,
+      "ytm": { "value": 0.0705, "percent": 7.05, "reason": null }
     },
     {
       "isin": "INE900G07006",
@@ -285,7 +290,8 @@
       "repaymentPriority": "SENIOR",
       "issuerType": "NON_PSU",
       "defaultOnRecord": false,
-      "creditEnhanced": false
+      "creditEnhanced": false,
+      "ytm": { "value": null, "percent": null, "reason": "MISSING_FUTURE_AMOUNTS" }
     },
     {
       "isin": "INE900G07007",
@@ -332,7 +338,8 @@
       "repaymentPriority": "SENIOR",
       "issuerType": "NON_PSU",
       "defaultOnRecord": false,
-      "creditEnhanced": false
+      "creditEnhanced": false,
+      "ytm": { "value": 0.0731, "percent": 7.31, "reason": null }
     },
     {
       "isin": "INE900G07008",
@@ -379,7 +386,8 @@
       "repaymentPriority": "SENIOR",
       "issuerType": "NON_PSU",
       "defaultOnRecord": false,
-      "creditEnhanced": false
+      "creditEnhanced": false,
+      "ytm": { "value": 0.0744, "percent": 7.44, "reason": null }
     },
     {
       "isin": "INE900G07009",
@@ -426,7 +434,8 @@
       "repaymentPriority": "SENIOR",
       "issuerType": "NON_PSU",
       "defaultOnRecord": false,
-      "creditEnhanced": false
+      "creditEnhanced": false,
+      "ytm": { "value": null, "percent": null, "reason": "NOT_YET_COMPUTED" }
     },
     {
       "isin": "INE900G07010",
@@ -473,7 +482,8 @@
       "repaymentPriority": "SENIOR",
       "issuerType": "NON_PSU",
       "defaultOnRecord": false,
-      "creditEnhanced": false
+      "creditEnhanced": false,
+      "ytm": { "value": 0.077, "percent": 7.7, "reason": null }
     },
     {
       "isin": "INE900G07011",
@@ -520,7 +530,8 @@
       "repaymentPriority": "SENIOR",
       "issuerType": "NON_PSU",
       "defaultOnRecord": false,
-      "creditEnhanced": false
+      "creditEnhanced": false,
+      "ytm": { "value": 0.0783, "percent": 7.83, "reason": null }
     },
     {
       "isin": "INE900G07012",
@@ -567,7 +578,8 @@
       "repaymentPriority": "SENIOR",
       "issuerType": "NON_PSU",
       "defaultOnRecord": false,
-      "creditEnhanced": false
+      "creditEnhanced": false,
+      "ytm": { "value": 0.0796, "percent": 7.96, "reason": null }
     },
     {
       "isin": "INE900G07013",
@@ -614,7 +626,8 @@
       "repaymentPriority": "SENIOR",
       "issuerType": "NON_PSU",
       "defaultOnRecord": false,
-      "creditEnhanced": false
+      "creditEnhanced": false,
+      "ytm": { "value": null, "percent": null, "reason": "OUT_OF_RANGE" }
     },
     {
       "isin": "INE900G07014",
@@ -661,7 +674,8 @@
       "repaymentPriority": "SENIOR",
       "issuerType": "NON_PSU",
       "defaultOnRecord": false,
-      "creditEnhanced": false
+      "creditEnhanced": false,
+      "ytm": { "value": 0.0822, "percent": 8.22, "reason": null }
     },
     {
       "isin": "INE900G07015",
@@ -708,7 +722,8 @@
       "repaymentPriority": "SENIOR",
       "issuerType": "NON_PSU",
       "defaultOnRecord": false,
-      "creditEnhanced": false
+      "creditEnhanced": false,
+      "ytm": { "value": 0.0835, "percent": 8.35, "reason": null }
     },
     {
       "isin": "INE900G07016",
@@ -755,7 +770,8 @@
       "repaymentPriority": "SENIOR",
       "issuerType": "NON_PSU",
       "defaultOnRecord": false,
-      "creditEnhanced": false
+      "creditEnhanced": false,
+      "ytm": { "value": null, "percent": null, "reason": "MISSING_FUTURE_AMOUNTS" }
     },
     {
       "isin": "INE900G07017",
@@ -802,7 +818,8 @@
       "repaymentPriority": "SENIOR",
       "issuerType": "NON_PSU",
       "defaultOnRecord": false,
-      "creditEnhanced": false
+      "creditEnhanced": false,
+      "ytm": { "value": 0.064, "percent": 6.4, "reason": null }
     },
     {
       "isin": "INE900G07018",
@@ -849,7 +866,8 @@
       "repaymentPriority": "SENIOR",
       "issuerType": "NON_PSU",
       "defaultOnRecord": false,
-      "creditEnhanced": false
+      "creditEnhanced": false,
+      "ytm": { "value": 0.0653, "percent": 6.53, "reason": null }
     },
     {
       "isin": "INE900G07019",
@@ -896,7 +914,8 @@
       "repaymentPriority": "SENIOR",
       "issuerType": "NON_PSU",
       "defaultOnRecord": false,
-      "creditEnhanced": false
+      "creditEnhanced": false,
+      "ytm": { "value": null, "percent": null, "reason": "NOT_YET_COMPUTED" }
     },
     {
       "isin": "INE900G07020",
@@ -943,7 +962,8 @@
       "repaymentPriority": "SENIOR",
       "issuerType": "NON_PSU",
       "defaultOnRecord": false,
-      "creditEnhanced": false
+      "creditEnhanced": false,
+      "ytm": { "value": 0.0679, "percent": 6.79, "reason": null }
     },
     {
       "isin": "INE900G07021",
@@ -990,7 +1010,8 @@
       "repaymentPriority": "SENIOR",
       "issuerType": "NON_PSU",
       "defaultOnRecord": false,
-      "creditEnhanced": false
+      "creditEnhanced": false,
+      "ytm": { "value": 0.0692, "percent": 6.92, "reason": null }
     },
     {
       "isin": "INE900G07022",
@@ -1037,7 +1058,8 @@
       "repaymentPriority": "SENIOR",
       "issuerType": "NON_PSU",
       "defaultOnRecord": false,
-      "creditEnhanced": false
+      "creditEnhanced": false,
+      "ytm": { "value": 0.0705, "percent": 7.05, "reason": null }
     },
     {
       "isin": "INE900G07023",
@@ -1084,7 +1106,8 @@
       "repaymentPriority": "SENIOR",
       "issuerType": "NON_PSU",
       "defaultOnRecord": false,
-      "creditEnhanced": false
+      "creditEnhanced": false,
+      "ytm": { "value": null, "percent": null, "reason": "OUT_OF_RANGE" }
     },
     {
       "isin": "INE900G07024",
@@ -1131,7 +1154,8 @@
       "repaymentPriority": "SENIOR",
       "issuerType": "NON_PSU",
       "defaultOnRecord": false,
-      "creditEnhanced": false
+      "creditEnhanced": false,
+      "ytm": { "value": 0.0731, "percent": 7.31, "reason": null }
     },
     {
       "isin": "INE900G07025",
@@ -1178,7 +1202,8 @@
       "repaymentPriority": "SENIOR",
       "issuerType": "NON_PSU",
       "defaultOnRecord": false,
-      "creditEnhanced": false
+      "creditEnhanced": false,
+      "ytm": { "value": 0.0744, "percent": 7.44, "reason": null }
     },
     {
       "isin": "INE900G07026",
@@ -1225,7 +1250,8 @@
       "repaymentPriority": "SENIOR",
       "issuerType": "NON_PSU",
       "defaultOnRecord": false,
-      "creditEnhanced": false
+      "creditEnhanced": false,
+      "ytm": { "value": null, "percent": null, "reason": "MISSING_FUTURE_AMOUNTS" }
     },
     {
       "isin": "INE900G07027",
@@ -1272,7 +1298,8 @@
       "repaymentPriority": "SENIOR",
       "issuerType": "NON_PSU",
       "defaultOnRecord": false,
-      "creditEnhanced": false
+      "creditEnhanced": false,
+      "ytm": { "value": 0.077, "percent": 7.7, "reason": null }
     },
     {
       "isin": "INE900G07028",
@@ -1319,7 +1346,8 @@
       "repaymentPriority": "SENIOR",
       "issuerType": "NON_PSU",
       "defaultOnRecord": false,
-      "creditEnhanced": false
+      "creditEnhanced": false,
+      "ytm": { "value": 0.0783, "percent": 7.83, "reason": null }
     },
     {
       "isin": "INE900G07029",
@@ -1366,7 +1394,8 @@
       "repaymentPriority": "SENIOR",
       "issuerType": "NON_PSU",
       "defaultOnRecord": false,
-      "creditEnhanced": false
+      "creditEnhanced": false,
+      "ytm": { "value": null, "percent": null, "reason": "NOT_YET_COMPUTED" }
     },
     {
       "isin": "INE900G07030",
@@ -1413,7 +1442,8 @@
       "repaymentPriority": "SENIOR",
       "issuerType": "NON_PSU",
       "defaultOnRecord": false,
-      "creditEnhanced": false
+      "creditEnhanced": false,
+      "ytm": { "value": 0.0809, "percent": 8.09, "reason": null }
     },
     {
       "isin": "INE900G07031",
@@ -1460,7 +1490,8 @@
       "repaymentPriority": "SENIOR",
       "issuerType": "NON_PSU",
       "defaultOnRecord": false,
-      "creditEnhanced": false
+      "creditEnhanced": false,
+      "ytm": { "value": 0.0822, "percent": 8.22, "reason": null }
     },
     {
       "isin": "INE900G07032",
@@ -1507,7 +1538,8 @@
       "repaymentPriority": "SENIOR",
       "issuerType": "NON_PSU",
       "defaultOnRecord": false,
-      "creditEnhanced": false
+      "creditEnhanced": false,
+      "ytm": { "value": 0.0835, "percent": 8.35, "reason": null }
     },
     {
       "isin": "INE900G07033",
@@ -1554,7 +1586,8 @@
       "repaymentPriority": "SENIOR",
       "issuerType": "NON_PSU",
       "defaultOnRecord": false,
-      "creditEnhanced": false
+      "creditEnhanced": false,
+      "ytm": { "value": null, "percent": null, "reason": "OUT_OF_RANGE" }
     },
     {
       "isin": "INE900G07034",
@@ -1601,7 +1634,8 @@
       "repaymentPriority": "SENIOR",
       "issuerType": "NON_PSU",
       "defaultOnRecord": false,
-      "creditEnhanced": false
+      "creditEnhanced": false,
+      "ytm": { "value": 0.064, "percent": 6.4, "reason": null }
     },
     {
       "isin": "INE900G07035",
@@ -1648,7 +1682,8 @@
       "repaymentPriority": "SENIOR",
       "issuerType": "NON_PSU",
       "defaultOnRecord": false,
-      "creditEnhanced": false
+      "creditEnhanced": false,
+      "ytm": { "value": 0.0653, "percent": 6.53, "reason": null }
     },
     {
       "isin": "INE900G07036",
@@ -1695,7 +1730,8 @@
       "repaymentPriority": "SENIOR",
       "issuerType": "NON_PSU",
       "defaultOnRecord": false,
-      "creditEnhanced": false
+      "creditEnhanced": false,
+      "ytm": { "value": null, "percent": null, "reason": "MISSING_FUTURE_AMOUNTS" }
     },
     {
       "isin": "INE900G07037",
@@ -1742,7 +1778,8 @@
       "repaymentPriority": "SENIOR",
       "issuerType": "NON_PSU",
       "defaultOnRecord": false,
-      "creditEnhanced": false
+      "creditEnhanced": false,
+      "ytm": { "value": 0.0679, "percent": 6.79, "reason": null }
     },
     {
       "isin": "INE900G07038",
@@ -1789,7 +1826,8 @@
       "repaymentPriority": "SENIOR",
       "issuerType": "NON_PSU",
       "defaultOnRecord": false,
-      "creditEnhanced": false
+      "creditEnhanced": false,
+      "ytm": { "value": 0.0692, "percent": 6.92, "reason": null }
     },
     {
       "isin": "INE900G07039",
@@ -1836,7 +1874,8 @@
       "repaymentPriority": "SENIOR",
       "issuerType": "NON_PSU",
       "defaultOnRecord": false,
-      "creditEnhanced": false
+      "creditEnhanced": false,
+      "ytm": { "value": null, "percent": null, "reason": "NOT_YET_COMPUTED" }
     },
     {
       "isin": "INE900G07040",
@@ -1883,7 +1922,8 @@
       "repaymentPriority": "SENIOR",
       "issuerType": "NON_PSU",
       "defaultOnRecord": false,
-      "creditEnhanced": false
+      "creditEnhanced": false,
+      "ytm": { "value": 0.0718, "percent": 7.18, "reason": null }
     },
     {
       "isin": "INE900G07041",
@@ -1930,7 +1970,8 @@
       "repaymentPriority": "SENIOR",
       "issuerType": "NON_PSU",
       "defaultOnRecord": false,
-      "creditEnhanced": false
+      "creditEnhanced": false,
+      "ytm": { "value": 0.0731, "percent": 7.31, "reason": null }
     },
     {
       "isin": "INE900G07042",
@@ -1977,7 +2018,8 @@
       "repaymentPriority": "SENIOR",
       "issuerType": "NON_PSU",
       "defaultOnRecord": false,
-      "creditEnhanced": false
+      "creditEnhanced": false,
+      "ytm": { "value": 0.0744, "percent": 7.44, "reason": null }
     },
     {
       "isin": "INE900G07043",
@@ -2024,7 +2066,8 @@
       "repaymentPriority": "SENIOR",
       "issuerType": "NON_PSU",
       "defaultOnRecord": false,
-      "creditEnhanced": false
+      "creditEnhanced": false,
+      "ytm": { "value": null, "percent": null, "reason": "OUT_OF_RANGE" }
     },
     {
       "isin": "INE900G07044",
@@ -2071,7 +2114,8 @@
       "repaymentPriority": "SENIOR",
       "issuerType": "NON_PSU",
       "defaultOnRecord": false,
-      "creditEnhanced": false
+      "creditEnhanced": false,
+      "ytm": { "value": 0.077, "percent": 7.7, "reason": null }
     },
     {
       "isin": "INE900G07045",
@@ -2118,7 +2162,8 @@
       "repaymentPriority": "SENIOR",
       "issuerType": "NON_PSU",
       "defaultOnRecord": false,
-      "creditEnhanced": false
+      "creditEnhanced": false,
+      "ytm": { "value": 0.0783, "percent": 7.83, "reason": null }
     },
     {
       "isin": "INE900G07046",
@@ -2165,7 +2210,8 @@
       "repaymentPriority": "SENIOR",
       "issuerType": "NON_PSU",
       "defaultOnRecord": false,
-      "creditEnhanced": false
+      "creditEnhanced": false,
+      "ytm": { "value": null, "percent": null, "reason": "MISSING_FUTURE_AMOUNTS" }
     },
     {
       "isin": "INE900G07047",
@@ -2212,7 +2258,8 @@
       "repaymentPriority": "SENIOR",
       "issuerType": "NON_PSU",
       "defaultOnRecord": false,
-      "creditEnhanced": false
+      "creditEnhanced": false,
+      "ytm": { "value": 0.0809, "percent": 8.09, "reason": null }
     },
     {
       "isin": "INE900G07048",
@@ -2259,7 +2306,8 @@
       "repaymentPriority": "SENIOR",
       "issuerType": "NON_PSU",
       "defaultOnRecord": false,
-      "creditEnhanced": false
+      "creditEnhanced": false,
+      "ytm": { "value": 0.0822, "percent": 8.22, "reason": null }
     },
     {
       "isin": "INE900G07049",
@@ -2306,7 +2354,8 @@
       "repaymentPriority": "SENIOR",
       "issuerType": "NON_PSU",
       "defaultOnRecord": false,
-      "creditEnhanced": false
+      "creditEnhanced": false,
+      "ytm": { "value": null, "percent": null, "reason": "NOT_YET_COMPUTED" }
     },
     {
       "isin": "INE900G07050",
@@ -2353,7 +2402,8 @@
       "repaymentPriority": "SENIOR",
       "issuerType": "NON_PSU",
       "defaultOnRecord": false,
-      "creditEnhanced": false
+      "creditEnhanced": false,
+      "ytm": { "value": 0.0848, "percent": 8.48, "reason": null }
     }
   ],
   "groups": null,

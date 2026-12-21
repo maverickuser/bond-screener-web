@@ -47,7 +47,8 @@
     "repaymentPriority": "SENIOR",
     "issuerType": "GOVERNMENT_PSU",
     "defaultOnRecord": false,
-    "creditEnhanced": false
+    "creditEnhanced": false,
+    "ytm": { "value": null, "percent": null, "reason": "MATURED" }
   },
   "lastTradeAgeDays": 47,
   "priceStale": true,
@@ -58,6 +59,35 @@
     "changedOn": "2026-10-15"
   },
   "issueDate": "2021-06-10",
+  "yieldToMaturity": {
+    "status": "UNAVAILABLE",
+    "reason": "MATURED",
+    "priceDate": "2026-10-12",
+    "priceAgeDays": 47,
+    "settlementDate": null,
+    "cleanPrice": 1000.5,
+    "accruedInterest": null,
+    "dirtyPrice": null,
+    "vwapPrice": null,
+    "streetYieldCompounding": null,
+    "xirr": {
+      "value": null,
+      "percent": null,
+      "reason": "MATURED"
+    },
+    "streetYield": {
+      "value": null,
+      "percent": null,
+      "reason": "MATURED"
+    },
+    "vwapYield": {
+      "value": null,
+      "percent": null,
+      "reason": "MATURED"
+    },
+    "calculationVersion": 1,
+    "computedAt": "2026-12-21T06:00:00Z"
+  },
   "securityCover": {
     "value": {
       "value": 110,

@@ -50,7 +50,8 @@
       "repaymentPriority": "SENIOR",
       "issuerType": "GOVERNMENT_PSU",
       "defaultOnRecord": false,
-      "creditEnhanced": false
+      "creditEnhanced": false,
+      "ytm": { "value": 0.0653, "percent": 6.53, "reason": null }
     },
     {
       "isin": "INE002T07002",
@@ -97,7 +98,8 @@
       "repaymentPriority": "SENIOR",
       "issuerType": "NON_PSU",
       "defaultOnRecord": false,
-      "creditEnhanced": false
+      "creditEnhanced": false,
+      "ytm": { "value": 0.0666, "percent": 6.66, "reason": null }
     },
     {
       "isin": "INE003T07003",
@@ -153,7 +155,8 @@
       "repaymentPriority": "SENIOR",
       "issuerType": "GOVERNMENT_PSU",
       "defaultOnRecord": true,
-      "creditEnhanced": false
+      "creditEnhanced": false,
+      "ytm": { "value": null, "percent": null, "reason": "OUT_OF_RANGE" }
     },
     {
       "isin": "INE004T07004",
@@ -200,7 +203,8 @@
       "repaymentPriority": "SENIOR",
       "issuerType": "NON_PSU",
       "defaultOnRecord": false,
-      "creditEnhanced": false
+      "creditEnhanced": false,
+      "ytm": { "value": 0.0692, "percent": 6.92, "reason": null }
     },
     {
       "isin": "INE005T07005",
@@ -247,7 +251,8 @@
       "repaymentPriority": "SENIOR",
       "issuerType": "GOVERNMENT_PSU",
       "defaultOnRecord": false,
-      "creditEnhanced": false
+      "creditEnhanced": false,
+      "ytm": { "value": 0.0705, "percent": 7.05, "reason": null }
     },
     {
       "isin": "INE006T07006",
@@ -294,7 +299,8 @@
       "repaymentPriority": "SENIOR",
       "issuerType": "NON_PSU",
       "defaultOnRecord": false,
-      "creditEnhanced": false
+      "creditEnhanced": false,
+      "ytm": { "value": null, "percent": null, "reason": "MISSING_FUTURE_AMOUNTS" }
     },
     {
       "isin": "INE007T07007",
@@ -341,7 +347,8 @@
       "repaymentPriority": "SENIOR",
       "issuerType": "GOVERNMENT_PSU",
       "defaultOnRecord": false,
-      "creditEnhanced": false
+      "creditEnhanced": false,
+      "ytm": { "value": 0.0731, "percent": 7.31, "reason": null }
     },
     {
       "isin": "INE008T07008",
@@ -388,7 +395,8 @@
       "repaymentPriority": "SENIOR",
       "issuerType": "NON_PSU",
       "defaultOnRecord": false,
-      "creditEnhanced": false
+      "creditEnhanced": false,
+      "ytm": { "value": 0.0744, "percent": 7.44, "reason": null }
     },
     {
       "isin": "INE009T07009",
@@ -435,7 +443,8 @@
       "repaymentPriority": "SENIOR",
       "issuerType": "GOVERNMENT_PSU",
       "defaultOnRecord": false,
-      "creditEnhanced": false
+      "creditEnhanced": false,
+      "ytm": { "value": null, "percent": null, "reason": "NOT_YET_COMPUTED" }
     },
     {
       "isin": "INE010T07010",
@@ -482,7 +491,8 @@
       "repaymentPriority": "SENIOR",
       "issuerType": "NON_PSU",
       "defaultOnRecord": false,
-      "creditEnhanced": false
+      "creditEnhanced": false,
+      "ytm": { "value": 0.077, "percent": 7.7, "reason": null }
     },
     {
       "isin": "INE011T07011",
@@ -529,7 +539,8 @@
       "repaymentPriority": "SENIOR",
       "issuerType": "GOVERNMENT_PSU",
       "defaultOnRecord": false,
-      "creditEnhanced": false
+      "creditEnhanced": false,
+      "ytm": { "value": 0.0783, "percent": 7.83, "reason": null }
     },
     {
       "isin": "INE012T07012",
@@ -576,7 +587,8 @@
       "repaymentPriority": "SENIOR",
       "issuerType": "NON_PSU",
       "defaultOnRecord": false,
-      "creditEnhanced": false
+      "creditEnhanced": false,
+      "ytm": { "value": 0.0796, "percent": 7.96, "reason": null }
     },
     {
       "isin": "INE013T07013",
@@ -623,7 +635,8 @@
       "repaymentPriority": "SENIOR",
       "issuerType": "GOVERNMENT_PSU",
       "defaultOnRecord": false,
-      "creditEnhanced": false
+      "creditEnhanced": false,
+      "ytm": { "value": null, "percent": null, "reason": "OUT_OF_RANGE" }
     },
     {
       "isin": "INE014T07014",
@@ -670,7 +683,8 @@
       "repaymentPriority": "SENIOR",
       "issuerType": "NON_PSU",
       "defaultOnRecord": false,
-      "creditEnhanced": false
+      "creditEnhanced": false,
+      "ytm": { "value": 0.0822, "percent": 8.22, "reason": null }
     },
     {
       "isin": "INE015T07015",
@@ -717,7 +731,8 @@
       "repaymentPriority": "SENIOR",
       "issuerType": "GOVERNMENT_PSU",
       "defaultOnRecord": false,
-      "creditEnhanced": false
+      "creditEnhanced": false,
+      "ytm": { "value": 0.0835, "percent": 8.35, "reason": null }
     },
     {
       "isin": "INE016T07016",
@@ -764,7 +779,8 @@
       "repaymentPriority": "SENIOR",
       "issuerType": "NON_PSU",
       "defaultOnRecord": false,
-      "creditEnhanced": false
+      "creditEnhanced": false,
+      "ytm": { "value": null, "percent": null, "reason": "MISSING_FUTURE_AMOUNTS" }
     },
     {
       "isin": "INE017T07017",
@@ -811,7 +827,8 @@
       "repaymentPriority": "SENIOR",
       "issuerType": "GOVERNMENT_PSU",
       "defaultOnRecord": false,
-      "creditEnhanced": false
+      "creditEnhanced": false,
+      "ytm": { "value": 0.064, "percent": 6.4, "reason": null }
     },
     {
       "isin": "INE018T07018",
@@ -858,7 +875,8 @@
       "repaymentPriority": "SENIOR",
       "issuerType": "NON_PSU",
       "defaultOnRecord": false,
-      "creditEnhanced": false
+      "creditEnhanced": false,
+      "ytm": { "value": 0.0653, "percent": 6.53, "reason": null }
     },
     {
       "isin": "INE019T07019",
@@ -905,7 +923,8 @@
       "repaymentPriority": "SENIOR",
       "issuerType": "GOVERNMENT_PSU",
       "defaultOnRecord": false,
-      "creditEnhanced": false
+      "creditEnhanced": false,
+      "ytm": { "value": null, "percent": null, "reason": "NOT_YET_COMPUTED" }
     },
     {
       "isin": "INE020T07020",
@@ -952,7 +971,8 @@
       "repaymentPriority": "SENIOR",
       "issuerType": "NON_PSU",
       "defaultOnRecord": false,
-      "creditEnhanced": false
+      "creditEnhanced": false,
+      "ytm": { "value": 0.0679, "percent": 6.79, "reason": null }
     },
     {
       "isin": "INE021T07021",
@@ -999,7 +1019,8 @@
       "repaymentPriority": "SENIOR",
       "issuerType": "GOVERNMENT_PSU",
       "defaultOnRecord": false,
-      "creditEnhanced": false
+      "creditEnhanced": false,
+      "ytm": { "value": 0.0692, "percent": 6.92, "reason": null }
     },
     {
       "isin": "INE022T07022",
@@ -1046,7 +1067,8 @@
       "repaymentPriority": "SENIOR",
       "issuerType": "NON_PSU",
       "defaultOnRecord": false,
-      "creditEnhanced": false
+      "creditEnhanced": false,
+      "ytm": { "value": 0.0705, "percent": 7.05, "reason": null }
     },
     {
       "isin": "INE023T07023",
@@ -1093,7 +1115,8 @@
       "repaymentPriority": "SENIOR",
       "issuerType": "GOVERNMENT_PSU",
       "defaultOnRecord": false,
-      "creditEnhanced": false
+      "creditEnhanced": false,
+      "ytm": { "value": null, "percent": null, "reason": "OUT_OF_RANGE" }
     },
     {
       "isin": "INE024T07024",
@@ -1140,7 +1163,8 @@
       "repaymentPriority": "SENIOR",
       "issuerType": "NON_PSU",
       "defaultOnRecord": false,
-      "creditEnhanced": false
+      "creditEnhanced": false,
+      "ytm": { "value": 0.0731, "percent": 7.31, "reason": null }
     },
     {
       "isin": "INE025T07025",
@@ -1187,7 +1211,8 @@
       "repaymentPriority": "SENIOR",
       "issuerType": "GOVERNMENT_PSU",
       "defaultOnRecord": false,
-      "creditEnhanced": false
+      "creditEnhanced": false,
+      "ytm": { "value": 0.0744, "percent": 7.44, "reason": null }
     },
     {
       "isin": "INE026T07026",
@@ -1234,7 +1259,8 @@
       "repaymentPriority": "SENIOR",
       "issuerType": "NON_PSU",
       "defaultOnRecord": false,
-      "creditEnhanced": false
+      "creditEnhanced": false,
+      "ytm": { "value": null, "percent": null, "reason": "MISSING_FUTURE_AMOUNTS" }
     },
     {
       "isin": "INE027T07027",
@@ -1281,7 +1307,8 @@
       "repaymentPriority": "SENIOR",
       "issuerType": "GOVERNMENT_PSU",
       "defaultOnRecord": false,
-      "creditEnhanced": false
+      "creditEnhanced": false,
+      "ytm": { "value": 0.077, "percent": 7.7, "reason": null }
     },
     {
       "isin": "INE028T07028",
@@ -1328,7 +1355,8 @@
       "repaymentPriority": "SENIOR",
       "issuerType": "NON_PSU",
       "defaultOnRecord": false,
-      "creditEnhanced": false
+      "creditEnhanced": false,
+      "ytm": { "value": 0.0783, "percent": 7.83, "reason": null }
     },
     {
       "isin": "INE029T07029",
@@ -1375,7 +1403,8 @@
       "repaymentPriority": "SENIOR",
       "issuerType": "GOVERNMENT_PSU",
       "defaultOnRecord": false,
-      "creditEnhanced": false
+      "creditEnhanced": false,
+      "ytm": { "value": null, "percent": null, "reason": "NOT_YET_COMPUTED" }
     },
     {
       "isin": "INE030T07030",
@@ -1422,7 +1451,8 @@
       "repaymentPriority": "SENIOR",
       "issuerType": "NON_PSU",
       "defaultOnRecord": false,
-      "creditEnhanced": false
+      "creditEnhanced": false,
+      "ytm": { "value": 0.0809, "percent": 8.09, "reason": null }
     },
     {
       "isin": "INE031T07031",
@@ -1469,7 +1499,8 @@
       "repaymentPriority": "SENIOR",
       "issuerType": "GOVERNMENT_PSU",
       "defaultOnRecord": false,
-      "creditEnhanced": false
+      "creditEnhanced": false,
+      "ytm": { "value": 0.0822, "percent": 8.22, "reason": null }
     },
     {
       "isin": "INE032T07032",
@@ -1516,7 +1547,8 @@
       "repaymentPriority": "SENIOR",
       "issuerType": "NON_PSU",
       "defaultOnRecord": false,
-      "creditEnhanced": false
+      "creditEnhanced": false,
+      "ytm": { "value": 0.0835, "percent": 8.35, "reason": null }
     },
     {
       "isin": "INE033T07033",
@@ -1563,7 +1595,8 @@
       "repaymentPriority": "SENIOR",
       "issuerType": "GOVERNMENT_PSU",
       "defaultOnRecord": false,
-      "creditEnhanced": false
+      "creditEnhanced": false,
+      "ytm": { "value": null, "percent": null, "reason": "OUT_OF_RANGE" }
     },
     {
       "isin": "INE034T07034",
@@ -1610,7 +1643,8 @@
       "repaymentPriority": "SENIOR",
       "issuerType": "NON_PSU",
       "defaultOnRecord": false,
-      "creditEnhanced": false
+      "creditEnhanced": false,
+      "ytm": { "value": 0.064, "percent": 6.4, "reason": null }
     },
     {
       "isin": "INE035T07035",
@@ -1657,7 +1691,8 @@
       "repaymentPriority": "SENIOR",
       "issuerType": "GOVERNMENT_PSU",
       "defaultOnRecord": false,
-      "creditEnhanced": false
+      "creditEnhanced": false,
+      "ytm": { "value": 0.0653, "percent": 6.53, "reason": null }
     },
     {
       "isin": "INE036T07036",
@@ -1704,7 +1739,8 @@
       "repaymentPriority": "SENIOR",
       "issuerType": "NON_PSU",
       "defaultOnRecord": false,
-      "creditEnhanced": false
+      "creditEnhanced": false,
+      "ytm": { "value": null, "percent": null, "reason": "MISSING_FUTURE_AMOUNTS" }
     },
     {
       "isin": "INE037T07037",
@@ -1751,7 +1787,8 @@
       "repaymentPriority": "SENIOR",
       "issuerType": "GOVERNMENT_PSU",
       "defaultOnRecord": false,
-      "creditEnhanced": false
+      "creditEnhanced": false,
+      "ytm": { "value": 0.0679, "percent": 6.79, "reason": null }
     },
     {
       "isin": "INE038T07038",
@@ -1798,7 +1835,8 @@
       "repaymentPriority": "SENIOR",
       "issuerType": "NON_PSU",
       "defaultOnRecord": false,
-      "creditEnhanced": false
+      "creditEnhanced": false,
+      "ytm": { "value": 0.0692, "percent": 6.92, "reason": null }
     },
     {
       "isin": "INE039T07039",
@@ -1845,7 +1883,8 @@
       "repaymentPriority": "SENIOR",
       "issuerType": "GOVERNMENT_PSU",
       "defaultOnRecord": false,
-      "creditEnhanced": false
+      "creditEnhanced": false,
+      "ytm": { "value": null, "percent": null, "reason": "NOT_YET_COMPUTED" }
     },
     {
       "isin": "INE040T07040",
@@ -1892,7 +1931,8 @@
       "repaymentPriority": "SENIOR",
       "issuerType": "NON_PSU",
       "defaultOnRecord": false,
-      "creditEnhanced": false
+      "creditEnhanced": false,
+      "ytm": { "value": 0.0718, "percent": 7.18, "reason": null }
     },
     {
       "isin": "INE041T07041",
@@ -1939,7 +1979,8 @@
       "repaymentPriority": "SENIOR",
       "issuerType": "GOVERNMENT_PSU",
       "defaultOnRecord": false,
-      "creditEnhanced": false
+      "creditEnhanced": false,
+      "ytm": { "value": 0.0731, "percent": 7.31, "reason": null }
     },
     {
       "isin": "INE042T07042",
@@ -1986,7 +2027,8 @@
       "repaymentPriority": "SENIOR",
       "issuerType": "NON_PSU",
       "defaultOnRecord": false,
-      "creditEnhanced": false
+      "creditEnhanced": false,
+      "ytm": { "value": 0.0744, "percent": 7.44, "reason": null }
     },
     {
       "isin": "INE043T07043",
@@ -2033,7 +2075,8 @@
       "repaymentPriority": "SENIOR",
       "issuerType": "GOVERNMENT_PSU",
       "defaultOnRecord": false,
-      "creditEnhanced": false
+      "creditEnhanced": false,
+      "ytm": { "value": null, "percent": null, "reason": "OUT_OF_RANGE" }
     },
     {
       "isin": "INE044T07044",
@@ -2080,7 +2123,8 @@
       "repaymentPriority": "SENIOR",
       "issuerType": "NON_PSU",
       "defaultOnRecord": false,
-      "creditEnhanced": false
+      "creditEnhanced": false,
+      "ytm": { "value": 0.077, "percent": 7.7, "reason": null }
     },
     {
       "isin": "INE045T07045",
@@ -2127,7 +2171,8 @@
       "repaymentPriority": "SENIOR",
       "issuerType": "GOVERNMENT_PSU",
       "defaultOnRecord": false,
-      "creditEnhanced": false
+      "creditEnhanced": false,
+      "ytm": { "value": 0.0783, "percent": 7.83, "reason": null }
     },
     {
       "isin": "INE046T07046",
@@ -2174,7 +2219,8 @@
       "repaymentPriority": "SENIOR",
       "issuerType": "NON_PSU",
       "defaultOnRecord": false,
-      "creditEnhanced": false
+      "creditEnhanced": false,
+      "ytm": { "value": null, "percent": null, "reason": "MISSING_FUTURE_AMOUNTS" }
     },
     {
       "isin": "INE047T07047",
@@ -2221,7 +2267,8 @@
       "repaymentPriority": "SENIOR",
       "issuerType": "GOVERNMENT_PSU",
       "defaultOnRecord": false,
-      "creditEnhanced": false
+      "creditEnhanced": false,
+      "ytm": { "value": 0.0809, "percent": 8.09, "reason": null }
     },
     {
       "isin": "INE048T07048",
@@ -2268,7 +2315,8 @@
       "repaymentPriority": "SENIOR",
       "issuerType": "NON_PSU",
       "defaultOnRecord": false,
-      "creditEnhanced": false
+      "creditEnhanced": false,
+      "ytm": { "value": 0.0822, "percent": 8.22, "reason": null }
     },
     {
       "isin": "INE049T07049",
@@ -2315,7 +2363,8 @@
       "repaymentPriority": "SENIOR",
       "issuerType": "GOVERNMENT_PSU",
       "defaultOnRecord": false,
-      "creditEnhanced": false
+      "creditEnhanced": false,
+      "ytm": { "value": null, "percent": null, "reason": "NOT_YET_COMPUTED" }
     },
     {
       "isin": "INE050T07050",
@@ -2362,7 +2411,8 @@
       "repaymentPriority": "SENIOR",
       "issuerType": "NON_PSU",
       "defaultOnRecord": false,
-      "creditEnhanced": false
+      "creditEnhanced": false,
+      "ytm": { "value": 0.0848, "percent": 8.48, "reason": null }
     }
   ],
   "groups": null,

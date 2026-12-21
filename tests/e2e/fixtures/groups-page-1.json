@@ -142,7 +142,8 @@
         "repaymentPriority": "SENIOR",
         "issuerType": "NON_PSU",
         "defaultOnRecord": false,
-        "creditEnhanced": false
+        "creditEnhanced": false,
+        "ytm": { "value": 0.0653, "percent": 6.53, "reason": null }
       }
     }
   ],

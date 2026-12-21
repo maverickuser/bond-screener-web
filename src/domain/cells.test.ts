@@ -56,6 +56,7 @@ const BOND: BondView = {
   issuerType: 'NON_PSU',
   defaultOnRecord: true,
   creditEnhanced: false,
+  ytm: { value: 0.0769, percent: 7.69, reason: null },
 };
 
 const GROUP: IssuerGroupView = {

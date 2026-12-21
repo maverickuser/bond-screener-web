@@ -44,6 +44,7 @@ const rating = shape({
   ratingDate: nullable(text),
   outlook: nullable(text),
 });
+const yieldFigure = shape({ value: nullable(num), percent: nullable(num), reason: nullable(text) });
 const bond = shape({
   isin: text,
   issuerName: nullable(text),
@@ -69,6 +70,7 @@ const bond = shape({
   issuerType: text,
   defaultOnRecord: flag,
   creditEnhanced: flag,
+  ytm: yieldFigure,
 });
 const gradeNotch = shape({ grade: text, notch: text });
 const group = shape({
@@ -139,6 +141,23 @@ const bondDetail = shape({
   thinlyTraded: flag,
   outstandingFaceValue: nullable(shape({ value: num, basis: text, changedOn: nullable(text) })),
   issueDate: nullable(text),
+  yieldToMaturity: shape({
+    status: text,
+    reason: nullable(text),
+    priceDate: nullable(text),
+    priceAgeDays: nullable(num),
+    settlementDate: nullable(text),
+    cleanPrice: nullable(num),
+    accruedInterest: nullable(num),
+    dirtyPrice: nullable(num),
+    vwapPrice: nullable(num),
+    streetYieldCompounding: nullable(text),
+    xirr: yieldFigure,
+    streetYield: yieldFigure,
+    vwapYield: yieldFigure,
+    calculationVersion: nullable(num),
+    computedAt: nullable(text),
+  }),
   securityCover: nullable(shape({ value: nullable(percent), basis: nullable(text) })),
   collateralAssets: listOf(
     shape({ assetType: nullable(text), description: nullable(text), remarks: nullable(text) }),

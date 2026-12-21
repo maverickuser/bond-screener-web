@@ -66,3 +66,24 @@ export const NOTCHES = [
 ] as const;
 /** Notch is one notched rating. */
 export type Notch = (typeof NOTCHES)[number];
+
+/** YIELD_REASONS are the reasons a yield figure has no value (ScreenerYieldReason, since 1.8.0). */
+export const YIELD_REASONS = [
+  'NO_PRICE',
+  'MATURED',
+  'NO_CASH_FLOWS',
+  'MISSING_FUTURE_AMOUNTS',
+  'INCONSISTENT_SCHEDULE',
+  'IRREGULAR_SCHEDULE',
+  'NOT_CONVERGED',
+  'OUT_OF_RANGE',
+  'CALCULATION_ERROR',
+  'NOT_YET_COMPUTED',
+] as const;
+/** YieldReason is one reason a yield figure has no value. */
+export type YieldReason = (typeof YIELD_REASONS)[number];
+
+/** YIELD_COMPOUNDINGS are the street yield's compounding frequencies (ScreenerYieldCompounding). */
+export const YIELD_COMPOUNDINGS = ['MONTHLY', 'QUARTERLY', 'HALF_YEARLY', 'YEARLY'] as const;
+/** YieldCompounding is one street yield compounding frequency; not the payout frequency. */
+export type YieldCompounding = (typeof YIELD_COMPOUNDINGS)[number];

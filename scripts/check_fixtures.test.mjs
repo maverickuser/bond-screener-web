@@ -111,6 +111,64 @@ describe('C-WEB-02: checkFixtures', () => {
     expect([...getBacks].sort()).toEqual(['LESS', 'MORE', 'SAME', null].sort());
   });
 
+  it('decision 0017: the fixtures cover an available yield, every reason of a bond without one and NOT_YET_COMPUTED', async () => {
+    const read = async (file) => JSON.parse(await readFile(join(FIXTURES, file), 'utf8'));
+    const detailFiles = (await readdir(FIXTURES)).filter((file) => file.startsWith('bond-detail'));
+    const records = (await Promise.all(detailFiles.map(read))).map((body) => body.yieldToMaturity);
+    expect(new Set(records.map((record) => record.status))).toEqual(
+      new Set(['AVAILABLE', 'UNAVAILABLE']),
+    );
+    expect(new Set(records.map((record) => record.reason))).toEqual(
+      new Set([null, 'OUT_OF_RANGE', 'MATURED', 'NO_PRICE', 'NOT_YET_COMPUTED']),
+    );
+    expect(records.some((record) => record.streetYield.reason === 'IRREGULAR_SCHEDULE')).toBe(true);
+    const rows = (await read('bonds-page-1.json')).items.map((item) => item.ytm);
+    expect(new Set(rows.map((figure) => figure.reason))).toEqual(
+      new Set([null, 'OUT_OF_RANGE', 'MISSING_FUTURE_AMOUNTS', 'NOT_YET_COMPUTED']),
+    );
+    for (const figure of [...rows, ...records.map((record) => record.xirr)]) {
+      expect(figure.value === null).toBe(figure.reason !== null);
+      expect(figure.percent === null).toBe(figure.reason !== null);
+    }
+    for (const record of records) {
+      expect(record.status === 'AVAILABLE').toBe(record.xirr.reason === null);
+      expect(record.reason).toBe(record.xirr.reason);
+    }
+  });
+
+  it.each([
+    [
+      'bonds-page-1.json',
+      (body) => delete body.items[0].ytm,
+      "/items/0 must have required property 'ytm'",
+    ],
+    [
+      'groups-page-1.json',
+      (body) => delete body.groups[2].bond.ytm,
+      "/groups/2/bond must have required property 'ytm'",
+    ],
+    [
+      'bond-detail.json',
+      (body) => delete body.yieldToMaturity,
+      "/ must have required property 'yieldToMaturity'",
+    ],
+    [
+      'bond-detail.json',
+      (body) => delete body.yieldToMaturity.xirr.reason,
+      "/yieldToMaturity/xirr must have required property 'reason'",
+    ],
+    [
+      'bond-detail.json',
+      (body) => (body.yieldToMaturity.xirr.reason = 'UNKNOWN_REASON'),
+      '/yieldToMaturity/xirr/reason must match exactly one schema in oneOf',
+    ],
+  ])('decision 0017: rejects %s without a 1.8.0 property', async (name, change, message) => {
+    const problems = checkFixtures(COPY, await fixturesWith({ name, change }));
+    expect(problems.some((problem) => problem.startsWith(name) && problem.includes(message))).toBe(
+      true,
+    );
+  });
+
   it.each([
     ['bonds-page-1.json', (body) => delete body.stale, "/ must have required property 'stale'"],
     [
