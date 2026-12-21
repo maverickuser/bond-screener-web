@@ -1,7 +1,7 @@
 # 0013 — Lay the bond page out like the reference prototype
 
 Date: 2026-12-19
-Status: accepted (the owner asked for it, choosing look and layout only)
+Status: accepted (the owner asked for it, choosing look and layout only); leaving YTM out is superseded by [0017](0017-render-bond-yield.md)
 
 ## Context
 
