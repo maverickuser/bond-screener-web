@@ -1,7 +1,15 @@
 // The list sort (LLD 3.1, data-processing-service LLD 20.7) and the column-header toggle (AC-10).
 
 /** SORT_KEYS are the API's sort values. */
-export const SORT_KEYS = ['rating', 'coupon', 'maturity', 'price', 'issuer', 'volume'] as const;
+export const SORT_KEYS = [
+  'rating',
+  'coupon',
+  'maturity',
+  'price',
+  'issuer',
+  'volume',
+  'ytm',
+] as const;
 
 /** SortKey is one sort value. */
 export type SortKey = (typeof SORT_KEYS)[number];
@@ -26,6 +34,7 @@ const DEFAULT_ORDERS: Readonly<Record<SortKey, SortOrder>> = {
   price: 'asc',
   issuer: 'asc',
   volume: 'desc',
+  ytm: 'desc',
 };
 
 /** isSortKey reports whether text is one of the API's sort keys. */
@@ -65,6 +74,7 @@ export const SORT_LABELS: Readonly<Record<SortKey, string>> = {
   price: 'Price in ₹ low to high',
   issuer: 'Issuer A to Z',
   volume: 'Traded volume high to low',
+  ytm: 'YTM high to low',
 };
 
 /**
@@ -78,6 +88,7 @@ export const REVERSED_SORT_LABELS: Readonly<Record<SortKey, string>> = {
   price: 'Price in ₹ high to low',
   issuer: 'Issuer Z to A',
   volume: 'Traded volume low to high',
+  ytm: 'YTM low to high',
 };
 
 /** isReversed reports whether a sort applies the opposite of its key's default order. */

@@ -19,6 +19,7 @@ const SORT_OPTIONS = [
   ['Price in ₹ low to high', 'price', 'Price · face value', 'ascending'],
   ['Issuer A to Z', 'issuer', 'Bond', 'ascending'],
   ['Traded volume high to low', 'volume', 'Traded volume', 'descending'],
+  ['YTM high to low', 'ytm', 'YTM', 'descending'],
 ] as const;
 
 for (const [label, key, column, ariaSort] of SORT_OPTIONS) {

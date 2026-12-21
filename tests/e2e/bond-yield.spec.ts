@@ -3,12 +3,12 @@
 // settlement date, the accrued interest and the price with accrued interest, all as the fixture
 // sent them. Fixtures whose yield is OUT_OF_RANGE, MISSING_FUTURE_AMOUNTS or NOT_YET_COMPUTED show
 // the short text and the long text in the popover, never a number. The stale fixture says its price
-// is old. axe-core finds no violation in either theme. (I-WEB-23, the list's YTM column, is W-2b.)
+// is old. axe-core finds no violation in either theme. I-WEB-23 (the list's YTM column) follows the bond page tests.
 // Elements are found by class or id, never by accessible name, on pages axe scans (in Firefox the two
 // together crash the page; LLD 4.2, "Keyboard and semantics").
 import AxeBuilder from '@axe-core/playwright';
 import type { Page } from '@playwright/test';
-import { expect, originOf, test } from './helpers';
+import { callsSince, expect, originOf, test, urlSearch } from './helpers';
 import { DETAIL_ISIN, FIXTURES, openScreener } from './mockApi';
 
 /** NONE is a figure the API sends without a number, for `reason`. */
@@ -138,3 +138,56 @@ for (const theme of ['light', 'dark'] as const) {
     });
   }
 }
+
+/** YTM_TEXTS maps a reason in the list fixture to the short text the column must show. */
+const YTM_TEXTS: Readonly<Record<string, string>> = {
+  OUT_OF_RANGE: 'Unusual price',
+  MISSING_FUTURE_AMOUNTS: 'Not yet published',
+  NOT_YET_COMPUTED: 'Not yet worked out',
+};
+
+test("I-WEB-23: the YTM column shows the fixture's percents and reasons in the API's order, and its header sorts", async ({
+  page,
+  baseURL,
+}) => {
+  const traffic = await openScreener(page, originOf(baseURL));
+  await expect(page.locator('.bond-row')).toHaveCount(50);
+
+  const expected = FIXTURES.bondsPage1.items.map((item) =>
+    item.ytm.percent === null
+      ? (YTM_TEXTS[item.ytm.reason ?? ''] ?? 'Not on record')
+      : `${item.ytm.percent.toFixed(2)}%`,
+  );
+  const column = page.locator('.bond-row td.col-ytm');
+  await expect(column).toHaveText(expected);
+
+  const header = page.locator('th.col-ytm');
+  await header.getByRole('button', { name: 'YTM', exact: true }).click();
+  await expect.poll(() => callsSince(traffic, 2)).toEqual(['bonds sort=ytm']);
+  await expect(header).toHaveAttribute('aria-sort', 'descending');
+  await expect(page.getByLabel('Sort by')).toHaveValue('ytm');
+  await expect(column).toHaveText(expected);
+
+  await header.getByRole('button', { name: 'YTM', exact: true }).click();
+  await expect
+    .poll(() => callsSince(traffic, 2))
+    .toEqual(['bonds sort=ytm', 'bonds order=asc&sort=ytm']);
+  await expect(header).toHaveAttribute('aria-sort', 'ascending');
+  await expect(page.getByLabel('Sort by').locator('option:checked')).toHaveText('YTM low to high');
+  await expect.poll(() => urlSearch(page)).toBe('order=asc&sort=ytm');
+});
+
+test('I-WEB-23: a link with sort=ytm opens sorted by YTM, and at 700 px the card shows "YTM"', async ({
+  page,
+  baseURL,
+}) => {
+  await page.setViewportSize({ width: 700, height: 900 });
+  const traffic = await openScreener(page, originOf(baseURL), undefined, { path: '/?sort=ytm' });
+
+  await expect(page.locator('.bond-card')).toHaveCount(FIXTURES.bondsPage1.items.length);
+  expect(callsSince(traffic, 0)).toContain('bonds sort=ytm');
+  await expect(page.getByLabel('Sort by')).toHaveValue('ytm');
+  const first = page.locator('.bond-card').first();
+  await expect(first.locator('dt', { hasText: /^YTM$/ })).toBeVisible();
+  await expect(first.locator('dd').nth(4)).toHaveText('6.53%');
+});

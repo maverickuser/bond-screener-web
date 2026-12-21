@@ -16,6 +16,7 @@ import {
   RATING_AGENCY_CHIP_LABELS,
   RATING_GRADE_CHIP_LABELS,
 } from './labels';
+import { ytmCellText } from './yield';
 import type { BondView, GradeNotch, IssuerGroupView, RatingView } from './viewTypes';
 
 /** ratingText returns a rating's notch ("AA+"), its grade when it has no notch, or "Unrated". */
@@ -79,6 +80,8 @@ export function bondCellParts(id: ColumnId, bond: BondView): CellParts {
       );
     case 'price':
       return pair(formatRupees(bond.lastTrade.closePrice), formatRupees(bond.lastTrade.faceValue));
+    case 'ytm':
+      return single(ytmCellText(bond));
     case 'volume':
       return single(formatNumber(bond.tradedVolume));
     case 'income':

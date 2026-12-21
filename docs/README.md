@@ -10,11 +10,11 @@
 | [DPS LLD sections 20.6–20.13](https://github.com/maverickuser/data-processing-service/blob/main/docs/specs/structured-file-processing-lld.md#206-screener-universe-and-derived-attributes) | Screener API behaviour: universe, filters, facets, caching, origin secret, bond details, volume series and derived values | External reference; authoritative for API behaviour |
 | [Lead plan in data-processing-service](https://github.com/maverickuser/data-processing-service/blob/main/docs/plans/completed/bond-screener-webapp.md) | Gates and the cross-repository task DAG | External reference; authoritative for the task DAG and gates |
 | [Bond yield HLD in data-processing-service](https://github.com/maverickuser/data-processing-service/blob/main/docs/specs/bond-yield-hld.md) (which links its requirement and lead plan) | Cross-repository design and approved scope of the bond yield (decision 0017) | External reference; authoritative for that feature's cross-repository design and scope |
-| [plans/active/bond-yield.md](plans/active/bond-yield.md) | This repository's tasks for the bond yield | Authoritative for their order and scope; the lead plan in data-processing-service holds the gates and the DAG |
 | [decisions/](decisions/README.md) | Decision records | Records why; the LLD states the current design |
 | [engineering/testing-strategy.md](engineering/testing-strategy.md) | Test sizes and the required test-case catalogue | Authoritative for what must be tested |
 | [plans/implementation-status.md](plans/implementation-status.md) | What is built, verified and deployed | Factual record |
 | [plans/active/](plans/active/README.md) | Multi-PR plans in progress | Authoritative for the order and scope of that change |
+| [plans/completed/bond-yield.md](plans/completed/bond-yield.md) | This repository's tasks for the bond yield, completed by W-2b | Historical record of their order and scope; the lead plan in data-processing-service holds the gates and the DAG |
 | [plans/completed/screener-derived-values.md](plans/completed/screener-derived-values.md) | This repository's tasks for the screener's derived values, completed by W-4 | Historical record of their order and scope; the lead plan in data-processing-service holds the gates and the DAG |
 | [plans/completed/bond-screener-webapp.md](plans/completed/bond-screener-webapp.md) | The bond screener plan, completed in W19 | History |
 | [plans/tech-debt.md](plans/tech-debt.md) | Known gaps | Factual record |

@@ -81,12 +81,24 @@ describe('U-WEB-14 cell text', () => {
       '8.94% · Pays monthly',
       '8 Jun 2029 · 2.5 yrs left',
       '₹1,14,200.5 · ₹1,00,000',
+      '7.69%',
       '1,23,456',
       '₹8,940',
       'Secured',
       '8 Jun 2026 · Stable',
       'Non-PSU',
     ]);
+  });
+
+  it('U-WEB-39: the YTM column is the percent as sent, or the short reason when there is none', () => {
+    const none = (reason: 'NOT_YET_COMPUTED' | null) => ({ value: null, percent: null, reason });
+
+    expect(bondCellText('ytm', BOND)).toBe('7.69%');
+    expect(bondCellText('ytm', { ...BOND, ytm: none('NOT_YET_COMPUTED') })).toBe(
+      'Not yet worked out',
+    );
+    expect(bondCellText('ytm', { ...BOND, ytm: none(null) })).toBe('Not on record');
+    expect(groupCellText('ytm', GROUP)).toBe('');
   });
 
   it('shows "Not on record" once for a missing pair and "Unrated" without a lead rating', () => {
@@ -107,6 +119,7 @@ describe('U-WEB-14 cell text', () => {
       'Not on record · Pays monthly',
       'Not on record',
       'Not on record',
+      '7.69%',
       '1,23,456',
       'Not on record',
       'Secured',
@@ -121,6 +134,7 @@ describe('U-WEB-14 cell text', () => {
       'AAA to AA-',
       '7.5% to 9%',
       '8 Jun 2027 to 8 Jun 2032',
+      '',
       '',
       '12,34,567',
       '',

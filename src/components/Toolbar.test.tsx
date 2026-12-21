@@ -1,4 +1,4 @@
-// U-WEB-09 (toolbar): the sort select with six options, the group, compact and hide filters toggles,
+// U-WEB-09 (toolbar): the sort select with seven options, the group, compact and hide filters toggles,
 // and the columns menu with the three sets and per-column checkboxes, trapping focus while open
 // (LLD 4.2, AC-10, AC-11, AC-12).
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
@@ -66,7 +66,7 @@ function checked(menu: HTMLElement): string[] {
 }
 
 describe('U-WEB-09 Toolbar', () => {
-  it('offers six sort options and sends the chosen key with its default order (AC-10)', () => {
+  it('offers seven sort options and sends the chosen key with its default order (AC-10)', () => {
     const props = renderToolbar({ sort: { key: 'coupon', order: 'desc' } });
     const select = screen.getByRole('combobox', { name: 'Sort by' }) as HTMLSelectElement;
 
@@ -77,6 +77,7 @@ describe('U-WEB-09 Toolbar', () => {
       'Price in ₹ low to high',
       'Issuer A to Z',
       'Traded volume high to low',
+      'YTM high to low',
     ]);
     expect(select.value).toBe('coupon');
     fireEvent.change(select, { target: { value: 'volume' } });
@@ -97,6 +98,7 @@ describe('U-WEB-09 Toolbar', () => {
       'Price in ₹ low to high',
       'Issuer A to Z',
       'Traded volume high to low',
+      'YTM high to low',
     ]);
     expect(select.selectedOptions[0]?.text).toBe('Coupon low to high');
     fireEvent.change(select, { target: { value: 'coupon' } });
@@ -123,7 +125,7 @@ describe('U-WEB-09 Toolbar', () => {
     cleanup();
     renderToolbar({ sort: { key: 'rating', order: 'asc' } });
     const again = screen.getByRole('combobox', { name: 'Sort by' }) as HTMLSelectElement;
-    expect(again.options).toHaveLength(6);
+    expect(again.options).toHaveLength(7);
     expect(again.selectedOptions[0]?.text).toBe('Rating best first');
   });
 
@@ -191,6 +193,7 @@ describe('U-WEB-09 ColumnsMenu', () => {
       'Coupon · pays',
       'Matures',
       'Price · face value',
+      'YTM',
       'Traded volume',
       'Security',
       'Rated on · outlook',
@@ -213,6 +216,7 @@ describe('U-WEB-09 ColumnsMenu', () => {
       'Coupon · pays',
       'Matures',
       'Price · face value',
+      'YTM',
       'Traded volume',
       'Issuer type',
     ]);

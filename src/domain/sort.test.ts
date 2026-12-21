@@ -23,7 +23,7 @@ import {
 
 describe('sort', () => {
   it('has the API keys and default rating, best first', () => {
-    expect(SORT_KEYS).toEqual(['rating', 'coupon', 'maturity', 'price', 'issuer', 'volume']);
+    expect(SORT_KEYS).toEqual(['rating', 'coupon', 'maturity', 'price', 'issuer', 'volume', 'ytm']);
     expect(DEFAULT_SORT).toEqual({ key: 'rating' });
     expect(effectiveOrder(DEFAULT_SORT)).toBe('asc');
   });
@@ -35,6 +35,7 @@ describe('sort', () => {
     ['price', 'asc'],
     ['issuer', 'asc'],
     ['volume', 'desc'],
+    ['ytm', 'desc'],
   ])('defaults %s to %s', (key, order) => {
     expect(defaultOrder(key)).toBe(order);
     expect(effectiveOrder({ key })).toBe(order);
@@ -45,6 +46,9 @@ describe('sort', () => {
     [{ key: 'rating', order: 'desc' }, 'rating', { key: 'rating', order: 'asc' }],
     [{ key: 'coupon' }, 'coupon', { key: 'coupon', order: 'asc' }],
     [{ key: 'volume', order: 'asc' }, 'volume', { key: 'volume', order: 'desc' }],
+    [{ key: 'ytm' }, 'ytm', { key: 'ytm', order: 'asc' }],
+    [{ key: 'ytm', order: 'asc' }, 'ytm', { key: 'ytm', order: 'desc' }],
+    [{ key: 'price' }, 'ytm', { key: 'ytm' }],
     [{ key: 'rating', order: 'desc' }, 'coupon', { key: 'coupon' }],
     [{ key: 'coupon', order: 'asc' }, 'price', { key: 'price' }],
   ])('toggles %j on a click of %s to %j', (sort, key, expected) => {
@@ -53,6 +57,7 @@ describe('sort', () => {
 
   it('recognises only API sort keys', () => {
     expect(isSortKey('volume')).toBe(true);
+    expect(isSortKey('ytm')).toBe(true);
     expect(isSortKey('Volume')).toBe(false);
   });
 });
@@ -101,6 +106,7 @@ describe('reversed sort labels (LLD 4.2, W8 review R3)', () => {
       'Price in ₹ high to low',
       'Issuer Z to A',
       'Traded volume low to high',
+      'YTM low to high',
     ]);
     expect(isReversed({ key: 'coupon', order: 'asc' })).toBe(true);
     expect(isReversed({ key: 'coupon', order: 'desc' })).toBe(false);

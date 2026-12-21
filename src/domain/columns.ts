@@ -8,6 +8,7 @@ export const COLUMN_IDS = [
   'coupon',
   'maturity',
   'price',
+  'ytm',
   'volume',
   'income',
   'security',
@@ -32,6 +33,7 @@ export const COLUMNS: Readonly<Record<ColumnId, ColumnDefinition>> = {
   coupon: { id: 'coupon', header: 'Coupon · pays', cardLabel: 'Coupon · pays' },
   maturity: { id: 'maturity', header: 'Matures', cardLabel: 'Matures' },
   price: { id: 'price', header: 'Price · face value', cardLabel: 'Price · face value' },
+  ytm: { id: 'ytm', header: 'YTM', cardLabel: 'YTM' },
   volume: { id: 'volume', header: 'Traded volume', cardLabel: 'Traded volume' },
   income: {
     id: 'income',
@@ -50,7 +52,15 @@ export const COLUMN_SETS = ['essentials', 'income', 'risk'] as const;
 export type ColumnSet = (typeof COLUMN_SETS)[number];
 
 /** ESSENTIALS are the columns of the Essentials set, which the other sets extend. */
-const ESSENTIALS: readonly ColumnId[] = ['bond', 'rating', 'coupon', 'maturity', 'price', 'volume'];
+const ESSENTIALS: readonly ColumnId[] = [
+  'bond',
+  'rating',
+  'coupon',
+  'maturity',
+  'price',
+  'ytm',
+  'volume',
+];
 
 /** COLUMN_SET_COLUMNS are each set's columns, in table order. */
 export const COLUMN_SET_COLUMNS: Readonly<Record<ColumnSet, readonly ColumnId[]>> = {
@@ -101,6 +111,7 @@ const COLUMN_SORT_KEYS: Readonly<Partial<Record<ColumnId, SortKey>>> = {
   coupon: 'coupon',
   maturity: 'maturity',
   price: 'price',
+  ytm: 'ytm',
   volume: 'volume',
 };
 

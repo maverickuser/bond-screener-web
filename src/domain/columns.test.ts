@@ -23,6 +23,7 @@ const ESSENTIAL_HEADERS = [
   'Coupon · pays',
   'Matures',
   'Price · face value',
+  'YTM',
   'Traded volume',
 ];
 
@@ -119,6 +120,7 @@ describe('column sort keys (LLD 4.2, AC-10)', () => {
       'coupon',
       'maturity',
       'price',
+      'ytm',
       'volume',
       null,
       null,
