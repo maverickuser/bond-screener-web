@@ -22,6 +22,7 @@ File name: `NNNN-short-title.md`, numbered from `0001`. Each number is used once
 - [0014 — Show the time to maturity the API sends](0014-time-to-maturity-from-the-api.md)
 - [0015 — The prototype’s remaining web-only controls](0015-prototype-list-and-bond-page-controls.md)
 - [0016 — Custom chart dates and a volume range](0016-chart-dates-and-volume-range.md)
+- [0017 — Render the bond yield the API sends](0017-render-bond-yield.md)
 
 ## Template
 
