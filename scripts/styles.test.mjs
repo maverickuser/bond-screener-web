@@ -300,6 +300,7 @@ describe('component styles (W16b)', () => {
     expect(rulesFor('.info-title')).toMatch(/font-weight: 600;/);
     expect(rulesFor('.info-title')).toMatch(/margin-bottom: [\d.]+rem;/);
     expect(rulesFor('.info-text')).toMatch(/display: block;/);
+    expect(rulesFor('.info-popover')).toMatch(/scroll-margin: [\d.]+rem;/);
     expect(CSS).toMatch(/\.bond-key > div:nth-child\(5\) \{\s*grid-column: 1 \/ -1;/);
   });
 

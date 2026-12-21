@@ -205,6 +205,11 @@ for (const width of [360, 1280] as const) {
         return node.contains(document.elementFromPoint(box.left + 8, box.bottom - 4));
       });
       expect(hit).toBe(true);
+      // Clear of the fold by a margin, so a fraction of a pixel in another engine's fonts cannot clip it
+      const gap = await popover.evaluate(
+        (node) => innerHeight - node.getBoundingClientRect().bottom,
+      );
+      expect(gap).toBeGreaterThanOrEqual(8);
       await page.keyboard.press('Escape');
     }
   });
