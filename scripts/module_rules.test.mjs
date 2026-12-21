@@ -244,6 +244,19 @@ const GLOBAL_CASES = [
     ['parseFloat', 'yieldFloat', "export const v = parseFloat('7.7');\n"],
     ['parseInt', 'yieldInt', "export const v = parseInt('7', 10);\n"],
     ['Number()', 'yieldNumber', "export const v = Number('7.7');\n"],
+    [
+      'globalThis.Math.floor',
+      'yieldGlobalMath',
+      'export const v = (p) => globalThis.Math.floor(p);\n',
+    ],
+    ['window.Math.round', 'yieldWindowMath', 'export const v = (p) => window.Math.round(p);\n'],
+    [
+      'self["Math"]["ceil"]',
+      'yieldIndexMath',
+      "export const v = (p) => self['Math']['ceil'](p);\n",
+    ],
+    ['globalThis.Number()', 'yieldGlobalNumber', "export const v = globalThis.Number('7.7');\n"],
+    ['window.parseFloat()', 'yieldWindowFloat', "export const v = window.parseFloat('7.7');\n"],
   ].map(([name, file, code]) => ({
     name: `${name} in the yield module`,
     file: `src/domain/${file}.ts`,

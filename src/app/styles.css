@@ -241,6 +241,17 @@ button[aria-disabled='true'] {
   padding: 0.75rem;
 }
 
+/* A popover's title is a bold line of its own, with a gap before the text (every topic). */
+.info-title {
+  display: block;
+  margin-bottom: 0.25rem;
+  font-weight: 600;
+}
+
+.info-text {
+  display: block;
+}
+
 /* The bottom drawer (AC-19). */
 .drawer-backdrop {
   position: fixed;
@@ -1395,6 +1406,11 @@ th.col-volume select {
 
   .bond-key > div:nth-child(n + 3) {
     border-top: 1px solid var(--line);
+  }
+
+  /* The fifth figure fills the last row, so it is not alone in one column */
+  .bond-key > div:nth-child(5) {
+    grid-column: 1 / -1;
   }
 
   .bond-main .detail-ratings th,

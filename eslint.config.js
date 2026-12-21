@@ -140,6 +140,11 @@ const YIELD_SELECTORS = [
   `AssignmentExpression:matches(${YIELD_ARITHMETIC.map((operator) => `[operator='${operator}=']`).join(', ')})`,
   "UnaryExpression:matches([operator='-'], [operator='+'])",
   'UpdateExpression',
+  // The same globals reached through a global object: globalThis.Math.floor(x), window.Number(x)
+  `MemberExpression${viaGlobalObject('object', 'Math')}`,
+  ...['Number', 'parseFloat', 'parseInt'].map(
+    (name) => `CallExpression${viaGlobalObject('callee', name)}`,
+  ),
 ].map((selector) => ({ selector, message: YIELD_MESSAGE }));
 
 /** YIELD_GLOBALS are the globals the yield module may not call: Math.*, parseFloat, parseInt, Number. */
