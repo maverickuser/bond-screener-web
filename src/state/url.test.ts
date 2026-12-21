@@ -134,9 +134,10 @@ describe('readFilters and writeFilters', () => {
       for (const order of ['asc', 'desc'] as const) {
         const read = readFilters(writeFilters(emptyFilters(), { key, order }));
         expect(read.sort.key).toBe(key);
-        expect(read.sort.order ?? (key === 'coupon' || key === 'volume' ? 'desc' : 'asc')).toBe(
-          order,
-        );
+        expect(
+          read.sort.order ??
+            (key === 'coupon' || key === 'volume' || key === 'ytm' ? 'desc' : 'asc'),
+        ).toBe(order);
       }
     }
   });
@@ -247,6 +248,16 @@ describe('readFilters and writeFilters', () => {
     expect(readFilters('sort=&order=desc').sort).toEqual({ key: 'rating' });
     expect(readFilters('order=desc').sort).toEqual({ key: 'rating', order: 'desc' });
     expect(readFilters('sort=price&order=desc').sort).toEqual({ key: 'price', order: 'desc' });
+  });
+
+  it('U-WEB-39: a link with sort=ytm round-trips, and the default sort stays rating', () => {
+    expect(readFilters('sort=ytm').sort).toEqual({ key: 'ytm' });
+    expect(readFilters('sort=ytm&order=asc').sort).toEqual({ key: 'ytm', order: 'asc' });
+    expect(readFilters('sort=ytm&order=desc').sort).toEqual({ key: 'ytm' });
+    expect(writeFilters(emptyFilters(), { key: 'ytm' })).toBe('sort=ytm');
+    expect(writeFilters(emptyFilters(), { key: 'ytm', order: 'asc' })).toBe('order=asc&sort=ytm');
+    expect(writeFilters(emptyFilters(), DEFAULT_SORT)).toBe('');
+    expect(readFilters('').sort).toEqual(DEFAULT_SORT);
   });
 
   it('reads malformed percent-encoding without throwing and writes well-formed output', () => {

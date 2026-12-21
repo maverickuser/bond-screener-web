@@ -157,7 +157,7 @@ export interface YtmKeyFigure {
 /**
  * ytmKeyFigure returns the YTM key figure. `AVAILABLE` shows `xirr.percent` with "Price of {priceDate}",
  * adding the yield's own `priceAgeDays` ("Price of {priceDate}, 3 days ago") when the details' `priceStale`
- * is true. `UNAVAILABLE` shows the short text of `reason` and puts its long text in the popover, with no
+ * is true, or "(old)" when the API sent no `priceAgeDays`. `UNAVAILABLE` shows the short text of `reason` and puts its long text in the popover, with no
  * number.
  */
 export function ytmKeyFigure(
@@ -172,15 +172,19 @@ export function ytmKeyFigure(
     return { main, sub: null, emphasised: false, explanation: long };
   }
   const { main, long } = figureText(yieldRecord.xirr);
-  const emphasised = detail.priceStale === true && yieldRecord.priceAgeDays !== null;
+  const stale = detail.priceStale === true;
   let sub: string | null = null;
   if (yieldRecord.priceDate !== null) {
     sub = `Price of ${formatDate(yieldRecord.priceDate)}`;
-    if (emphasised && yieldRecord.priceAgeDays !== null) {
-      sub = `${sub}, ${daysAgoText(yieldRecord.priceAgeDays)}`;
+    if (stale) {
+      // The API's own age when it sent one; otherwise "(old)", with no number worked out here
+      sub =
+        yieldRecord.priceAgeDays === null
+          ? `${sub} (old)`
+          : `${sub}, ${daysAgoText(yieldRecord.priceAgeDays)}`;
     }
   }
-  return { main, sub, emphasised: emphasised && sub !== null, explanation: long };
+  return { main, sub, emphasised: stale && sub !== null, explanation: long };
 }
 
 /** YieldRow is one Bond details row: its label, value and, for a missing figure, the long reason. */

@@ -1,6 +1,6 @@
 # Bond yield (YTM) — this repository's tasks
 
-Status: design approved at G2 and the plan at G3 (both 2026-12-21); tasks are in the lead plan's DAG.
+Status: completed. W-2b, the last task, closed this plan and moved it from `active/` to `completed/`; [implementation-status.md](../implementation-status.md) records each PR's merge and deploy. Design approved at G2 and the plan at G3 (both 2026-12-21); tasks are in the lead plan's DAG.
 
 Goal: render the yield to maturity that data-processing-service sends (read OpenAPI 1.8.0): YTM as the bond page's first key figure with its price date, street and VWAP yields and the accrued interest in Bond details, and a sortable YTM list column, with a fixed reason text whenever there is no figure. The site does no arithmetic. Decision record: [0017](../../decisions/0017-render-bond-yield.md).
 
@@ -24,3 +24,4 @@ In merge order. Each merge to `main` deploys.
 - 2026-12-21: W-0 open as [#52](https://github.com/maverickuser/bond-screener-web/pull/52) on `docs/bond-yield`; review fixes applied.
 - 2026-12-21: W-0 merged (ed52c6f). W-1 committed on `feat/bond-yield-resync`; it merges only after the owner's recompute and live checks.
 - 2026-12-21: W-2a committed on `feat/bond-yield-render`, stacked on W-1 (#53): `domain/yield.ts`, the YTM key figure and the yield rows on the bond page, the `ytm` info topic and the thirteenth glossary term.
+- 2026-12-22: W-2b committed on `feat/bond-yield-web-list`, based on `main` once W-2a (#54) had merged: the YTM column after Price · face value in Essentials, `ytm` in `SORT_KEYS` (default order `desc`, so the codec, the select "YTM high to low" and the header follow), the card label "YTM", and group rows without a yield. The plan is closed and moved to `completed/`.

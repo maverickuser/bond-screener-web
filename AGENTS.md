@@ -18,7 +18,7 @@ It does not filter, sort or count rows itself, compute any money or rate value, 
 
 1. `docs/README.md`: documentation map and authority labels.
 2. `docs/specs/bond-screener-web-lld.md`: the design and source of truth for behaviour. Its sections agree; a contradiction is a defect to fix. `docs/decisions/` explains decisions; each record also updates the LLD.
-3. `docs/plans/implementation-status.md`: verified progress. `docs/plans/active/` holds multi-PR plans in progress (now `docs/plans/active/bond-yield.md`; the completed plans are `docs/plans/completed/bond-screener-webapp.md` and `docs/plans/completed/screener-derived-values.md`); `docs/plans/tech-debt.md` lists known gaps.
+3. `docs/plans/implementation-status.md`: verified progress. `docs/plans/active/` holds multi-PR plans in progress (none now; the completed plans are `docs/plans/completed/bond-screener-webapp.md`, `docs/plans/completed/screener-derived-values.md` and `docs/plans/completed/bond-yield.md`); `docs/plans/tech-debt.md` lists known gaps.
 4. `docs/engineering/testing-strategy.md`: test sizes and the required test-case IDs.
 
 Do not resolve a contradiction between documents by inventing behaviour. Name the conflict and ask one focused question.

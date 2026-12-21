@@ -68,6 +68,7 @@ test('I-WEB-12: the Risk set and a per-column checkbox change the columns withou
     'Coupon · pays',
     'Matures',
     'Price · face value',
+    'YTM',
     /^Traded volume/,
     'Security',
     'Rated on · outlook',
@@ -106,6 +107,7 @@ test('I-WEB-12: a corrupt stored preference gives the defaults', async ({ page, 
     'Coupon · pays',
     'Matures',
     'Price · face value',
+    'YTM',
     /^Traded volume/,
   ]);
   await expect(page.getByLabel('Traded volume period')).toHaveValue('1M');

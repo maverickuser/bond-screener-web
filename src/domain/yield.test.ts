@@ -154,9 +154,13 @@ describe('U-WEB-37 YTM key figure and details rows', () => {
     expect(ytmKeyFigure(detail(stale, null)).sub).toBe('Price of 1 Jul 2026');
   });
 
-  it('reads the age from the yield, not from the last trade, and says nothing without one', () => {
+  it('reads the age from the yield, not from the last trade; a stale price without one is "(old)"', () => {
     const noAge = { ...AVAILABLE, priceAgeDays: null };
     expect(ytmKeyFigure(detail(noAge, true))).toMatchObject({
+      sub: 'Price of 27 Nov 2026 (old)',
+      emphasised: true,
+    });
+    expect(ytmKeyFigure(detail(noAge, false))).toMatchObject({
       sub: 'Price of 27 Nov 2026',
       emphasised: false,
     });

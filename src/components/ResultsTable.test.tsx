@@ -196,6 +196,48 @@ describe('U-WEB-14 ResultsTable headers', () => {
     ]);
   });
 
+  it('U-WEB-39: the YTM header sorts by ytm with the API default order, then reverses it', () => {
+    const props = renderTable({ sort: { key: 'rating' } });
+
+    fireEvent.click(within(header('YTM')).getByRole('button', { name: 'YTM' }));
+    props.rerender({ sort: { key: 'ytm' } });
+    expect(header('YTM').getAttribute('aria-sort')).toBe('descending');
+    fireEvent.click(within(header('YTM')).getByRole('button', { name: 'YTM' }));
+
+    expect(props.onSortChange.mock.calls).toEqual([
+      [{ key: 'ytm' }],
+      [{ key: 'ytm', order: 'asc' }],
+    ]);
+  });
+
+  it('U-WEB-39: the YTM cell shows the percent as sent or the short reason, and a card labels it', () => {
+    renderTable({
+      page: page([
+        bond('INE00000000A'),
+        bond('INE00000000B', { ytm: { value: null, percent: null, reason: 'OUT_OF_RANGE' } }),
+      ]),
+    });
+    const cells = (id: string) =>
+      within(rowOf(id))
+        .getAllByRole('cell')
+        .map((cell) => cell.textContent);
+
+    expect(cells('INE00000000A')).toContain('7.69%');
+    expect(cells('INE00000000B')).toContain('Unusual price');
+    cleanup();
+    renderTable({
+      layout: 'cards',
+      page: page([
+        bond('INE00000000B', { ytm: { value: null, percent: null, reason: 'NO_PRICE' } }),
+      ]),
+    });
+    const card = screen.getAllByRole('listitem')[0] as HTMLElement;
+    const terms = within(card).getAllByRole('term');
+    const at = terms.findIndex((term) => term.textContent === 'YTM');
+    expect(at).toBeGreaterThanOrEqual(0);
+    expect(within(card).getAllByRole('definition')[at]?.textContent).toBe('No price');
+  });
+
   it('marks only the sorted header with aria-sort, in its true direction', () => {
     const props = renderTable({ sort: { key: 'coupon' } });
 
@@ -250,6 +292,7 @@ describe('U-WEB-14 ResultsTable bond rows', () => {
       '9% · Pays yearly',
       '30 Nov 2027 · 1.0 yrs left',
       '₹1,000 · ₹1,000',
+      '7.69%',
       '40',
     ]);
     expect(within(rowOf('INE000000009')).getByText('Default on record')).toBeTruthy();
@@ -329,6 +372,7 @@ describe('U-WEB-14 ResultsTable group rows (AC-11)', () => {
       '8% to 9.5%',
       '15 Jan 2027 to 31 Mar 2030',
       '',
+      '',
       '500',
     ]);
     expect(rowOf('Group b').textContent).not.toContain('default on record');
@@ -395,10 +439,11 @@ describe('U-WEB-14 ResultsTable cards (AC-19)', () => {
       'Coupon · pays',
       'Matures',
       'Price · face value',
+      'YTM',
       'Traded volume',
       'Income per ₹1 lakh face value / yr',
     ]);
-    expect(within(card).getAllByRole('definition')[5]?.textContent).toBe('₹9,000');
+    expect(within(card).getAllByRole('definition')[6]?.textContent).toBe('₹9,000');
     fireEvent.change(screen.getByRole('combobox', { name: 'Traded volume period' }), {
       target: { value: '1D' },
     });

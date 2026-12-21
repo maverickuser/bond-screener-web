@@ -40,7 +40,7 @@ function storing(text: string): () => KeyValueStore {
 }
 
 const DEFAULTS: Preferences = {
-  columns: ['bond', 'rating', 'coupon', 'maturity', 'price', 'volume'],
+  columns: ['bond', 'rating', 'coupon', 'maturity', 'price', 'ytm', 'volume'],
   compact: false,
   grouped: false,
   volumePeriod: '1M',
