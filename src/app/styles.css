@@ -239,20 +239,6 @@ button[aria-disabled='true'] {
   border: 1px solid var(--border);
   border-radius: 0.5rem;
   padding: 0.75rem;
-  /* Opening focuses the popover, which scrolls it into view: this margin keeps its last line clear
-     of the fold when a font wraps differently by a fraction of a pixel */
-  scroll-margin: 1rem;
-}
-
-/* A popover's title is a bold line of its own, with a gap before the text (every topic). */
-.info-title {
-  display: block;
-  margin-bottom: 0.25rem;
-  font-weight: 600;
-}
-
-.info-text {
-  display: block;
 }
 
 /* The bottom drawer (AC-19). */
@@ -1409,11 +1395,6 @@ th.col-volume select {
 
   .bond-key > div:nth-child(n + 3) {
     border-top: 1px solid var(--line);
-  }
-
-  /* The fifth figure fills the last row, so it is not alone in one column */
-  .bond-key > div:nth-child(5) {
-    grid-column: 1 / -1;
   }
 
   .bond-main .detail-ratings th,

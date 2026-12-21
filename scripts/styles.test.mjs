@@ -295,15 +295,6 @@ describe('component styles (W16b)', () => {
     expect(rulesFor('.info-button')).toContain('border-radius: 50%;');
   });
 
-  it('puts a popover title on its own bold line, and the fifth key figure across both columns at 40rem', () => {
-    expect(rulesFor('.info-title')).toMatch(/display: block;/);
-    expect(rulesFor('.info-title')).toMatch(/font-weight: 600;/);
-    expect(rulesFor('.info-title')).toMatch(/margin-bottom: [\d.]+rem;/);
-    expect(rulesFor('.info-text')).toMatch(/display: block;/);
-    expect(rulesFor('.info-popover')).toMatch(/scroll-margin: [\d.]+rem;/);
-    expect(CSS).toMatch(/\.bond-key > div:nth-child\(5\) \{\s*grid-column: 1 \/ -1;/);
-  });
-
   it.each(['td.col-maturity', 'td.col-price', 'td.col-volume', 'td.col-income', 'td.col-ratedOn'])(
     'never wraps the numeric cells %s',
     (selector) => {
