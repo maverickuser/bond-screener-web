@@ -1,5 +1,5 @@
 // Structural view types of the screener response bodies (data-processing-service LLD 20.7 to
-// 20.13, read OpenAPI 1.5.0 schemas named in each comment). The API client returns them and components
+// 20.13, read OpenAPI 1.8.0 schemas named in each comment). The API client returns them and components
 // render them, so components never import api. W12b checks them against the generated types.
 import type {
   Backing,
@@ -10,6 +10,8 @@ import type {
   RatingGrade,
   RepaymentPriority,
   Structure,
+  YieldCompounding,
+  YieldReason,
 } from './enums';
 import type { VolumePeriod } from './volumePeriod';
 
@@ -47,6 +49,16 @@ export interface TimeToMaturityView {
   readonly unit: 'DAYS' | 'MONTHS' | 'YEARS';
 }
 
+/**
+ * YieldFigureView is one yield figure (ScreenerYieldFigure, decision 0017): `value` and `percent`
+ * are both null exactly when `reason` is set. `percent` is the API's display value, two decimals.
+ */
+export interface YieldFigureView {
+  readonly value: number | null;
+  readonly percent: number | null;
+  readonly reason: YieldReason | null;
+}
+
 /** BondView is one bond row (ScreenerBond). */
 export interface BondView {
   readonly isin: string;
@@ -70,6 +82,8 @@ export interface BondView {
   readonly defaultOnRecord: boolean;
   /** creditEnhanced is true when any current rating is marked (CE) or (SO) (DPS decision 0013). */
   readonly creditEnhanced: boolean;
+  /** ytm is the stored XIRR of the latest summary, never null as a whole (since 1.8.0). */
+  readonly ytm: YieldFigureView;
 }
 
 /** GradeNotch is a lead rating's grade and notch (ScreenerGradeNotch). */
@@ -207,6 +221,25 @@ export interface YouGetBackView {
   readonly by: number;
 }
 
+/** BondYieldView is a bond's yield record for its last trade date (ScreenerBondYield, since 1.8.0). */
+export interface BondYieldView {
+  readonly status: 'AVAILABLE' | 'UNAVAILABLE';
+  readonly reason: YieldReason | null;
+  readonly priceDate: IsoDate | null;
+  readonly priceAgeDays: number | null;
+  readonly settlementDate: IsoDate | null;
+  readonly cleanPrice: number | null;
+  readonly accruedInterest: number | null;
+  readonly dirtyPrice: number | null;
+  readonly vwapPrice: number | null;
+  readonly streetYieldCompounding: YieldCompounding | null;
+  readonly xirr: YieldFigureView;
+  readonly streetYield: YieldFigureView;
+  readonly vwapYield: YieldFigureView;
+  readonly calculationVersion: number | null;
+  readonly computedAt: string | null;
+}
+
 /** TradingPeriod is a period of the bond details' trading table. */
 export type TradingPeriod = '1W' | '1M' | '3M' | '6M';
 
@@ -221,6 +254,8 @@ export interface BondDetailView {
   readonly thinlyTraded: boolean;
   readonly outstandingFaceValue: OutstandingFaceValueView | null;
   readonly issueDate: IsoDate | null;
+  /** yieldToMaturity is the yield record of the last trade date, never null (since 1.8.0). */
+  readonly yieldToMaturity: BondYieldView;
   readonly securityCover: { readonly value: Percent | null; readonly basis: string | null } | null;
   readonly collateralAssets: readonly {
     readonly assetType: string | null;

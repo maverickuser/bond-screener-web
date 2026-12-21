@@ -52,6 +52,7 @@ function bond(isin: string, overrides: Partial<BondView> = {}): BondView {
     issuerType: 'NON_PSU',
     defaultOnRecord: false,
     creditEnhanced: false,
+    ytm: { value: 0.0769, percent: 7.69, reason: null },
     ...overrides,
   };
 }

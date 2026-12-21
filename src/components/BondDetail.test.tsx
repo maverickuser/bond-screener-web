@@ -58,6 +58,7 @@ const BOND: BondView = {
   issuerType: 'NON_PSU',
   defaultOnRecord: true,
   creditEnhanced: false,
+  ytm: { value: 0.0769, percent: 7.69, reason: null },
 };
 
 /** FACE is the outstanding face value text as BondPage fills it. */
@@ -167,6 +168,7 @@ describe('U-WEB-14 BondDetail', () => {
       lastTrade: { tradeDate: '2026-11-27', closePrice: null, faceValue: null, tradedVolume: null },
       defaultOnRecord: false,
       creditEnhanced: false,
+      ytm: { value: 0.0769, percent: 7.69, reason: null },
     };
     render(<BondDetail bond={bare} id="d" />);
 

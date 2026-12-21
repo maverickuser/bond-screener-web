@@ -161,6 +161,7 @@ function bond(isin: string): BondView {
     issuerType: 'NON_PSU',
     defaultOnRecord: false,
     creditEnhanced: false,
+    ytm: { value: 0.0769, percent: 7.69, reason: null },
   };
 }
 
@@ -762,6 +763,23 @@ function detail(
     thinlyTraded: false,
     outstandingFaceValue: { value: 1000, basis: 'ORIGINAL_FACE_VALUE', changedOn: null },
     issueDate: '2020-01-01',
+    yieldToMaturity: {
+      status: 'AVAILABLE',
+      reason: null,
+      priceDate: '2026-11-27',
+      priceAgeDays: 1,
+      settlementDate: '2026-11-30',
+      cleanPrice: 1000,
+      accruedInterest: 12.5,
+      dirtyPrice: 1012.5,
+      vwapPrice: 1001.25,
+      streetYieldCompounding: 'YEARLY',
+      xirr: { value: 0.0769, percent: 7.69, reason: null },
+      streetYield: { value: 0.0751, percent: 7.51, reason: null },
+      vwapYield: { value: 0.0762, percent: 7.62, reason: null },
+      calculationVersion: 1,
+      computedAt: '2026-12-21T06:00:00Z',
+    },
     securityCover: null,
     collateralAssets: [],
     trading: { issuerBondCount: 1, periods: [] },
