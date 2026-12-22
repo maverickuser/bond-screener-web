@@ -23,6 +23,7 @@ File name: `NNNN-short-title.md`, numbered from `0001`. Each number is used once
 - [0015 — The prototype’s remaining web-only controls](0015-prototype-list-and-bond-page-controls.md)
 - [0016 — Custom chart dates and a volume range](0016-chart-dates-and-volume-range.md)
 - [0017 — Render the bond yield the API sends](0017-render-bond-yield.md)
+- [0018 — Render the bond page data, the industry, tax treatment and listed-shares filters, the option flag, and Previous and Next](0018-bond-page-data-and-previous-next.md)
 
 ## Template
 
