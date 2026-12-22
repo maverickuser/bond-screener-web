@@ -1,7 +1,7 @@
 # 0006 — A bond's own page
 
 Date: 2026-12-18
-Status: accepted
+Status: accepted; its bond page URL without list state and list-free links are superseded by [0018](0018-bond-page-data-and-previous-next.md)
 
 ## Context
 
