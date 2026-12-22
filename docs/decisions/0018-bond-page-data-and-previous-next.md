@@ -1,7 +1,7 @@
 # 0018 — Render the bond page data, the industry, tax treatment and listed-shares filters, the option flag, and Previous and Next
 
 Date: 2026-12-20
-Status: accepted (G2 approved 2026-12-22; lead design: [bond-page-data HLD](https://github.com/maverickuser/data-processing-service/blob/main/docs/specs/bond-page-data-hld.md); revised 2026-12-21 with the owner's answers of that day; rebased 2026-12-22 onto `main` at `abce7c9`, where decision 0017's W-1, W-2a and W-2b are merged)
+Status: accepted (G2 approved 2026-12-22; lead design: [bond-page-data HLD](https://github.com/maverickuser/data-processing-service/blob/main/docs/specs/bond-page-data-hld.md); revised 2026-12-21 with the owner's answers of that day; rebased 2026-12-22 onto `main` at `abce7c9`, and again at `f2127d7` after #56, where decision 0017's W-1, W-2a and W-2b are merged)
 
 ## Context
 
