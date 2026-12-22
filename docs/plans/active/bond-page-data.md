@@ -22,7 +22,7 @@ Stored preferences rule: any change to the default column set (the Essentials se
 
 ## Task DAG
 
-Generated from the lead plan's `docs/plans/active/bond-page-data/tasks.json` in data-processing-service (authoritative; this copy is regenerated from it); revised after the G3 plan critique, round 1; G3 pending. The lead plan holds the merge triggers and procedure.
+Generated from the lead plan's `docs/plans/active/bond-page-data/tasks.json` in data-processing-service (authoritative; this copy is regenerated from it); revised after the G3 plan critique, rounds 1 and 2; G3 approved 2026-12-22; G3 pending. The lead plan holds the merge triggers and procedure.
 
 Task split against the HLD's rollout (section 8), to keep each PR within about 400 production lines and safe to deploy alone: D-1 is D-1a (V16 and the `withholdRawValue` key, unused by any shipped contract) and D-1b (NSDL v5); D-3 is D-3a (selection, admission and the ordinary send after a group's commit), D-3b1 (catch-up delivery and stop reasons), D-3b2 (refetch list, handler, metric and logs) and D-3c (function, role, workflow, script); D-4a is D-4a1 (list domain) and D-4a2 (details and position domain); D-4b is D-4b1 (read plumbing, not exposed), D-4b2 (position route, throttle, alarms, S-08) and D-4b3 (parser, route, responses, read OpenAPI 1.9.0, written once). The web's W-2 is W-2a (bond page fields and the option flag) and W-2b (list filters, rows, search). D-RUN is R-RUN (reprocess) and R-REFETCH (list-refetch and paced forced NSDL runs); D-GATE is R-GATE. Every implementation task updates `docs/plans/implementation-status.md` in its own PR.
 
@@ -157,3 +157,4 @@ wave 13: D-5 (data-processing-service)
 - 2026-12-22: G2 approved. Committed and rebased onto `main` at `abce7c9`, after decision 0017 (yield) merged: the holds on the lead plan's D-1, D-4a and D-4b and on W-1 are lifted; decision 0018 is the next free number; the OpenAPI copy is at 1.8.0, so W-1 here goes to 1.9.0.
 - 2026-12-22: task DAG written in the lead plan (W-2 split into W-2a and W-2b); G3 pending.
 - 2026-12-22: task DAG revised after G3 critique round 1 (C10, C12; stored-preferences rule added).
+- 2026-12-22: G3 approved by the owner. Rebased onto `main` after web PR #56 (`bs-prefs` v2) merged.
