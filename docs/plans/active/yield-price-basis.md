@@ -1,6 +1,6 @@
 # Yield price basis (web part)
 
-Status: design proposed for G2 (2026-12-22). Decision record: [0019](../../decisions/0019-render-price-basis.md).
+Status: design approved at G2 (2026-12-22). Decision record: [0019](../../decisions/0019-render-price-basis.md).
 
 Goal: resync to data-processing-service's read OpenAPI 1.10.0 and show one short line under the YTM key figure when a bond's BSE price already includes accrued interest (`DIRTY`) or is a cumulative bond's (`ACCRETED`); explain every basis in the `ytm` topic. The browser does no arithmetic; "You pay" is unchanged.
 
@@ -10,7 +10,7 @@ Goal: resync to data-processing-service's read OpenAPI 1.10.0 and show one short
 
 ## Gates
 
-Mirrored from the lead plan: G1 approved 2026-12-22; G2 pending; G3 pending. Revised 2026-12-22 after design review round 1 (plainer lines, no `DIRTY`/`DEFAULT` row, the `ytm` text states the default, shape check and rollback order); rebased onto `bond-page-data`'s W-0.
+Mirrored from the lead plan: G1 approved 2026-12-22; G2 approved 2026-12-22; G3 pending. Revised 2026-12-22 after design review round 1 (plainer lines, no `DIRTY`/`DEFAULT` row, the `ytm` text states the default, shape check and rollback order); rebased onto `bond-page-data`'s W-0.
 
 ## Tasks, in merge order (each merge to `main` deploys)
 
