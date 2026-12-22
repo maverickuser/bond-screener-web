@@ -23,6 +23,31 @@ Mirrored from the lead plan: G1 approved 2026-12-22; G2 approved 2026-12-22; G3 
 | Task | Branch | PR | State |
 |---|---|---|---|
 
+## Task DAG and merge triggers
+
+Task DAG source of truth: data-processing-service's [tasks.json](https://github.com/maverickuser/data-processing-service/blob/main/docs/plans/active/yield-price-basis/tasks.json) (one DAG for all three repositories) and its plan's "Task DAG" section, which holds the full graph, the waves and the cross-repository merge order. G3 pending.
+
+This repository's tasks: W-0 (design, this PR; `S-WEB-DESIGN`, after bond-page-data's W-0), W-1 (resync to 1.10.0; `S-WEB`, after data-processing-service's R-GATE and bond-page-data's W-1, branching from an up-to-date `main`), W-2 (render; closes this plan). Estimated production lines: W-1 about 80, W-2 about 110.
+
+```text
+wave 1: D-0 (data-processing-service), F-0 (data-fetch-service), R-DATA-1 (data-processing-service), W-0 (bond-screener-web)
+
+wave 13: W-1 (bond-screener-web)
+
+wave 14: W-2 (bond-screener-web)
+
+```
+
+### Merge triggers and procedure
+
+| Workflow | Trigger | Effect of a merge |
+|---|---|---|
+| `deploy.yml` | push to `main` (and by hand) | CI, Terraform, upload, S-WEB-01: **every merge deploys** |
+| `ci.yml` | pull requests, `workflow_call` | checks |
+
+One PR at a time, squash, each rebased onto `main`; wait for Deploy (and S-WEB-01) to succeed on the merge SHA before the next. W-0 redeploys the unchanged site; W-1 renders nothing new; W-2 shows the basis line. W-1 needs `make check-contracts DPS_DIR=<checkout>` as PR evidence against data-processing-service `main` at 1.10.0. Rollback: revert W-2, then W-1, before data-processing-service reverts its D-4. A failed deploy: stop, give the owner the run URL, fix forward. Maven Central `429` failures in CI are rerun.
+
 ## Progress log
 
 - 2026-12-22: design written (decision 0019, LLD 3.1, 4.2, 5, 11).
+- 2026-12-22: task DAG written (`yield-price-basis/tasks.json` in data-processing-service; 25 tasks; G3 pending); merge triggers and procedure recorded.
