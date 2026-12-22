@@ -10,7 +10,7 @@ Goal: resync to data-processing-service's read OpenAPI 1.10.0 and show one short
 
 ## Gates
 
-Mirrored from the lead plan: G1 approved 2026-12-22; G2 approved 2026-12-22; G3 pending. Revised 2026-12-22 after design review round 1 (plainer lines, no `DIRTY`/`DEFAULT` row, the `ytm` text states the default, shape check and rollback order); rebased onto `bond-page-data`'s W-0.
+Mirrored from the lead plan: G1 approved 2026-12-22; G2 approved 2026-12-22; G3 approved 2026-12-22. Revised 2026-12-22 after design review round 1 (plainer lines, no `DIRTY`/`DEFAULT` row, the `ytm` text states the default, shape check and rollback order); rebased onto `bond-page-data`'s W-0.
 
 ## Tasks, in merge order (each merge to `main` deploys)
 
@@ -25,7 +25,7 @@ Mirrored from the lead plan: G1 approved 2026-12-22; G2 approved 2026-12-22; G3 
 
 ## Task DAG and merge triggers
 
-Task DAG source of truth: data-processing-service's [tasks.json](https://github.com/maverickuser/data-processing-service/blob/main/docs/plans/active/yield-price-basis/tasks.json) (one DAG for all three repositories) and its plan's "Task DAG" section, which holds the full graph, the waves and the cross-repository merge order. G3 pending.
+**D-0 (data-processing-service #151) merges first**: the links below to its plan, HLD and `tasks.json` resolve only after it. G3 approved 2026-12-22. Task DAG source of truth: data-processing-service's [tasks.json](https://github.com/maverickuser/data-processing-service/blob/main/docs/plans/active/yield-price-basis/tasks.json) (one DAG for all three repositories) and its plan's "Task DAG" section, which holds the full graph, the waves and the cross-repository merge order. G3 approved 2026-12-22.
 
 This repository's tasks: W-0 (design, this PR; `S-WEB-DESIGN`, after bond-page-data's W-0), W-1 (resync to 1.10.0; `S-WEB`, after data-processing-service's R-GATE and bond-page-data's W-1, branching from an up-to-date `main`), W-2 (render; closes this plan). Estimated production lines: W-1 about 80, W-2 about 110.
 
@@ -53,3 +53,4 @@ One PR at a time, squash, each rebased onto `main`; wait for Deploy (and S-WEB-0
 - 2026-12-22: task DAG written (`yield-price-basis/tasks.json` in data-processing-service; 25 tasks; G3 pending); merge triggers and procedure recorded.
 - 2026-12-22: G3 critic round 1 addressed: D-1c, D-3b added; test and fixture splits, I-YLD-07 split between D-2a3 and D-2b1, R-RECOMPUTE before D-4, merge conditions, R-VALIDATE outcomes and stop variant, open owner choices Q-B and Q-C; task DAG now 27 tasks.
 - 2026-12-22: G3 critic round 2 addressed: D-1c created blocked (skip path: merged with D-3a's PR URL); the fit-cap fallback applies in D-2a3 if its own run misses and in D-2b1 only if its own run misses; backfill end wording and design branch names aligned.
+- 2026-12-22: G3 approved by the owner with the recommended answers (every DPS and web merge deploys; D-2a2 and D-2a3 held until R-FETCH is done; R-FETCH waits for the dataset filter from D-1c or D-3a). Stale G2-pending status text corrected.
