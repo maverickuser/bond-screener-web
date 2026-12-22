@@ -10,12 +10,12 @@ Goal: resync to data-processing-service's read OpenAPI 1.10.0 and show one short
 
 ## Gates
 
-Mirrored from the lead plan: G1 approved 2026-12-22; G2 pending; G3 pending.
+Mirrored from the lead plan: G1 approved 2026-12-22; G2 pending; G3 pending. Revised 2026-12-22 after design review round 1 (plainer lines, no `DIRTY`/`DEFAULT` row, the `ytm` text states the default, shape check and rollback order); rebased onto `bond-page-data`'s W-0.
 
 ## Tasks, in merge order (each merge to `main` deploys)
 
 1. **W-0 Design documents** (`docs/yield-price-basis`): LLD, decision 0019, test IDs, this plan. After `bond-page-data`'s W-0.
-2. **W-1 Resync to 1.10.0**, after the lead plan's R-GATE and `bond-page-data`'s W-1: `scripts/sync_dps_openapi.sh`, regenerated types, view types and shape checks with `priceBasis` and `priceBasisSource`, fixtures (C-WEB-01, C-WEB-02), `make check-contracts DPS_DIR=<checkout>` as PR evidence. Renders nothing new.
+2. **W-1 Resync to 1.10.0**, after the lead plan's R-GATE and `bond-page-data`'s W-1: `scripts/sync_dps_openapi.sh`, regenerated types, view types and shape checks with `priceBasis` and `priceBasisSource`, fixtures (C-WEB-01, C-WEB-02), `make check-contracts DPS_DIR=<checkout>` as PR evidence. Renders nothing new. Rollback: revert W-2 and this PR before data-processing-service reverts its D-4.
 3. **W-2 Render**: `priceBasisText`, `ytmKeyFigure.basis`, the line in `BondPage`, the `ytm` topic text. U-WEB-47, U-WEB-48, I-WEB-27. Closes this plan (move to `docs/plans/completed/`, status file).
 
 ## PRs
