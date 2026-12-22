@@ -9,6 +9,12 @@ export const PREFERENCES_KEY = 'bs-prefs';
 /** MAX_STORED_LENGTH bounds the stored text read back; anything longer is corrupt. */
 export const MAX_STORED_LENGTH = 4096;
 
+/**
+ * PREFERENCES_VERSION is the schema marker saved as `v`. Version 2 means the reader was offered the
+ * YTM column; a stored column list without it (saved before the column existed) gets `ytm` once.
+ */
+export const PREFERENCES_VERSION = 2;
+
 /** Preferences are the display choices kept across visits. */
 export interface Preferences {
   readonly columns: readonly ColumnId[];
@@ -62,6 +68,19 @@ function columnsOf(value: unknown): readonly ColumnId[] | null {
   return shownColumns(value as string[]);
 }
 
+/**
+ * withOfferedYtm adds `ytm` to a column list saved before the YTM column existed. Columns always
+ * keep table order, so it lands right after Price (and before Traded volume), or where it falls in
+ * table order when Price is not shown. A list that has ytm, or one saved at version 2
+ * or later, is returned as it is, so a reader's unticked YTM stays unticked.
+ */
+function withOfferedYtm(columns: readonly ColumnId[], version: unknown): readonly ColumnId[] {
+  if ((typeof version === 'number' && version >= PREFERENCES_VERSION) || columns.includes('ytm')) {
+    return columns;
+  }
+  return shownColumns([...columns, 'ytm']);
+}
+
 /** parsePreferences returns stored text as preferences; each missing or invalid field is its default. */
 function parsePreferences(text: string): Preferences {
   const defaults = defaultPreferences();
@@ -72,8 +91,9 @@ function parsePreferences(text: string): Preferences {
   const stored = value as Record<string, unknown>;
   const period = stored['volumePeriod'];
   const staleDate = stored['staleDismissedFor'];
+  const columns = columnsOf(stored['columns']);
   return {
-    columns: columnsOf(stored['columns']) ?? defaults.columns,
+    columns: columns === null ? defaults.columns : withOfferedYtm(columns, stored['v']),
     compact: typeof stored['compact'] === 'boolean' ? stored['compact'] : defaults.compact,
     grouped: typeof stored['grouped'] === 'boolean' ? stored['grouped'] : defaults.grouped,
     volumePeriod:
@@ -113,6 +133,7 @@ export function savePreferences(
     source().setItem(
       PREFERENCES_KEY,
       JSON.stringify({
+        v: PREFERENCES_VERSION,
         columns,
         compact,
         grouped,

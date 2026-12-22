@@ -627,6 +627,7 @@ describe('App: preferences and layout (AC-12, AC-18, AC-19)', () => {
 
     expect(client.last('bonds').request).toMatchObject({ volumePeriod: '3M' });
     expect(JSON.parse(stored.get(PREFERENCES_KEY) ?? '{}')).toEqual({
+      v: 2,
       columns: ['bond', 'rating', 'coupon', 'maturity', 'price', 'ytm', 'volume', 'income'],
       compact: true,
       grouped: false,

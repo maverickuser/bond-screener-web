@@ -113,3 +113,36 @@ test('I-WEB-12: a corrupt stored preference gives the defaults', async ({ page, 
   await expect(page.getByLabel('Traded volume period')).toHaveValue('1M');
   expect(callsSince(traffic, 0)).toEqual(['bonds ', 'facets ']);
 });
+
+test('I-WEB-12: a column choice saved before the YTM column existed shows YTM once, and an unticked YTM stays hidden', async ({
+  page,
+  baseURL,
+}) => {
+  // An old-style value: no version marker, a custom list without ytm. The script sets it only on the
+  // first load, so the later reload sees what the app saved.
+  await page.addInitScript({
+    content: `if (!localStorage.getItem('bs-prefs')) { localStorage.setItem('bs-prefs', JSON.stringify({ columns: ['bond', 'price', 'volume'] })); }`,
+  });
+  await openScreener(page, originOf(baseURL));
+  await expect(page.locator('.bond-row')).toHaveCount(50);
+  await expect(page.getByRole('columnheader')).toHaveText([
+    'Bond',
+    'Price · face value',
+    'YTM',
+    /^Traded volume/,
+  ]);
+
+  await page.getByRole('button', { name: 'Columns' }).click();
+  const menu = page.getByRole('dialog', { name: 'Columns' });
+  await menu.getByRole('checkbox', { name: 'YTM' }).uncheck();
+  await menu.getByRole('button', { name: 'Done' }).click();
+  await expect(page.getByRole('columnheader', { name: 'YTM' })).toHaveCount(0);
+
+  await page.reload();
+  await expect(page.locator('.bond-row')).toHaveCount(50);
+  await expect(page.getByRole('columnheader')).toHaveText([
+    'Bond',
+    'Price · face value',
+    /^Traded volume/,
+  ]);
+});
