@@ -32,9 +32,9 @@ This repository's tasks: W-0 (design, this PR; `S-WEB-DESIGN`, after bond-page-d
 ```text
 wave 1: D-0 (data-processing-service), F-0 (data-fetch-service), R-DATA-1 (data-processing-service), W-0 (bond-screener-web)
 
-wave 13: W-1 (bond-screener-web)
+wave 15: W-1 (bond-screener-web)
 
-wave 14: W-2 (bond-screener-web)
+wave 16: W-2 (bond-screener-web)
 
 ```
 
@@ -45,9 +45,10 @@ wave 14: W-2 (bond-screener-web)
 | `deploy.yml` | push to `main` (and by hand) | CI, Terraform, upload, S-WEB-01: **every merge deploys** |
 | `ci.yml` | pull requests, `workflow_call` | checks |
 
-One PR at a time, squash, each rebased onto `main`; wait for Deploy (and S-WEB-01) to succeed on the merge SHA before the next. W-0 redeploys the unchanged site; W-1 renders nothing new; W-2 shows the basis line. W-1 needs `make check-contracts DPS_DIR=<checkout>` as PR evidence against data-processing-service `main` at 1.10.0. Rollback: revert W-2, then W-1, before data-processing-service reverts its D-4. A failed deploy: stop, give the owner the run URL, fix forward. Maven Central `429` failures in CI are rerun.
+One PR at a time, squash, each rebased onto `main`; wait for Deploy (and S-WEB-01) to succeed on the merge SHA before the next. W-0 redeploys the unchanged site; W-1 renders nothing new; W-2 shows the basis line. W-1 needs `make check-contracts DPS_DIR=<checkout>` as PR evidence against data-processing-service `main` at 1.10.0. Rollback: revert W-2, then W-1, before data-processing-service reverts its D-4. A failed deploy: stop, give the owner the run URL, fix forward. Spurious CI failures are rerun.
 
 ## Progress log
 
 - 2026-12-22: design written (decision 0019, LLD 3.1, 4.2, 5, 11).
 - 2026-12-22: task DAG written (`yield-price-basis/tasks.json` in data-processing-service; 25 tasks; G3 pending); merge triggers and procedure recorded.
+- 2026-12-22: G3 critic round 1 addressed: D-1c, D-3b added; test and fixture splits, I-YLD-07 split between D-2a3 and D-2b1, R-RECOMPUTE before D-4, merge conditions, R-VALIDATE outcomes and stop variant, open owner choices Q-B and Q-C; task DAG now 27 tasks.
