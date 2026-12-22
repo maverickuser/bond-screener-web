@@ -14,7 +14,7 @@ Mirrored from the lead plan: G1 approved 2026-12-22; G2 approved 2026-12-22; G3 
 
 ## Tasks, in merge order (each merge to `main` deploys)
 
-1. **W-0 Design documents** (`docs/yield-price-basis`): LLD, decision 0019, test IDs, this plan. After `bond-page-data`'s W-0.
+1. **W-0 Design documents** (`docs/yield-price-basis-web`): LLD, decision 0019, test IDs, this plan. After `bond-page-data`'s W-0.
 2. **W-1 Resync to 1.10.0**, after the lead plan's R-GATE and `bond-page-data`'s W-1: `scripts/sync_dps_openapi.sh`, regenerated types, view types and shape checks with `priceBasis` and `priceBasisSource`, fixtures (C-WEB-01, C-WEB-02), `make check-contracts DPS_DIR=<checkout>` as PR evidence. Renders nothing new. Rollback: revert W-2 and this PR before data-processing-service reverts its D-4.
 3. **W-2 Render**: `priceBasisText`, `ytmKeyFigure.basis`, the line in `BondPage`, the `ytm` topic text. U-WEB-47, U-WEB-48, I-WEB-27. Closes this plan (move to `docs/plans/completed/`, status file).
 
@@ -52,3 +52,4 @@ One PR at a time, squash, each rebased onto `main`; wait for Deploy (and S-WEB-0
 - 2026-12-22: design written (decision 0019, LLD 3.1, 4.2, 5, 11).
 - 2026-12-22: task DAG written (`yield-price-basis/tasks.json` in data-processing-service; 25 tasks; G3 pending); merge triggers and procedure recorded.
 - 2026-12-22: G3 critic round 1 addressed: D-1c, D-3b added; test and fixture splits, I-YLD-07 split between D-2a3 and D-2b1, R-RECOMPUTE before D-4, merge conditions, R-VALIDATE outcomes and stop variant, open owner choices Q-B and Q-C; task DAG now 27 tasks.
+- 2026-12-22: G3 critic round 2 addressed: D-1c created blocked (skip path: merged with D-3a's PR URL); the fit-cap fallback applies in D-2a3 if its own run misses and in D-2b1 only if its own run misses; backfill end wording and design branch names aligned.
