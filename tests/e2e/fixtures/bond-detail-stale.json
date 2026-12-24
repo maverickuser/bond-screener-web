@@ -66,11 +66,13 @@
     "priceDate": "2026-07-01",
     "priceAgeDays": 150,
     "settlementDate": "2026-07-02",
-    "cleanPrice": 1000,
+    "cleanPrice": 987.5,
     "accruedInterest": 12.5,
-    "dirtyPrice": 1012.5,
+    "dirtyPrice": 1000,
     "vwapPrice": 1000.25,
     "streetYieldCompounding": null,
+    "priceBasis": "ACCRETED",
+    "priceBasisSource": "INFERRED",
     "xirr": {
       "value": 0.0812,
       "percent": 8.12,
@@ -86,7 +88,7 @@
       "percent": 8.05,
       "reason": null
     },
-    "calculationVersion": 1,
+    "calculationVersion": 2,
     "computedAt": "2026-12-21T06:00:00Z"
   },
   "securityCover": {

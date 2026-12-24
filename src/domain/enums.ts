@@ -88,6 +88,15 @@ export const YIELD_COMPOUNDINGS = ['MONTHLY', 'QUARTERLY', 'HALF_YEARLY', 'YEARL
 /** YieldCompounding is one street yield compounding frequency; not the payout frequency. */
 export type YieldCompounding = (typeof YIELD_COMPOUNDINGS)[number];
 
+/** PRICE_BASES are how BSE quotes a bond's close price (ScreenerPriceBasis, decision 0019). */
+export const PRICE_BASES = ['CLEAN', 'DIRTY', 'ACCRETED'] as const;
+/** PriceBasis is one price basis of a yield record. */
+export type PriceBasis = (typeof PRICE_BASES)[number];
+/** PRICE_BASIS_SOURCES are how a price basis was decided (ScreenerPriceBasisSource). */
+export const PRICE_BASIS_SOURCES = ['SOURCE', 'INFERRED', 'DEFAULT'] as const;
+/** PriceBasisSource is one way a price basis was decided. */
+export type PriceBasisSource = (typeof PRICE_BASIS_SOURCES)[number];
+
 /** TAX_TREATMENTS is a bond's tax treatment (ScreenerTaxTreatment, decision 0018). */
 export const TAX_TREATMENTS = ['TAX_FREE', 'TAXABLE', 'NOT_KNOWN'] as const;
 export type TaxTreatment = (typeof TAX_TREATMENTS)[number];

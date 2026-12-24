@@ -783,6 +783,8 @@ function detail(
       dirtyPrice: 1012.5,
       vwapPrice: 1001.25,
       streetYieldCompounding: 'YEARLY',
+      priceBasis: 'CLEAN',
+      priceBasisSource: 'SOURCE',
       xirr: { value: 0.0769, percent: 7.69, reason: null },
       streetYield: { value: 0.0751, percent: 7.51, reason: null },
       vwapYield: { value: 0.0762, percent: 7.62, reason: null },

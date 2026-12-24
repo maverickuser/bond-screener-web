@@ -442,6 +442,16 @@ export interface components {
             readonly percent: number | null;
             readonly reason: components["schemas"]["ScreenerYieldReason"] | null;
         };
+        /**
+         * @description How BSE's close price is quoted for this bond. CLEAN excludes accrued interest, DIRTY includes it, ACCRETED is a cumulative bond whose price holds the interest built up since issue (since 1.10.0, decision 0028).
+         * @enum {string}
+         */
+        readonly ScreenerPriceBasis: "CLEAN" | "DIRTY" | "ACCRETED";
+        /**
+         * @description How the basis was decided. SOURCE from BSE's reported clean prices, INFERRED from the bond's schedule or price path, DEFAULT without evidence (since 1.10.0). DIRTY comes only with SOURCE or INFERRED, ACCRETED only with INFERRED.
+         * @enum {string}
+         */
+        readonly ScreenerPriceBasisSource: "SOURCE" | "INFERRED" | "DEFAULT";
         /** @description The stored yield record of the bond's last trade date, or NOT_YET_COMPUTED everywhere without one (since 1.8.0, decision 0020). */
         readonly ScreenerBondYield: {
             /**
@@ -460,7 +470,7 @@ export interface components {
             readonly priceAgeDays: number | null;
             /** Format: date */
             readonly settlementDate: string | null;
-            /** @description The close price used, rupees for one bond. */
+            /** @description The clean price, rupees for one bond: the close price, or the close price less accruedInterest when priceBasis is DIRTY or ACCRETED (since 1.10.0). */
             readonly cleanPrice: number | null;
             /** @description Rupees, paise precision; negative when ex-interest. */
             readonly accruedInterest: number | null;
@@ -470,6 +480,10 @@ export interface components {
             readonly vwapPrice: number | null;
             /** @description Null when no street yield was attempted. */
             readonly streetYieldCompounding: components["schemas"]["ScreenerYieldCompounding"] | null;
+            /** @description Null without a record or on a calculation version 1 record (since 1.10.0). */
+            readonly priceBasis: components["schemas"]["ScreenerPriceBasis"] | null;
+            /** @description Null exactly when priceBasis is null (since 1.10.0). */
+            readonly priceBasisSource: components["schemas"]["ScreenerPriceBasisSource"] | null;
             readonly xirr: components["schemas"]["ScreenerYieldFigure"];
             readonly streetYield: components["schemas"]["ScreenerYieldFigure"];
             readonly vwapYield: components["schemas"]["ScreenerYieldFigure"];

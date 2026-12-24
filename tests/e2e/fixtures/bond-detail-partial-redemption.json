@@ -74,6 +74,8 @@
     "dirtyPrice": null,
     "vwapPrice": null,
     "streetYieldCompounding": null,
+    "priceBasis": null,
+    "priceBasisSource": null,
     "xirr": {
       "value": null,
       "percent": null,

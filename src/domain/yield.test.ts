@@ -34,6 +34,8 @@ const AVAILABLE: YieldRecord = {
   dirtyPrice: 1012.5,
   vwapPrice: 1001.25,
   streetYieldCompounding: 'QUARTERLY',
+  priceBasis: 'CLEAN',
+  priceBasisSource: 'SOURCE',
   xirr: figure(7.69),
   streetYield: figure(7.51),
   vwapYield: figure(7.62),

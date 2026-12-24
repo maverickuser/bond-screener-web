@@ -175,6 +175,8 @@ const bondDetail = shape({
     dirtyPrice: nullable(num),
     vwapPrice: nullable(num),
     streetYieldCompounding: nullable(text),
+    priceBasis: nullable(text),
+    priceBasisSource: nullable(text),
     xirr: yieldFigure,
     streetYield: yieldFigure,
     vwapYield: yieldFigure,
