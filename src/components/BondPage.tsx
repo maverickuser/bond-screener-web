@@ -7,6 +7,8 @@ import { bondFieldRows, optionFlag } from '../domain/bondFields';
 import {
   bondHref,
   issuerHref,
+  listHref,
+  positionText,
   PAYMENT_KIND_LABELS,
   TRADING_PERIOD_LABELS,
 } from '../domain/bondPage';
@@ -24,7 +26,13 @@ import type { TopicId } from '../domain/explanations';
 import { BACKING_LABELS, INTEREST_FREQUENCY_LABELS } from '../domain/labels';
 import { maturedLine, priceAgeLine, thinTradingLine } from '../domain/priceAge';
 import { yieldDetailRows, ytmKeyFigure } from '../domain/yield';
-import type { AmountsView, BondDetailView, BondPageView } from '../domain/viewTypes';
+import type {
+  AmountsView,
+  BondDetailView,
+  BondPageView,
+  BondPositionView,
+  NeighbourView,
+} from '../domain/viewTypes';
 import { BondDetail, type HowToBuyLines } from './BondDetail';
 import { InfoButton } from './InfoButton';
 import { PlainWords, PurchaseSummary } from './PurchaseSummary';
@@ -46,6 +54,10 @@ export interface BondPageProps {
   readonly quantityValid: boolean;
   readonly onQuantityChange: (text: string) => void;
   readonly onRetry: () => void;
+  /** listQuery is the reader's list query (decision 0018), absent for a bare bond link. */
+  readonly listQuery?: string | undefined;
+  /** position is the bond's place in that list, or null until the API answers. */
+  readonly position?: BondPositionView | null;
   /** issuerBonds is the first page of the issuer's bonds by maturity, or null until it loads. */
   readonly issuerBonds: BondPageView | null;
   /** issuerFailed is true when the issuer's bonds could not be loaded. */
@@ -163,9 +175,11 @@ function openAccordion(id: string): void {
 function StickyBar({
   detail,
   isin,
+  listQuery,
 }: {
   readonly detail: BondDetailView | null;
   readonly isin: string;
+  readonly listQuery: string | undefined;
 }) {
   const [current, choose] = useCurrentSection(detail !== null);
   const tabs = useRef<HTMLUListElement>(null);
@@ -180,7 +194,7 @@ function StickyBar({
   return (
     <header className="bond-bar">
       <div className="bond-bar-line">
-        <a className="bond-back" href="/">
+        <a className="bond-back" href={listHref(listQuery)}>
           ← All bonds
         </a>
         <span className="bond-bar-name" aria-hidden="true">
@@ -237,6 +251,68 @@ function Heading({
         </p>
       )}
     </div>
+  );
+}
+
+/** NeighbourLink links a neighbour's page, keeping the list, named by the neighbour's issuer. */
+function NeighbourLink({
+  neighbour,
+  listQuery,
+  label,
+  text,
+  className,
+}: {
+  readonly neighbour: NeighbourView;
+  readonly listQuery: string;
+  readonly label: 'Previous' | 'Next';
+  readonly text: string;
+  readonly className: string;
+}) {
+  return (
+    <a
+      className={className}
+      href={bondHref(neighbour.isin, listQuery)}
+      aria-label={`${label}: ${neighbour.issuerName ?? NOT_ON_RECORD}`}
+    >
+      {text}
+    </a>
+  );
+}
+
+/** ListNav renders Previous, "3 of 779" and Next; nothing without a list or a place in it. */
+function ListNav({
+  listQuery,
+  position,
+}: {
+  readonly listQuery: string | undefined;
+  readonly position: BondPositionView | null;
+}) {
+  const place = position === null ? null : positionText(position);
+  if (listQuery === undefined || position === null || place === null) {
+    return null;
+  }
+  return (
+    <nav className="bond-list-nav" aria-label="Bonds in your list">
+      {position.previous !== null && (
+        <NeighbourLink
+          neighbour={position.previous}
+          listQuery={listQuery}
+          label="Previous"
+          text="← Previous"
+          className="bond-list-previous"
+        />
+      )}
+      <span className="bond-list-position">{place}</span>
+      {position.next !== null && (
+        <NeighbourLink
+          neighbour={position.next}
+          listQuery={listQuery}
+          label="Next"
+          text="Next →"
+          className="bond-list-next"
+        />
+      )}
+    </nav>
   );
 }
 
@@ -680,9 +756,10 @@ export function BondPage(props: BondPageProps) {
   }
   return (
     <div className="bond-page">
-      <StickyBar detail={detail} isin={isin} />
+      <StickyBar detail={detail} isin={isin} listQuery={props.listQuery} />
       <main className="bond-main">
         <Heading detail={detail} isin={isin} />
+        <ListNav listQuery={props.listQuery} position={props.position ?? null} />
         {body}
       </main>
     </div>

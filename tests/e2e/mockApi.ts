@@ -88,8 +88,8 @@ export const FIXED_NOW = new Date('2026-11-28T06:00:00Z');
 
 /** ApiCall is one request the page sent to the mocked API; unknown endpoints are 'other'. */
 export interface ApiCall {
-  readonly endpoint: 'bonds' | 'facets' | 'bond' | 'volumes' | 'other';
-  /** isin is the path ISIN of a bond details or volume series call. */
+  readonly endpoint: 'bonds' | 'facets' | 'bond' | 'volumes' | 'position' | 'other';
+  /** isin is the path ISIN of a bond details, volume series or position call. */
   readonly isin?: string;
   readonly params: URLSearchParams;
 }
@@ -139,7 +139,8 @@ function bodyOf(
     };
     return answers[params.toString()] ?? null;
   }
-  if (endpoint === 'other') {
+  // A position answer depends on the list: a test that opens a bond from a list gives it
+  if (endpoint === 'position' || endpoint === 'other') {
     return null;
   }
   const token = params.get('pageToken');
@@ -291,18 +292,20 @@ export async function mockScreenerApi(
   await page.route(`${origin}/v1/screener/**`, async (route) => {
     const url = new URL(route.request().url());
     const series = /^\/v1\/screener\/bonds\/([^/]+)\/volumes$/.exec(url.pathname);
-    const detail = series ?? /^\/v1\/screener\/bonds\/([^/]+)$/.exec(url.pathname);
+    const position = /^\/v1\/screener\/bonds\/([^/]+)\/position$/.exec(url.pathname);
+    const detail = series ?? position ?? /^\/v1\/screener\/bonds\/([^/]+)$/.exec(url.pathname);
     const endpoint =
-      series !== null ? 'volumes' : detail === null ? (ENDPOINTS[url.pathname] ?? 'other') : 'bond';
+      series !== null
+        ? 'volumes'
+        : position !== null
+          ? 'position'
+          : detail === null
+            ? (ENDPOINTS[url.pathname] ?? 'other')
+            : 'bond';
     const call: ApiCall =
       detail === null
         ? { endpoint, params: url.searchParams }
         : { endpoint, params: url.searchParams, isin: decodeURIComponent(detail[1] ?? '') };
-    if (call.isin !== undefined && call.isin !== DETAIL_ISIN && !(call.isin in DERIVED_DETAILS)) {
-      traffic.calls.push(call);
-      await route.fulfill({ status: 404, contentType: 'application/problem+json', body: '{}' });
-      return;
-    }
     traffic.calls.push(call);
     if (!failed && options.failOnce?.(call) === true) {
       failed = true;
@@ -310,6 +313,12 @@ export async function mockScreenerApi(
       return;
     }
     const answer = await options.answer?.(call);
+    const unknown =
+      call.isin !== undefined && call.isin !== DETAIL_ISIN && !(call.isin in DERIVED_DETAILS);
+    if (answer === undefined && unknown) {
+      await route.fulfill({ status: 404, contentType: 'application/problem+json', body: '{}' });
+      return;
+    }
     if (answer !== undefined) {
       if ('network' in answer) {
         await route.abort('failed');

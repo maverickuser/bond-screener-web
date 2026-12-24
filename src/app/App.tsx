@@ -145,6 +145,7 @@ function Screener({ deps, lifecycle, landing }: ScreenerProps) {
       // state change, such as a paging error, does not recreate the sentinel's observer.
       <ResultsTable
         page={page}
+        listQuery={writeFilters(inputs.filters, inputs.sort)}
         columns={preferences.columns}
         layout={cards ? 'cards' : 'table'}
         compact={preferences.compact}
@@ -284,7 +285,11 @@ export interface AppProps {
  */
 export function App({ deps }: AppProps) {
   const [bond] = useState(() => readBond(deps.history.query()));
-  return bond === null ? <ScreenerApp deps={deps} /> : <BondScreen deps={deps} isin={bond} />;
+  return bond === null ? (
+    <ScreenerApp deps={deps} />
+  ) : (
+    <BondScreen deps={deps} isin={bond.isin} list={bond.list} />
+  );
 }
 
 /**

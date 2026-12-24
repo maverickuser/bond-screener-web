@@ -9,6 +9,7 @@ import type {
   BondDetailRequest,
   BondsRequest,
   FacetsRequest,
+  PositionRequest,
   VolumesRequest,
 } from '../api/queries';
 import type { ObserverFactory } from '../components/ResultsTable';
@@ -19,18 +20,21 @@ import type {
   BondView,
   FacetsView,
   RatingView,
+  BondPositionView,
   VolumesView,
 } from '../domain/viewTypes';
 import { PREFERENCES_KEY, type KeyValueStore } from '../state/preferences';
 import { QUERY_DEBOUNCE_MS } from '../state/queryLifecycle';
 import type { HistoryPort } from '../state/url';
+import { loadPreferences, savePreferences } from '../state/preferences';
 import { App } from './App';
 import type { AppDeps, MediaQuery } from './deps';
 
 /** Pending is one call the fake client received, settled by the test. */
 interface Pending {
-  readonly kind: 'bonds' | 'facets' | 'detail' | 'volumes';
-  readonly request: BondsRequest | FacetsRequest | BondDetailRequest | VolumesRequest;
+  readonly kind: 'bonds' | 'facets' | 'detail' | 'volumes' | 'position';
+  readonly request:
+    BondsRequest | FacetsRequest | BondDetailRequest | VolumesRequest | PositionRequest;
   readonly signal: AbortSignal;
   resolve(value: unknown): void;
   reject(error: unknown): void;
@@ -56,13 +60,17 @@ class FakeClient implements ScreenerClient {
     return this.record<VolumesView>('volumes', request, signal);
   }
 
+  getPosition(request: PositionRequest, signal: AbortSignal): Promise<BondPositionView> {
+    return this.record<BondPositionView>('position', request, signal);
+  }
+
   /** kinds returns the kinds of every call so far. */
   kinds(): string[] {
     return this.calls.map((call) => call.kind);
   }
 
   /** last returns the last call of `kind`. */
-  last(kind: 'bonds' | 'facets' | 'detail' | 'volumes'): Pending {
+  last(kind: 'bonds' | 'facets' | 'detail' | 'volumes' | 'position'): Pending {
     const found = this.calls.filter((call) => call.kind === kind).at(-1);
     if (found === undefined) {
       throw new Error(`no ${kind} call`);
@@ -71,8 +79,8 @@ class FakeClient implements ScreenerClient {
   }
 
   private record<T>(
-    kind: 'bonds' | 'facets' | 'detail' | 'volumes',
-    request: BondsRequest | FacetsRequest | BondDetailRequest | VolumesRequest,
+    kind: 'bonds' | 'facets' | 'detail' | 'volumes' | 'position',
+    request: BondsRequest | FacetsRequest | BondDetailRequest | VolumesRequest | PositionRequest,
     signal: AbortSignal,
   ): Promise<T> {
     return new Promise<T>((resolve, reject) => {
@@ -313,7 +321,7 @@ async function flush(ms = 0): Promise<void> {
 
 /** answer resolves the last call of `kind` with `body` and lets the page render it. */
 async function answer(
-  kind: 'bonds' | 'facets' | 'detail' | 'volumes',
+  kind: 'bonds' | 'facets' | 'detail' | 'volumes' | 'position',
   body: unknown,
 ): Promise<void> {
   client.last(kind).resolve(body);
@@ -1047,6 +1055,127 @@ describe('U-WEB-26: the liquidity chart wiring (decision 0007)', () => {
     call.reject(new DOMException('aborted', 'AbortError'));
     await flush();
     unmount();
+  });
+});
+
+/** placed is the position answer of bond B between A and C, with `over` fields. */
+function placed(over: Partial<BondPositionView> = {}): BondPositionView {
+  return {
+    latestTradeDate: '2026-11-27',
+    asOfDate: '2026-11-28',
+    isin: 'INEA00000001',
+    position: 3,
+    total: 779,
+    previous: { isin: 'INEB00000001', issuerName: 'BETA' },
+    next: { isin: 'INEC00000001', issuerName: null },
+    ...over,
+  };
+}
+
+/** listNav returns the Previous and Next navigation, or null. */
+function listNav(): HTMLElement | null {
+  return screen.queryByRole('navigation', { name: 'Bonds in your list' });
+}
+
+/** openFromList renders a bond page reached from a filtered, sorted list, details answered. */
+async function openFromList(): Promise<() => void> {
+  history.current = 'bond=INEA00000001&from=list&ratingGrade=AA&sort=ytm';
+  const { unmount } = render(<App deps={deps} />);
+  await flush();
+  expect(client.kinds()).toEqual(['detail']);
+  await answer('detail', detail('INEA00000001', 1));
+  return unmount;
+}
+
+describe('U-WEB-45: Previous and Next wiring (decision 0018)', () => {
+  it('sends one position call after the details, with the list and the stored period', async () => {
+    stored.clear();
+    savePreferences({ ...loadPreferences(store), volumePeriod: '3M' }, store);
+    await openFromList();
+
+    const call = client.last('position');
+    expect(call.request).toMatchObject({
+      isin: 'INEA00000001',
+      sort: { key: 'ytm' },
+      volumePeriod: '3M',
+      filters: { ratingGrades: ['AA'] },
+    });
+    expect(listNav()).toBeNull();
+    await answer('position', placed());
+
+    const nav = required(listNav());
+    expect(nav.textContent).toBe('← Previous3 of 779Next →');
+    expect(within(nav).getByRole('link', { name: 'Previous: BETA' }).getAttribute('href')).toBe(
+      '/?bond=INEB00000001&from=list&ratingGrade=AA&sort=ytm',
+    );
+    expect(
+      within(nav).getByRole('link', { name: 'Next: Not on record' }).getAttribute('href'),
+    ).toBe('/?bond=INEC00000001&from=list&ratingGrade=AA&sort=ytm');
+    expect(screen.getByRole('link', { name: '← All bonds' }).getAttribute('href')).toBe(
+      '/?ratingGrade=AA&sort=ytm',
+    );
+
+    fireEvent.change(screen.getByLabelText('Number of bonds'), { target: { value: '4' } });
+    await flush(1000);
+    await answer('detail', detail('INEA00000001', 4));
+    expect(client.kinds().filter((kind) => kind === 'position')).toHaveLength(1);
+  });
+
+  it.each([
+    ['only Next at the start', { position: 1, previous: null }, ['Next →']],
+    ['only Previous at the end', { position: 779, next: null }, ['← Previous']],
+  ])('shows %s', async (_name, over, links) => {
+    await openFromList();
+    await answer('position', placed(over));
+    expect(
+      within(required(listNav()))
+        .getAllByRole('link')
+        .map((a) => a.textContent),
+    ).toEqual(links);
+  });
+
+  it('shows nothing for a bond outside the list or a failed call', async () => {
+    await openFromList();
+    await answer('position', placed({ position: null, previous: null, next: null }));
+    expect(listNav()).toBeNull();
+    cleanup();
+
+    client = new FakeClient();
+    deps = { ...deps, client };
+    await openFromList();
+    client.last('position').reject(new ApiError('server', 500));
+    await flush();
+    expect(listNav()).toBeNull();
+    expect(screen.queryByRole('alert')).toBeNull();
+  });
+
+  it('aborts the call when the page closes', async () => {
+    const unmount = await openFromList();
+    const call = client.last('position');
+    unmount();
+    expect(call.signal.aborted).toBe(true);
+  });
+
+  it('sends none for a bare bond link, which goes back to the unfiltered list', async () => {
+    history.current = 'bond=INEA00000001';
+    render(<App deps={deps} />);
+    await flush();
+    await answer('detail', detail('INEA00000001', 1));
+    expect(client.kinds()).not.toContain('position');
+    expect(listNav()).toBeNull();
+    expect(screen.getByRole('link', { name: '← All bonds' }).getAttribute('href')).toBe('/');
+  });
+});
+
+describe('U-WEB-43: a row carries the list to the bond page (decision 0018)', () => {
+  it('links View full details with the current canonical query', async () => {
+    history.current = 'ratingGrade=AA&sort=ytm';
+    await loaded(page(['A']), 1);
+    fireEvent.click(required(document.querySelector<HTMLElement>('.row-toggle')));
+    await flush();
+    expect(screen.getByRole('link', { name: 'View full details →' }).getAttribute('href')).toBe(
+      '/?bond=A&from=list&ratingGrade=AA&sort=ytm',
+    );
   });
 });
 

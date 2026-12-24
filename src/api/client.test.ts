@@ -13,7 +13,7 @@ import type {
 import { HttpScreenerClient, TIMEOUT_MS, type FetchFn, type Timers } from './client';
 import { ApiError } from './errors';
 import type { BondsRequest, FacetsRequest } from './queries';
-import { isBondDetail, isBondPage, isFacets, isVolumes } from './shape';
+import { isBondDetail, isBondPage, isBondPosition, isFacets, isVolumes } from './shape';
 
 /** bondRow is one bond row with every property present. */
 function bondRow(): BondView {
@@ -927,5 +927,48 @@ describe('response shape checks', () => {
     expect(
       isFacets({ ...facets, couponHistogram: { bins: [{ from: 0, count: 1 }], unknownCount: 0 } }),
     ).toBe(false);
+  });
+});
+
+describe('U-WEB-44: the position call (decision 0018)', () => {
+  const body = {
+    latestTradeDate: '2026-11-27',
+    asOfDate: '2026-11-28',
+    isin: 'INE831R08076',
+    position: 2,
+    total: 60,
+    previous: { isin: 'INE001T07001', issuerName: null },
+    next: null,
+  };
+  const request = {
+    isin: 'INE831R08076',
+    filters: { ...emptyFilters(), ratingGrades: ['AA' as const] },
+    sort: { key: 'ytm' as const },
+    volumePeriod: '1M' as const,
+  };
+
+  it('asks with the flat list query, the volume period only when not the default', async () => {
+    const { client, calls } = clientAnswering(() => json(body));
+    await expect(client.getPosition(request, signal())).resolves.toEqual(body);
+    await client.getPosition({ ...request, isin: 'A/B', volumePeriod: '3M' }, signal());
+    expect(calls.map((call) => call.url)).toEqual([
+      '/v1/screener/bonds/INE831R08076/position?ratingGrade=AA&sort=ytm',
+      '/v1/screener/bonds/A%2FB/position?ratingGrade=AA&sort=ytm&volumePeriod=3M',
+    ]);
+    expect(calls[0]?.init.credentials).toBe('omit');
+  });
+
+  it('reports a 404 as a client error and refuses a body of another shape', async () => {
+    const missing = clientAnswering(() => new Response('{}', { status: 404 }));
+    expect(await failure(missing.client.getPosition(request, signal()))).toMatchObject({
+      kind: 'client',
+      status: 404,
+    });
+    const wrong = clientAnswering(() => json({ ...body, total: null }));
+    expect(await failure(wrong.client.getPosition(request, signal()))).toMatchObject({
+      kind: 'server',
+    });
+    expect(isBondPosition({ ...body, position: null, previous: null })).toBe(true);
+    expect(isBondPosition({ ...body, next: { isin: 'X' } })).toBe(false);
   });
 });

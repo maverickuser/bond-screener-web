@@ -8,21 +8,25 @@ import { LiquidityChart } from '../components/LiquidityChart';
 import { parseQuantity } from '../domain/bondPage';
 import { emptyFilters } from '../domain/filters';
 import { DEFAULT_VOLUME_PERIOD } from '../domain/volumePeriod';
-import type { BondDetailView, BondPageView } from '../domain/viewTypes';
+import type { BondDetailView, BondPageView, BondPositionView } from '../domain/viewTypes';
+import { loadPreferences } from '../state/preferences';
+import type { ListContext } from '../state/url';
 import type { AppDeps } from './deps';
 import { useVolumeChart } from './useVolumeChart';
 
 /** QUANTITY_DEBOUNCE_MS is how long the page waits after the last keystroke before asking again. */
 export const QUANTITY_DEBOUNCE_MS = 300;
 
-/** BondScreenProps are the page's dependencies and the ISIN its URL names. */
+/** BondScreenProps are the page's dependencies, the ISIN its URL names and the reader's list. */
 export interface BondScreenProps {
   readonly deps: AppDeps;
   readonly isin: string;
+  /** list is the list the URL carries (decision 0018), or null for a bare bond link. */
+  readonly list?: ListContext | null;
 }
 
 /** BondScreen loads the bond's details for the number of bonds asked, then its issuer's bonds. */
-export function BondScreen({ deps, isin }: BondScreenProps) {
+export function BondScreen({ deps, isin, list = null }: BondScreenProps) {
   const [quantityText, setQuantityText] = useState('1');
   const [quantity, setQuantity] = useState(1);
   const [attempt, setAttempt] = useState(0);
@@ -31,6 +35,7 @@ export function BondScreen({ deps, isin }: BondScreenProps) {
   const [issuerBonds, setIssuerBonds] = useState<BondPageView | null>(null);
   const [issuerFailed, setIssuerFailed] = useState(false);
   const [issuerAttempt, setIssuerAttempt] = useState(0);
+  const [position, setPosition] = useState<BondPositionView | null>(null);
   const issuerName = detail?.bond.issuerName ?? null;
   useEffect(() => {
     const controller = new AbortController();
@@ -93,6 +98,28 @@ export function BondScreen({ deps, isin }: BondScreenProps) {
   // The chart is asked for once the bond is known, so an ISIN outside the universe sends one call
   const chart = useVolumeChart(deps, isin, found);
 
+  // One position call once the bond is known, only for a reader who came from a list. Previous and
+  // Next are a convenience, so a failed call shows nothing.
+  useEffect(() => {
+    if (!found || list === null) {
+      return undefined;
+    }
+    const controller = new AbortController();
+    const { filters, sort } = list;
+    const { volumePeriod } = loadPreferences(deps.store);
+    deps.client.getPosition({ isin, filters, sort, volumePeriod }, controller.signal).then(
+      (answer) => {
+        if (!controller.signal.aborted) {
+          setPosition(answer);
+        }
+      },
+      () => {},
+    );
+    return () => {
+      controller.abort();
+    };
+  }, [deps, isin, list, found]);
+
   useEffect(() => {
     const parsed = parseQuantity(quantityText);
     if (parsed === null) {
@@ -117,6 +144,8 @@ export function BondScreen({ deps, isin }: BondScreenProps) {
       onRetry={() => {
         setAttempt((count) => count + 1);
       }}
+      listQuery={list?.query}
+      position={position}
       issuerBonds={issuerBonds}
       issuerFailed={issuerFailed}
       onIssuerRetry={() => {

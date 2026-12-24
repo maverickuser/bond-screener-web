@@ -3,12 +3,16 @@
 // are worded from the API's values. List: the industry, tax treatment and listed-shares filters send
 // their parameters on both calls and show their tags, rows show the industry and the row detail the
 // BSE short name. axe-core finds no violation in either theme.
+// I-WEB-25 (Previous and Next): a filtered, sorted, grouped list is carried to the bond page and back.
 // On the bond page, elements are found by class or id, never by accessible name.
 import AxeBuilder from '@axe-core/playwright';
 import type { Page } from '@playwright/test';
+import detailFixture from './fixtures/bond-detail.json' with { type: 'json' };
 import pageData from './fixtures/bond-detail-page-data.json' with { type: 'json' };
 import { callsSince, expect, originOf, test, urlSearch } from './helpers';
-import { openScreener } from './mockApi';
+import positionFirst from './fixtures/position-first.json' with { type: 'json' };
+import positionMiddle from './fixtures/position-middle.json' with { type: 'json' };
+import { openScreener, type ApiCall, type MockAnswer } from './mockApi';
 
 const ISIN = pageData.bond.isin;
 
@@ -165,3 +169,77 @@ for (const theme of ['light', 'dark'] as const) {
     expect(results.violations.map((violation) => violation.id)).toEqual([]);
   });
 }
+
+/** listAnswer answers the details and positions of the list's first two bonds. */
+function listAnswer(call: ApiCall): MockAnswer | undefined {
+  const position = [positionFirst, positionMiddle].find((answer) => answer.isin === call.isin);
+  if (position === undefined) {
+    return undefined;
+  }
+  if (call.endpoint === 'position') {
+    return { body: position };
+  }
+  const bond = { ...detailFixture.bond, isin: position.isin };
+  return call.endpoint === 'bond' ? { body: { ...detailFixture, bond } } : undefined;
+}
+
+test('I-WEB-25: Previous and Next step through the list, which "All bonds" restores', async ({
+  page,
+  baseURL,
+}) => {
+  const query = 'ratingGrade=AA&sort=ytm';
+  const traffic = await openScreener(page, originOf(baseURL), undefined, {
+    path: `/?${query}`,
+    answer: listAnswer,
+  });
+  await page.locator('.bond-row').first().locator('.row-toggle').click();
+  await page.getByRole('link', { name: 'View full details →' }).click();
+
+  const nav = page.locator('.bond-list-nav');
+  await expect(nav.locator('.bond-list-position')).toHaveText('1 of 60');
+  expect(urlSearch(page)).toBe(`bond=${positionFirst.isin}&from=list&${query}`);
+  await expect(nav.locator('.bond-list-previous')).toHaveCount(0);
+
+  await nav.locator('.bond-list-next').click();
+  await expect(nav.locator('.bond-list-position')).toHaveText('2 of 60');
+  expect(urlSearch(page)).toBe(`bond=${positionMiddle.isin}&from=list&${query}`);
+  await expect(nav.locator('.bond-list-previous')).toHaveCount(1);
+  const positions = traffic.calls.filter((call) => call.endpoint === 'position');
+  expect(positions.map((call) => `${call.isin} ${call.params.toString()}`)).toEqual([
+    `${positionFirst.isin} ${query}`,
+    `${positionMiddle.isin} ${query}`,
+  ]);
+
+  await page.locator('.bond-back').click();
+  await expect(page.locator('.bond-row').first()).toBeVisible();
+  expect(urlSearch(page)).toBe(query);
+});
+
+test('I-WEB-25: a list left grouped by issuer comes back grouped', async ({ page, baseURL }) => {
+  await openScreener(page, originOf(baseURL));
+  await page.getByRole('button', { name: 'Group by issuer' }).click();
+  await page.locator('.group-row .row-toggle').first().click();
+  await page.locator('.bond-row .row-toggle').first().click();
+  await page.getByRole('link', { name: 'View full details →' }).click();
+  await expect(page.locator('.bond-page')).toBeVisible();
+  expect(urlSearch(page)).toContain('from=list');
+
+  await page.locator('.bond-back').click();
+  await expect(page.getByRole('button', { name: 'Group by issuer' })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
+  await expect(page.locator('.group-row').first()).toBeVisible();
+});
+
+test('I-WEB-25: a bare bond link sends no position call and shows no Previous or Next', async ({
+  page,
+  baseURL,
+}) => {
+  const traffic = await openScreener(page, originOf(baseURL), undefined, {
+    path: `/?bond=${detailFixture.bond.isin}`,
+  });
+  await expect(page.locator('#bond-issuer')).toContainText('this bond');
+  await expect(page.locator('.bond-list-nav')).toHaveCount(0);
+  expect(traffic.calls.filter((call) => call.endpoint === 'position')).toEqual([]);
+});

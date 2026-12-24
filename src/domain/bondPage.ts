@@ -3,7 +3,14 @@
 // here adds, multiplies or compares money.
 import { canonicalQuery } from './canonicalQuery';
 import { emptyFilters, filterParams } from './filters';
-import type { PaymentKind, SeriesPeriod, TradingPeriod, VolumeBucket } from './viewTypes';
+import { formatNumber } from './format';
+import type {
+  BondPositionView,
+  PaymentKind,
+  SeriesPeriod,
+  TradingPeriod,
+  VolumeBucket,
+} from './viewTypes';
 
 /** BOND_PARAM is the query parameter that opens a bond's page: `/?bond=<ISIN>`. */
 export const BOND_PARAM = 'bond';
@@ -17,9 +24,33 @@ export const MAX_QUANTITY = 10_000;
 /** QUANTITY_PATTERN is a whole number written without sign or leading zero, up to five digits. */
 const QUANTITY_PATTERN = /^[1-9][0-9]{0,4}$/;
 
-/** bondHref returns the same-site link of a bond's page. */
-export function bondHref(isin: string): string {
-  return `/?${BOND_PARAM}=${encodeURIComponent(isin)}`;
+/** FROM_PARAM and FROM_LIST mark a bond page URL that carries the reader's list (decision 0018). */
+export const FROM_PARAM = 'from';
+export const FROM_LIST = 'list';
+
+/**
+ * bondHref returns the same-site link of a bond's page. With the list's canonical query (the URL
+ * module's; never built here) the link also carries it, after `from=list`.
+ */
+export function bondHref(isin: string, listQuery?: string): string {
+  const href = `/?${BOND_PARAM}=${encodeURIComponent(isin)}`;
+  if (listQuery === undefined) {
+    return href;
+  }
+  const marked = `${href}&${FROM_PARAM}=${FROM_LIST}`;
+  return listQuery === '' ? marked : `${marked}&${listQuery}`;
+}
+
+/** listHref returns the screener link that opens the list with its query, or unfiltered. */
+export function listHref(listQuery?: string): string {
+  return listQuery === undefined || listQuery === '' ? '/' : `/?${listQuery}`;
+}
+
+/** positionText returns "3 of 779", or null for a bond outside the list. */
+export function positionText(position: BondPositionView): string | null {
+  return position.position === null
+    ? null
+    : `${formatNumber(position.position)} of ${formatNumber(position.total)}`;
 }
 
 /**

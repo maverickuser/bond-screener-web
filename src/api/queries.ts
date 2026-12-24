@@ -54,6 +54,23 @@ export function toBondsQuery(
   });
 }
 
+/** PositionRequest is one position call: the bond and the list it is placed in (decision 0018). */
+export interface PositionRequest {
+  readonly isin: string;
+  readonly filters: ScreenerFilters;
+  readonly sort: ScreenerSort;
+  readonly volumePeriod: VolumePeriod;
+}
+
+/** toPositionQuery returns the bonds query of the flat list: no grouping and no page token. */
+export function toPositionQuery(
+  filters: ScreenerFilters,
+  sort: ScreenerSort,
+  volumePeriod: VolumePeriod,
+): string {
+  return toBondsQuery(filters, sort, volumePeriod, { kind: 'bonds' });
+}
+
 /** toFacetsQuery returns the canonical facets query string: the filters and issuerSearch only. */
 export function toFacetsQuery(filters: ScreenerFilters, issuerSearch?: string): string {
   return canonicalQuery({ ...filterParams(filters), issuerSearch });
@@ -107,6 +124,12 @@ export function volumesUrl(request: VolumesRequest): string {
 /** withQuery joins a path and a query string, leaving out "?" when the query is empty. */
 function withQuery(path: string, query: string): string {
   return query === '' ? path : `${path}?${query}`;
+}
+
+/** positionUrl returns the relative URL of a position request, the ISIN as one path segment. */
+export function positionUrl(request: PositionRequest): string {
+  const path = `${BONDS_PATH}/${encodeURIComponent(request.isin)}/position`;
+  return withQuery(path, toPositionQuery(request.filters, request.sort, request.volumePeriod));
 }
 
 /** bondsUrl returns the relative URL of a bonds request. */
