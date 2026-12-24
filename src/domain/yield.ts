@@ -59,6 +59,10 @@ export const YIELD_REASON_TEXT: Readonly<Record<YieldReason, YieldText>> = {
     short: 'Unusual price',
     long: 'This price gives a yield outside the range shown, which usually means an unusual trade, so it is not shown.',
   },
+  TOO_CLOSE_TO_MATURITY: {
+    short: 'Too close to maturity',
+    long: 'This bond matures within about 3 months of this price, so even a tiny price difference swings the yearly yield widely; no yield is shown.',
+  },
   CALCULATION_ERROR: {
     short: 'Not available',
     long: 'This yield could not be worked out.',

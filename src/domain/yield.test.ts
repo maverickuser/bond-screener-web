@@ -130,6 +130,41 @@ describe('U-WEB-36 yield text', () => {
   });
 });
 
+describe('U-WEB-49 too close to maturity (decision 0020)', () => {
+  const reason = 'TOO_CLOSE_TO_MATURITY';
+  // A value sent with the reason must still never show
+  const withValue: YieldFigureView = { value: 0.31, percent: null, reason };
+
+  it('has the fixed texts of LLD 4.2, with no day count', () => {
+    expect(yieldReasonShort(reason)).toBe('Too close to maturity');
+    expect(yieldReasonLong(reason)).toBe(
+      'This bond matures within about 3 months of this price, so even a tiny price difference swings the yearly yield widely; no yield is shown.',
+    );
+    for (const text of [yieldReasonShort(reason), yieldReasonLong(reason)]) {
+      expect(text).not.toMatch(/91|day/);
+    }
+  });
+
+  it('shows the short text in the cell and key figure, never a percent', () => {
+    expect(ytmCellText({ ytm: withValue })).toBe('Too close to maturity');
+    const key = ytmKeyFigure(detail({ ...UNAVAILABLE, reason, xirr: withValue }));
+    expect(key).toMatchObject({
+      main: 'Too close to maturity',
+      explanation: yieldReasonLong(reason),
+    });
+  });
+
+  it('shows each figure’s own text in the details rows', () => {
+    const rows = yieldDetailRows(
+      detail({ ...AVAILABLE, streetYield: withValue, vwapYield: figure(null, 'NO_PRICE') }),
+    );
+    expect(rows.slice(0, 2).map((row) => [row.value, row.sub])).toEqual([
+      ['Too close to maturity', yieldReasonLong(reason)],
+      ['No price', yieldReasonLong('NO_PRICE')],
+    ]);
+  });
+});
+
 describe('U-WEB-37 YTM key figure and details rows', () => {
   it('shows the percent with the price date when the yield is available', () => {
     expect(ytmKeyFigure(detail(AVAILABLE))).toEqual({

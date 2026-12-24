@@ -557,6 +557,22 @@ describe('U-WEB-37: the YTM key figure and the yield rows on the bond page (deci
     expect(popover.getAttribute('aria-describedby')?.split(' ')).toHaveLength(1);
   });
 
+  it('U-WEB-49: says "Too close to maturity" on the key figure, popover and details', () => {
+    renderPage({ detail: unavailable('TOO_CLOSE_TO_MATURITY') });
+    const cell = firstFigure();
+    expect(cell.querySelector('dd')?.textContent).toBe('Too close to maturity');
+    expect(cell.textContent).not.toMatch(/[0-9]%/);
+    fireEvent.click(within(cell).getByRole('button', { name: 'About Yield to maturity (YTM)' }));
+    const long = 'This bond matures within about 3 months of this price';
+    expect(screen.getByRole('dialog', { name: 'Yield to maturity (YTM)' }).textContent).toContain(
+      long,
+    );
+    const rows = section('Bond details').textContent;
+    expect(rows).toContain('Street yieldToo close to maturity');
+    expect(rows).toContain("Yield on the day's average priceToo close to maturity");
+    expect(rows).toContain(long);
+  });
+
   it('adds the yield rows to Bond details, with the long reason under a missing figure', () => {
     renderPage();
     const text = section('Bond details').textContent;

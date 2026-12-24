@@ -191,3 +191,51 @@ test('I-WEB-23: a link with sort=ytm opens sorted by YTM, and at 700 px the card
   await expect(first.locator('dt', { hasText: /^YTM$/ })).toBeVisible();
   await expect(first.locator('dd').nth(4)).toHaveText('6.53%');
 });
+
+const TOO_CLOSE_SHORT = 'Too close to maturity';
+const TOO_CLOSE_LONG =
+  'This bond matures within about 3 months of this price, so even a tiny price difference swings the yearly yield widely; no yield is shown.';
+
+for (const theme of ['light', 'dark'] as const) {
+  test(`I-WEB-28: the list says "Too close to maturity" in the API's order, in the ${theme} theme`, async ({
+    page,
+    baseURL,
+  }) => {
+    await page.emulateMedia({ colorScheme: theme });
+    await openScreener(page, originOf(baseURL), undefined, {
+      answer: (call) => (call.endpoint === 'bonds' ? { body: FIXTURES.bondsTooClose } : undefined),
+    });
+
+    await expect(page.locator('.bond-row td.col-ytm')).toHaveText([
+      '6.66%',
+      '6.53%',
+      TOO_CLOSE_SHORT,
+    ]);
+    const results = await new AxeBuilder({ page }).analyze();
+    expect(results.violations).toEqual([]);
+  });
+
+  test(`I-WEB-28: the bond page shows the short and long text and no number, in the ${theme} theme`, async ({
+    page,
+    baseURL,
+  }) => {
+    await page.emulateMedia({ colorScheme: theme });
+    const body = FIXTURES.bondDetailTooClose;
+    await openBond(page, originOf(baseURL), body.bond.isin, body);
+
+    const first = page.locator('.bond-key > div').first();
+    await expect(first.locator('dd')).toHaveText(TOO_CLOSE_SHORT);
+    await expect(first).not.toContainText('%');
+    await first.locator('.info-button').click();
+    await expect(first.locator('.info-popover')).toContainText(TOO_CLOSE_LONG);
+    await page.keyboard.press('Escape');
+    for (const label of ['Street yield', "Yield on the day's average price"]) {
+      const field = page.locator('#bond-details .detail-field', { hasText: label });
+      await expect(field).toContainText(TOO_CLOSE_SHORT);
+      await expect(field).toContainText(TOO_CLOSE_LONG);
+      await expect(field).not.toContainText('%');
+    }
+    const results = await new AxeBuilder({ page }).analyze();
+    expect(results.violations).toEqual([]);
+  });
+}

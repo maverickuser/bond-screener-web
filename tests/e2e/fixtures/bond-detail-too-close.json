@@ -1,0 +1,215 @@
+{
+  "latestTradeDate": "2026-11-27",
+  "asOfDate": "2026-11-28",
+  "volumePeriod": "1M",
+  "bond": {
+    "isin": "INE050T07050",
+    "issuerName": "Example Issuer 001 Limited",
+    "bseScripCode": "950001",
+    "rating": {
+      "grade": "AA",
+      "notch": "AA+",
+      "text": null,
+      "agency": "ICRA",
+      "agencyName": "ICRA",
+      "ratingDate": "2026-06-08",
+      "outlook": "Stable"
+    },
+    "ratings": [
+      {
+        "grade": "AA",
+        "notch": "AA+",
+        "text": null,
+        "agency": "ICRA",
+        "agencyName": "ICRA",
+        "ratingDate": "2026-06-08",
+        "outlook": "Stable"
+      }
+    ],
+    "couponRate": {
+      "value": 7.25,
+      "unit": "PERCENT"
+    },
+    "incomePerLakhFaceValuePerYear": 7250,
+    "interestFrequency": "QUARTERLY",
+    "structure": "REGULAR",
+    "redemptionDate": "2027-02-15",
+    "matured": false,
+    "timeToMaturity": {
+      "value": 2.6,
+      "unit": "MONTHS"
+    },
+    "lastTrade": {
+      "tradeDate": "2026-11-27",
+      "closePrice": 100010,
+      "faceValue": 100000,
+      "tradedVolume": 2
+    },
+    "tradedVolume": 199,
+    "backing": "SECURED",
+    "repaymentPriority": "SENIOR",
+    "issuerType": "GOVERNMENT_PSU",
+    "defaultOnRecord": false,
+    "creditEnhanced": false,
+    "ytm": {
+      "value": null,
+      "percent": null,
+      "reason": "TOO_CLOSE_TO_MATURITY"
+    },
+    "bseShortName": "1EXL28",
+    "industry": "Housing Finance Company",
+    "taxTreatment": "TAXABLE",
+    "sharesListed": "NOT_LISTED"
+  },
+  "lastTradeAgeDays": 1,
+  "priceStale": false,
+  "thinlyTraded": false,
+  "outstandingFaceValue": {
+    "value": 100000,
+    "basis": "ORIGINAL_FACE_VALUE",
+    "changedOn": null
+  },
+  "issueDate": "2021-06-10",
+  "yieldToMaturity": {
+    "status": "UNAVAILABLE",
+    "reason": "TOO_CLOSE_TO_MATURITY",
+    "priceDate": "2026-11-27",
+    "priceAgeDays": 1,
+    "settlementDate": "2026-11-30",
+    "cleanPrice": 100010,
+    "accruedInterest": 1812.5,
+    "dirtyPrice": 101822.5,
+    "vwapPrice": 100005.25,
+    "streetYieldCompounding": "QUARTERLY",
+    "priceBasis": "CLEAN",
+    "priceBasisSource": "SOURCE",
+    "xirr": {
+      "value": null,
+      "percent": null,
+      "reason": "TOO_CLOSE_TO_MATURITY"
+    },
+    "streetYield": {
+      "value": null,
+      "percent": null,
+      "reason": "TOO_CLOSE_TO_MATURITY"
+    },
+    "vwapYield": {
+      "value": null,
+      "percent": null,
+      "reason": "TOO_CLOSE_TO_MATURITY"
+    },
+    "calculationVersion": 4,
+    "computedAt": "2026-12-21T06:00:00Z"
+  },
+  "securityCover": {
+    "value": {
+      "value": 110,
+      "unit": "PERCENT"
+    },
+    "basis": "principal and interest"
+  },
+  "collateralAssets": [
+    {
+      "assetType": "Receivables",
+      "description": "Book debts of the company",
+      "remarks": "First pari passu charge"
+    }
+  ],
+  "trading": {
+    "issuerBondCount": 2,
+    "periods": [
+      {
+        "period": "1W",
+        "bond": 0,
+        "issuer": 5
+      },
+      {
+        "period": "1M",
+        "bond": 12,
+        "issuer": 40
+      },
+      {
+        "period": "3M",
+        "bond": 30,
+        "issuer": 95
+      },
+      {
+        "period": "6M",
+        "bond": 61,
+        "issuer": 180
+      }
+    ]
+  },
+  "cashFlows": {
+    "quantity": 1,
+    "payments": [
+      {
+        "dueDate": "2027-02-15",
+        "kind": "FULL_REDEMPTION",
+        "perBond": {
+          "interest": 1812.5,
+          "principal": 100000,
+          "total": 101812.5
+        },
+        "forQuantity": {
+          "interest": 1812.5,
+          "principal": 100000,
+          "total": 101812.5
+        }
+      }
+    ],
+    "totalPerBond": {
+      "interest": 1812.5,
+      "principal": 100000,
+      "total": 101812.5
+    },
+    "totalForQuantity": {
+      "interest": 1812.5,
+      "principal": 100000,
+      "total": 101812.5
+    },
+    "youPay": 100010,
+    "youReceive": 101812.5,
+    "youEarn": 1802.5,
+    "youGetBack": {
+      "comparedWithYouPay": "MORE",
+      "by": 1802.5
+    }
+  },
+  "names": {
+    "bondName": null,
+    "bseShortName": "1EXL28",
+    "formerIssuerNames": []
+  },
+  "issuer": {
+    "cin": null,
+    "sharesListed": "NOT_LISTED",
+    "nature": null,
+    "industry": {
+      "macro": "Financial Services",
+      "sector": "Financial Services",
+      "industry": "Finance",
+      "basicIndustry": "Housing Finance Company"
+    }
+  },
+  "issue": {
+    "mode": null,
+    "scheduledOpeningDate": null,
+    "scheduledClosingDate": null,
+    "actualClosingDate": null
+  },
+  "tax": {
+    "taxFree": false,
+    "incomeTaxSection": null
+  },
+  "guarantee": {
+    "status": null,
+    "guarantors": []
+  },
+  "redemption": {
+    "type": null,
+    "defaulted": null,
+    "callOption": null,
+    "putOption": null
+  }
+}

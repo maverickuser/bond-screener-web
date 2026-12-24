@@ -242,6 +242,21 @@ describe('U-WEB-14 ResultsTable headers', () => {
     expect(within(card).getAllByRole('definition')[at]?.textContent).toBe('No price');
   });
 
+  it('U-WEB-49: the YTM cell says "Too close to maturity", never a number', () => {
+    renderTable({
+      page: page([
+        bond('INE00000000C', {
+          ytm: { value: 0.31, percent: null, reason: 'TOO_CLOSE_TO_MATURITY' },
+        }),
+      ]),
+    });
+    const cells = within(rowOf('INE00000000C'))
+      .getAllByRole('cell')
+      .map((cell) => cell.textContent);
+
+    expect(cells).toContain('Too close to maturity');
+  });
+
   it('marks only the sorted header with aria-sort, in its true direction', () => {
     const props = renderTable({ sort: { key: 'coupon' } });
 

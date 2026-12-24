@@ -1,0 +1,197 @@
+{
+  "latestTradeDate": "2026-11-27",
+  "asOfDate": "2026-11-28",
+  "latestTradeAgeDays": 1,
+  "stale": false,
+  "volumePeriod": "1M",
+  "items": [
+    {
+      "isin": "INE002T07002",
+      "issuerName": "Example Issuer 002 Limited",
+      "bseScripCode": "950002",
+      "rating": {
+        "grade": "AA",
+        "notch": "AA",
+        "text": null,
+        "agency": "CARE",
+        "agencyName": "CARE",
+        "ratingDate": "2026-06-08",
+        "outlook": "Stable"
+      },
+      "ratings": [
+        {
+          "grade": "AA",
+          "notch": "AA",
+          "text": null,
+          "agency": "CARE",
+          "agencyName": "CARE",
+          "ratingDate": "2026-06-08",
+          "outlook": "Stable"
+        }
+      ],
+      "couponRate": {
+        "value": 7.5,
+        "unit": "PERCENT"
+      },
+      "incomePerLakhFaceValuePerYear": 7500,
+      "interestFrequency": "YEARLY",
+      "structure": "REGULAR",
+      "redemptionDate": "2029-03-15",
+      "matured": false,
+      "timeToMaturity": {
+        "value": 2.3,
+        "unit": "YEARS"
+      },
+      "lastTrade": {
+        "tradeDate": "2026-11-27",
+        "closePrice": 100020,
+        "faceValue": 100000,
+        "tradedVolume": 3
+      },
+      "tradedVolume": 198,
+      "backing": "SECURED",
+      "repaymentPriority": "SENIOR",
+      "issuerType": "NON_PSU",
+      "defaultOnRecord": false,
+      "creditEnhanced": false,
+      "ytm": {
+        "value": 0.0666,
+        "percent": 6.66,
+        "reason": null
+      },
+      "bseShortName": "2EXL28",
+      "industry": "Power Generation",
+      "taxTreatment": "TAX_FREE",
+      "sharesListed": "NOT_KNOWN"
+    },
+    {
+      "isin": "INE001T07001",
+      "issuerName": "Example Issuer 001 Limited",
+      "bseScripCode": "950001",
+      "rating": {
+        "grade": "AA",
+        "notch": "AA+",
+        "text": null,
+        "agency": "ICRA",
+        "agencyName": "ICRA",
+        "ratingDate": "2026-06-08",
+        "outlook": "Stable"
+      },
+      "ratings": [
+        {
+          "grade": "AA",
+          "notch": "AA+",
+          "text": null,
+          "agency": "ICRA",
+          "agencyName": "ICRA",
+          "ratingDate": "2026-06-08",
+          "outlook": "Stable"
+        }
+      ],
+      "couponRate": {
+        "value": 7.25,
+        "unit": "PERCENT"
+      },
+      "incomePerLakhFaceValuePerYear": 7250,
+      "interestFrequency": "QUARTERLY",
+      "structure": "REGULAR",
+      "redemptionDate": "2028-02-15",
+      "matured": false,
+      "timeToMaturity": {
+        "value": 1.2,
+        "unit": "YEARS"
+      },
+      "lastTrade": {
+        "tradeDate": "2026-11-27",
+        "closePrice": 100010,
+        "faceValue": 100000,
+        "tradedVolume": 2
+      },
+      "tradedVolume": 199,
+      "backing": "SECURED",
+      "repaymentPriority": "SENIOR",
+      "issuerType": "GOVERNMENT_PSU",
+      "defaultOnRecord": false,
+      "creditEnhanced": false,
+      "ytm": {
+        "value": 0.0653,
+        "percent": 6.53,
+        "reason": null
+      },
+      "bseShortName": "1EXL28",
+      "industry": "Housing Finance Company",
+      "taxTreatment": "TAXABLE",
+      "sharesListed": "NOT_LISTED"
+    },
+    {
+      "isin": "INE050T07050",
+      "issuerName": "Example Issuer 003 Limited",
+      "bseScripCode": "950003",
+      "rating": {
+        "grade": "AAA",
+        "notch": "AAA",
+        "text": null,
+        "agency": "CRISIL",
+        "agencyName": "CRISIL",
+        "ratingDate": "2026-06-08",
+        "outlook": "Stable"
+      },
+      "ratings": [
+        {
+          "grade": "AAA",
+          "notch": "AAA",
+          "text": null,
+          "agency": "CRISIL",
+          "agencyName": "CRISIL",
+          "ratingDate": "2026-06-08",
+          "outlook": "Stable"
+        },
+        {
+          "grade": "DEFAULT",
+          "notch": "D",
+          "text": null,
+          "agency": "ICRA",
+          "agencyName": "ICRA",
+          "ratingDate": "2026-10-01",
+          "outlook": null
+        }
+      ],
+      "couponRate": {
+        "value": 7.75,
+        "unit": "PERCENT"
+      },
+      "incomePerLakhFaceValuePerYear": 7750,
+      "interestFrequency": "HALF_YEARLY",
+      "structure": "REGULAR",
+      "redemptionDate": "2027-02-15",
+      "matured": false,
+      "timeToMaturity": {
+        "value": 2.6,
+        "unit": "MONTHS"
+      },
+      "lastTrade": {
+        "tradeDate": "2026-11-27",
+        "closePrice": 100030,
+        "faceValue": 100000,
+        "tradedVolume": 4
+      },
+      "tradedVolume": 197,
+      "backing": "UNSECURED",
+      "repaymentPriority": "SENIOR",
+      "issuerType": "GOVERNMENT_PSU",
+      "defaultOnRecord": false,
+      "creditEnhanced": false,
+      "ytm": {
+        "value": null,
+        "percent": null,
+        "reason": "TOO_CLOSE_TO_MATURITY"
+      },
+      "bseShortName": "3EXL28",
+      "industry": null,
+      "taxTreatment": "NOT_KNOWN",
+      "sharesListed": "LISTED"
+    }
+  ],
+  "groups": null,
+  "nextToken": null
+}
