@@ -44,6 +44,10 @@ function fullFilters(): ScreenerFilters {
     hideDefaults: true,
     price: ['', ''],
     creditEnhanced: false,
+    industries: ['Power Generation', 'Housing Finance Company'],
+    industryNotKnown: true,
+    taxTreatments: ['TAX_FREE'],
+    sharesListed: ['LISTED', 'NOT_KNOWN'],
   };
 }
 
@@ -100,16 +104,20 @@ describe('readFilters and writeFilters', () => {
     const read = readFilters(`?${query}`);
 
     expect(query).toBe(
-      'couponMax=12&couponMin=8.5&hideDefaults=true&includeMatured=true&interestFrequency=MONTHLY' +
-        '&interestFrequency=YEARLY&issuer=Bajaj%20Finance&issuer=Tata%20Capital&issuerType=NON_PSU' +
+      'couponMax=12&couponMin=8.5&hideDefaults=true&includeMatured=true' +
+        '&industry=Housing%20Finance%20Company&industry=Power%20Generation&industryNotKnown=true' +
+        '&interestFrequency=MONTHLY&interestFrequency=YEARLY&issuer=Bajaj%20Finance&issuer=Tata%20Capital&issuerType=NON_PSU' +
         '&maturityMaxYears=1.25&maturityMinYears=0&order=asc&q=power%20finance&ratingAgency=CARE&ratingAgency=CRISIL' +
-        '&ratingGrade=AA&ratingGrade=AAA&security=SECURED&seniority=SENIOR&sort=coupon&structure=REGULAR',
+        '&ratingGrade=AA&ratingGrade=AAA&security=SECURED&seniority=SENIOR' +
+        '&sharesListed=LISTED&sharesListed=NOT_KNOWN&sort=coupon&structure=REGULAR' +
+        '&taxTreatment=TAX_FREE',
     );
     expect(read.sort).toEqual(sort);
     expect(read.filters).toEqual({
       ...filters,
       issuers: ['Bajaj Finance', 'Tata Capital'],
       ratingAgencies: ['CRISIL', 'CARE'],
+      industries: ['Housing Finance Company', 'Power Generation'],
     });
     expect(writeFilters(read.filters, read.sort)).toBe(query);
   });
@@ -452,5 +460,46 @@ describe('browserHistory', () => {
     expect(after).toBe(before + 1);
     expect(window.history.length).toBe(after);
     expect(readFilters(window.location.search).filters.q).toBe("d'souza");
+  });
+});
+
+describe('U-WEB-40, U-WEB-46 industry, tax treatment and listed shares in the URL', () => {
+  it('writes the four parameters in canonical order and reads them back', () => {
+    const query = writeFilters(
+      {
+        ...emptyFilters(),
+        industries: ['Power Generation', 'Housing Finance Company'],
+        industryNotKnown: true,
+        taxTreatments: ['TAXABLE', 'TAX_FREE'],
+        sharesListed: ['LISTED'],
+      },
+      DEFAULT_SORT,
+    );
+
+    expect(query).toBe(
+      'industry=Housing%20Finance%20Company&industry=Power%20Generation&industryNotKnown=true' +
+        '&sharesListed=LISTED&taxTreatment=TAXABLE&taxTreatment=TAX_FREE',
+    );
+    expect(readFilters(query).filters.taxTreatments).toEqual(['TAX_FREE', 'TAXABLE']);
+  });
+
+  it('drops an industry over 256 code units or empty, and keeps the first 20 distinct', () => {
+    const names = Array.from({ length: 22 }, (_, i) => `industry=I${i}`);
+    const query = ['industry=', `industry=${'x'.repeat(257)}`, 'industry=I0', ...names].join('&');
+
+    const { industries } = readFilters(query).filters;
+
+    expect(industries).toEqual(Array.from({ length: 20 }, (_, i) => `I${i}`));
+    expect(readFilters(`industry=${'x'.repeat(256)}`).filters.industries).toHaveLength(1);
+  });
+
+  it('drops unknown values and leaves a false flag out', () => {
+    const { filters } = readFilters(
+      'taxTreatment=EXEMPT&sharesListed=yes&sharesListed=NOT_LISTED&industryNotKnown=false',
+    );
+
+    expect(filters.taxTreatments).toEqual([]);
+    expect(filters.sharesListed).toEqual(['NOT_LISTED']);
+    expect(writeFilters(filters, DEFAULT_SORT)).toBe('sharesListed=NOT_LISTED');
   });
 });

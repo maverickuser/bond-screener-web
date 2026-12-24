@@ -143,7 +143,7 @@ const CONTROLS: readonly Control[] = [
     name: 'search box',
     operate: async (page) => {
       await page
-        .getByRole('searchbox', { name: 'Search issuer, ISIN or BSE code' })
+        .getByRole('searchbox', { name: 'Search bond name, issuer, ISIN or BSE code' })
         .fill('  Issuer   05 ');
     },
     param: 'q=Issuer+05',
@@ -289,7 +289,7 @@ test('I-WEB-03: picking an issuer from the search suggestions selects it and cle
   const traffic = await openScreener(page, originOf(baseURL), FIXED_NOW, { clock: 'paused' });
   await expect(page.locator('.bond-row')).toHaveCount(50);
   const search = page.getByRole('searchbox', {
-    name: 'Search issuer, ISIN or BSE code',
+    name: 'Search bond name, issuer, ISIN or BSE code',
   });
 
   await search.fill('issuer 007');

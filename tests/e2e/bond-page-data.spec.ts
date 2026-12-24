@@ -1,12 +1,13 @@
-// I-WEB-24 (decision 0018; LLD 4.2), bond page part: the page of bond-detail-page-data.json shows
-// every data field of Bond details and the option flag under the YTM, a passed put and a put without
-// a date are worded from the API's values, and axe-core finds no violation in either theme. The list
-// part of I-WEB-24 (filters and rows) is added with them.
-// Elements are found by class or id, never by accessible name, on pages axe scans.
+// I-WEB-24 (decision 0018; LLD 4.2). Bond page: the page of bond-detail-page-data.json shows every
+// data field of Bond details and the option flag under the YTM, a passed put and a put without a date
+// are worded from the API's values. List: the industry, tax treatment and listed-shares filters send
+// their parameters on both calls and show their tags, rows show the industry and the row detail the
+// BSE short name. axe-core finds no violation in either theme.
+// On the bond page, elements are found by class or id, never by accessible name.
 import AxeBuilder from '@axe-core/playwright';
 import type { Page } from '@playwright/test';
 import pageData from './fixtures/bond-detail-page-data.json' with { type: 'json' };
-import { expect, originOf, test } from './helpers';
+import { callsSince, expect, originOf, test, urlSearch } from './helpers';
 import { openScreener } from './mockApi';
 
 const ISIN = pageData.bond.isin;
@@ -93,5 +94,74 @@ for (const theme of ['light', 'dark'] as const) {
       () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
     );
     expect(overflow).toBeLessThanOrEqual(0);
+  });
+}
+
+/** CHOICES are each new filter's rail section, chip, parameter and active tag. */
+const CHOICES = [
+  {
+    section: 'Industry',
+    chip: /^Housing Finance Company/,
+    param: 'industry=Housing+Finance+Company',
+    tag: 'Industry Housing Finance Company',
+  },
+  {
+    section: 'Industry',
+    chip: /^Not known/,
+    param: 'industryNotKnown=true',
+    tag: 'Industry not known',
+  },
+  {
+    section: 'More filters',
+    chip: /^Tax-free/,
+    param: 'taxTreatment=TAX_FREE',
+    tag: 'Tax-free',
+  },
+  {
+    section: 'Issuer',
+    chip: /^Shares listed/,
+    param: 'sharesListed=LISTED',
+    tag: "Issuer's shares listed",
+  },
+];
+
+for (const choice of CHOICES) {
+  test(`I-WEB-24: choosing ${choice.tag} sends ${choice.param} on both calls and shows its tag`, async ({
+    page,
+    baseURL,
+  }) => {
+    const traffic = await openScreener(page, originOf(baseURL));
+    await expect(page.locator('.bond-row')).toHaveCount(50);
+    const section = page.getByRole('region', { name: choice.section, exact: true });
+    await section.getByRole('button', { name: choice.chip }).click();
+
+    await expect.poll(() => urlSearch(page)).toBe(choice.param);
+    await expect
+      .poll(() => callsSince(traffic, 2))
+      .toEqual([`bonds ${choice.param}`, `facets ${choice.param}`]);
+    await expect(
+      page.getByRole('list', { name: 'Active filters' }).getByText(choice.tag),
+    ).toBeVisible();
+  });
+}
+
+for (const theme of ['light', 'dark'] as const) {
+  test(`I-WEB-24: rows show the industry and the detail the BSE short name, with no axe violation in the ${theme} theme`, async ({
+    page,
+    baseURL,
+  }) => {
+    await page.emulateMedia({ colorScheme: theme, reducedMotion: 'reduce' });
+    await openScreener(page, originOf(baseURL));
+    const row = page.locator('.bond-row').first();
+    await expect(row.locator('.bond-industry')).toHaveText('Housing Finance Company');
+
+    await row.locator('.row-toggle').click();
+    const detail = page.locator('.detail-row');
+    await expect(detail.getByText('1EXL28')).toBeVisible();
+    await expect(detail.getByText('BSE short name')).toBeVisible();
+    await expect(page.locator('.industry-filter')).toBeVisible();
+
+    const results = await new AxeBuilder({ page }).analyze();
+    expect(results.violations.map((violation) => violation.id)).toEqual([]);
   });
 }

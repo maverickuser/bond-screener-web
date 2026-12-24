@@ -7,7 +7,9 @@ import type {
   RatingAgency,
   RatingGrade,
   RepaymentPriority,
+  SharesListed,
   Structure,
+  TaxTreatment,
 } from './enums';
 import type { QueryParams } from './canonicalQuery';
 
@@ -20,6 +22,10 @@ export const MAX_SEARCH_LENGTH = 64;
 export const MAX_ISSUERS = 20;
 /** MAX_ISSUER_LENGTH is the API's limit on one issuer value, in UTF-16 code units (maxLength 256). */
 export const MAX_ISSUER_LENGTH = 256;
+/** MAX_INDUSTRIES is the API's limit on distinct industry values (decision 0018). */
+export const MAX_INDUSTRIES = 20;
+/** MAX_INDUSTRY_LENGTH is the API's limit on one industry value, in UTF-16 code units. */
+export const MAX_INDUSTRY_LENGTH = 256;
 
 /**
  * PriceRange is a [min, max] pair of rupee prices as decimal texts; '' leaves that end open. The API
@@ -70,6 +76,10 @@ export interface ScreenerFilters {
   readonly hideDefaults: boolean;
   readonly price: PriceRange;
   readonly creditEnhanced: boolean;
+  readonly industries: readonly string[];
+  readonly industryNotKnown: boolean;
+  readonly taxTreatments: readonly TaxTreatment[];
+  readonly sharesListed: readonly SharesListed[];
 }
 
 /** emptyFilters returns filters that restrict nothing: whole ranges, no selections, matured hidden. */
@@ -90,6 +100,10 @@ export function emptyFilters(): ScreenerFilters {
     hideDefaults: false,
     price: ['', ''],
     creditEnhanced: false,
+    industries: [],
+    industryNotKnown: false,
+    taxTreatments: [],
+    sharesListed: [],
   };
 }
 
@@ -201,5 +215,9 @@ export function filterParams(filters: ScreenerFilters): QueryParams {
     priceMin: price?.[0],
     priceMax: price?.[1],
     creditEnhanced: filters.creditEnhanced,
+    industry: filters.industries,
+    industryNotKnown: filters.industryNotKnown,
+    taxTreatment: filters.taxTreatments,
+    sharesListed: filters.sharesListed,
   };
 }

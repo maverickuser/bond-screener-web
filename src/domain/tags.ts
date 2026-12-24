@@ -4,6 +4,7 @@ import {
   canonicalPrice,
   canonicalRange,
   emptyFilters,
+  MAX_INDUSTRIES,
   MAX_ISSUERS,
   normaliseSearch,
   type RangeKind,
@@ -17,7 +18,9 @@ import {
   RATING_AGENCY_LABELS,
   RATING_GRADE_LABELS,
   REPAYMENT_PRIORITY_LABELS,
+  SHARES_LISTED_LABELS,
   STRUCTURE_LABELS,
+  TAX_TREATMENT_LABELS,
 } from './labels';
 
 /** ListField names the filters that hold selected values. */
@@ -29,7 +32,10 @@ export type ListField =
   | 'security'
   | 'seniority'
   | 'interestFrequencies'
-  | 'structures';
+  | 'structures'
+  | 'industries'
+  | 'taxTreatments'
+  | 'sharesListed';
 
 /**
  * ActiveTag is one removable tag: a selected value of a list filter, an active range, a set flag, or
@@ -48,7 +54,7 @@ export type ActiveTag =
       readonly id: string;
       readonly label: string;
       readonly kind: 'flag';
-      readonly field: 'includeMatured' | 'hideDefaults' | 'creditEnhanced';
+      readonly field: 'includeMatured' | 'hideDefaults' | 'creditEnhanced' | 'industryNotKnown';
     }
   | {
       readonly id: string;
@@ -68,6 +74,9 @@ const LIST_LABELS: Readonly<Record<ListField, (value: string) => string>> = {
   seniority: (value) => lookup(REPAYMENT_PRIORITY_LABELS, value),
   interestFrequencies: (value) => lookup(INTEREST_FREQUENCY_LABELS, value),
   structures: (value) => lookup(STRUCTURE_LABELS, value),
+  industries: (value) => `Industry ${value}`,
+  taxTreatments: (value) => lookup(TAX_TREATMENT_LABELS, value),
+  sharesListed: (value) => lookup(SHARES_LISTED_LABELS, value),
 };
 
 /** LIST_FIELDS are the list filters in the order their tags are shown. */
@@ -80,7 +89,16 @@ const LIST_FIELDS: readonly ListField[] = [
   'seniority',
   'interestFrequencies',
   'structures',
+  'industries',
+  'taxTreatments',
+  'sharesListed',
 ];
+
+/** CAPS are the most distinct values of the list filters the API limits. */
+const CAPS: Partial<Record<ListField, number>> = {
+  issuers: MAX_ISSUERS,
+  industries: MAX_INDUSTRIES,
+};
 
 /** RANGE_UNITS are the [name, unit after a bound, unit after the range] of each range's label. */
 const RANGE_UNITS: Readonly<Record<RangeKind, readonly [string, string, string]>> = {
@@ -143,6 +161,15 @@ export function activeTags(filters: ScreenerFilters): readonly ActiveTag[] {
         kind: 'value',
         field,
         value,
+      });
+    }
+    // "Not known" follows the named industries, as in the rail
+    if (field === 'industries' && filters.industryNotKnown) {
+      tags.push({
+        id: 'industryNotKnown',
+        label: 'Industry not known',
+        kind: 'flag',
+        field: 'industryNotKnown',
       });
     }
   }
@@ -210,7 +237,8 @@ export function removeTag(filters: ScreenerFilters, tag: ActiveTag): ScreenerFil
 
 /**
  * toggleValue returns the filters with a list filter's value removed when it is selected, otherwise
- * added at the end. An issuer past MAX_ISSUERS is refused: the filters are returned unchanged.
+ * added at the end. An issuer past MAX_ISSUERS or an industry past MAX_INDUSTRIES is refused: the
+ * filters are returned unchanged.
  */
 export function toggleValue(
   filters: ScreenerFilters,
@@ -221,7 +249,7 @@ export function toggleValue(
   if (values.includes(value)) {
     return { ...filters, [field]: values.filter((selected) => selected !== value) };
   }
-  if (field === 'issuers' && new Set(values).size >= MAX_ISSUERS) {
+  if (new Set(values).size >= (CAPS[field] ?? Infinity)) {
     return filters;
   }
   return { ...filters, [field]: [...values, value] };

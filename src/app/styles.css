@@ -692,7 +692,8 @@ button[aria-disabled='true'] {
 }
 
 .results.compact .cell-sub,
-.results.compact .bond-isin {
+.results.compact .bond-isin,
+.results.compact .bond-industry {
   display: none;
 }
 
@@ -744,6 +745,7 @@ th.col-volume select {
 }
 
 .bond-isin,
+.bond-industry,
 .group-count {
   display: block;
   margin-top: 0.125rem;

@@ -116,8 +116,9 @@ describe('U-WEB-14 BondDetail', () => {
       ['Price of one bond', '₹1,14,200.5'],
       ['Face value', '₹1,00,000'],
       ['Income per ₹1 lakh face value / yr', '₹8,940'],
-      ['NSE symbol', 'Not on record'],
-      ['BSE security name', 'Not on record'],
+      ['BSE short name', 'Not on record'],
+      ['Tax treatment', 'Not known'],
+      ["Issuer's shares", 'Not known'],
     ]);
     // A list row carries no outstanding face value (decision 0012), so the row has no such field
     expect(screen.queryByText(/Outstanding/)).toBeNull();
@@ -400,5 +401,35 @@ describe('U-WEB-27 row detail like the reference design (decision 0008)', () => 
     expect(screen.queryByRole('link', { name: FULL_DETAILS_LABEL })).toBeNull();
     const card = screen.getByRole('region', { name: 'How to buy' });
     expect(card.nextElementSibling).toBe(screen.getByRole('region', { name: 'Cash flow slot' }));
+  });
+});
+
+describe('U-WEB-14, U-WEB-42 BondDetail bond-page data of a row (decision 0018)', () => {
+  const bond = {
+    ...BOND,
+    bseShortName: '958AAA31',
+    industry: 'Housing Finance Company',
+    taxTreatment: 'TAX_FREE',
+    sharesListed: 'NOT_LISTED',
+  } as const;
+
+  it('shows the short name, industry, tax treatment and shares, and no NSE symbol', () => {
+    render(<BondDetail bond={bond} id="detail-1" />);
+
+    expect(fields().slice(-4)).toEqual([
+      ['BSE short name', '958AAA31'],
+      ['Industry', 'Housing Finance Company'],
+      ['Tax treatment', 'Tax-free'],
+      ["Issuer's shares", 'Shares not listed'],
+    ]);
+    expect(screen.queryByText('NSE symbol')).toBeNull();
+    expect(screen.queryByText('BSE security name')).toBeNull();
+  });
+
+  it("leaves a row's fields off the bond page, which shows its own", () => {
+    render(<BondDetail bond={bond} id="detail-1" pageLink={false} />);
+
+    expect(screen.queryByText('BSE short name')).toBeNull();
+    expect(screen.queryByText('NSE symbol')).toBeNull();
   });
 });

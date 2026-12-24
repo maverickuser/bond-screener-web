@@ -1,5 +1,5 @@
 // The filter rail (LLD 4.2, AC-4, AC-5, AC-7): the design's sections of chips, ranges, the issuer
-// filter, the two flags and the disabled "needs data" entries. Every count comes from the facets.
+// and industry filters and the two flags. Every count comes from the facets.
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import {
   BACKINGS,
@@ -8,7 +8,9 @@ import {
   RATING_AGENCIES,
   RATING_GRADES,
   REPAYMENT_PRIORITIES,
+  SHARES_LISTED,
   STRUCTURES,
+  TAX_TREATMENTS,
 } from '../domain/enums';
 import type { TopicId } from '../domain/explanations';
 import { emptyFilters, type RangeKind, type ScreenerFilters } from '../domain/filters';
@@ -21,11 +23,14 @@ import {
   RATING_AGENCY_CHIP_LABELS,
   RATING_GRADE_CHIP_LABELS,
   REPAYMENT_PRIORITY_LABELS,
+  SHARES_LISTED_CHIP_LABELS,
   STRUCTURE_LABELS,
+  TAX_TREATMENT_CHIP_LABELS,
 } from '../domain/labels';
 import { toggleValue, type ListField } from '../domain/tags';
 import type { FacetsView } from '../domain/viewTypes';
 import { ChipGroup } from './ChipGroup';
+import { IndustryFilter } from './IndustryFilter';
 import { InfoButton } from './InfoButton';
 import { IssuerFilter } from './IssuerFilter';
 import { PriceFilter } from './PriceFilter';
@@ -34,19 +39,8 @@ import { RangeFilter } from './RangeFilter';
 /** AGENCY_NOTE explains why agency counts can add up to more than the match count. */
 export const AGENCY_NOTE = 'A bond rated by several agencies is counted under each';
 
-/** NEEDS_DATA are the rail entries disabled until their data exists (AC-7). */
-export const NEEDS_DATA = [
-  'Industry',
-  'Listing status',
-  'Tax treatment',
-  'Open for subscription',
-] as const;
-
-/**
- * FacetGroup names a facets chip group the rail shows. The tax treatment and listed-shares groups
- * (decision 0018) are received but not rendered yet.
- */
-type FacetGroup = Exclude<keyof FacetsView['groups'], 'taxTreatment' | 'sharesListed'>;
+/** FacetGroup names a facets chip group the rail shows. */
+type FacetGroup = keyof FacetsView['groups'];
 
 /**
  * ChipGroupSpec is a chip group's legend, filter field, values, labels, and optional info topic and
@@ -61,7 +55,7 @@ type ChipGroupSpec = readonly [
   note?: string,
 ];
 
-/** CHIP_GROUPS describe the seven chip groups, keyed by their facets group. */
+/** CHIP_GROUPS describe the nine chip groups, keyed by their facets group. */
 const CHIP_GROUPS: Readonly<Record<FacetGroup, ChipGroupSpec>> = {
   ratingGrade: ['Rating grade', 'ratingGrades', RATING_GRADES, RATING_GRADE_CHIP_LABELS],
   ratingAgency: [
@@ -89,6 +83,8 @@ const CHIP_GROUPS: Readonly<Record<FacetGroup, ChipGroupSpec>> = {
     'interestFrequency',
   ],
   structure: ['Structure', 'structures', STRUCTURES, STRUCTURE_LABELS, 'structure'],
+  taxTreatment: ['Tax treatment', 'taxTreatments', TAX_TREATMENTS, TAX_TREATMENT_CHIP_LABELS],
+  sharesListed: ["Issuer's shares", 'sharesListed', SHARES_LISTED, SHARES_LISTED_CHIP_LABELS],
 };
 
 /** RANGES are each range's legend, unit, info topic and the noun of its unknown-count hint. */
@@ -275,7 +271,11 @@ export function FilterRail({
           }}
         />
       </RailSection>
-      <RailSection title="Issuer" chosen={filters.issuers.length + filters.issuerTypes.length} open>
+      <RailSection
+        title="Issuer"
+        chosen={filters.issuers.length + filters.issuerTypes.length + filters.sharesListed.length}
+        open
+      >
         <IssuerFilter
           issuers={facets?.issuers ?? null}
           selected={filters.issuers}
@@ -284,6 +284,22 @@ export function FilterRail({
           onToggle={toggle('issuers')}
         />
         {chips('issuerType')}
+        {chips('sharesListed')}
+      </RailSection>
+      <RailSection
+        title="Industry"
+        chosen={filters.industries.length + Number(filters.industryNotKnown)}
+      >
+        <IndustryFilter
+          industries={facets?.industries ?? null}
+          notKnownCount={facets?.industryNotKnownCount}
+          selected={filters.industries}
+          notKnown={filters.industryNotKnown}
+          onToggle={toggle('industries')}
+          onNotKnownChange={(industryNotKnown) => {
+            onChange({ ...filters, industryNotKnown });
+          }}
+        />
       </RailSection>
       <RailSection
         title="Security and seniority"
@@ -301,8 +317,13 @@ export function FilterRail({
       </RailSection>
       <RailSection
         title="More filters"
-        chosen={Number(filters.hideDefaults) + Number(filters.creditEnhanced)}
+        chosen={
+          filters.taxTreatments.length +
+          Number(filters.hideDefaults) +
+          Number(filters.creditEnhanced)
+        }
       >
+        {chips('taxTreatment')}
         <FlagField
           label="Hide bonds with a recorded payment default"
           checked={filters.hideDefaults}
@@ -323,15 +344,6 @@ export function FilterRail({
             onChange({ ...filters, creditEnhanced });
           }}
         />
-        <ul className="needs-data" aria-label="Not available yet">
-          {NEEDS_DATA.map((entry) => (
-            <li key={entry}>
-              <button type="button" className="chip chip-needs-data" disabled>
-                {entry} <em>needs data</em>
-              </button>
-            </li>
-          ))}
-        </ul>
       </RailSection>
     </div>
   );

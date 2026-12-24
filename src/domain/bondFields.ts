@@ -3,30 +3,17 @@
 // boolean or an enum the API sent, or by an empty list: no date is compared and nothing is computed.
 import { formatDate, formatNumber, NOT_ON_RECORD } from './format';
 import type { SharesListed, TaxTreatment } from './enums';
+import { SHARES_LISTED_CHIP_LABELS, TAX_TREATMENT_CHIP_LABELS } from './labels';
 import type { BondDetailView, GuarantorView, OptionTermsView } from './viewTypes';
-
-/** SHARES_LISTED_TEXT names whether the issuer's shares are listed. */
-const SHARES_LISTED_TEXT: Readonly<Record<SharesListed, string>> = {
-  LISTED: 'Shares listed',
-  NOT_LISTED: 'Shares not listed',
-  NOT_KNOWN: 'Not known',
-};
-
-/** TAX_TREATMENT_TEXT names a row's tax treatment. */
-const TAX_TREATMENT_TEXT: Readonly<Record<TaxTreatment, string>> = {
-  TAX_FREE: 'Tax-free',
-  TAXABLE: 'Taxable',
-  NOT_KNOWN: 'Not known',
-};
 
 /** sharesListedText returns the text of a row's or the details' `sharesListed`. */
 export function sharesListedText(value: SharesListed): string {
-  return SHARES_LISTED_TEXT[value];
+  return SHARES_LISTED_CHIP_LABELS[value];
 }
 
 /** taxTreatmentText returns the text of a row's `taxTreatment`. */
 export function taxTreatmentText(value: TaxTreatment): string {
-  return TAX_TREATMENT_TEXT[value];
+  return TAX_TREATMENT_CHIP_LABELS[value];
 }
 
 /** taxText returns "Tax-free" with its income-tax section when sent, "Taxable" or "Not on record". */

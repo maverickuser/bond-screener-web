@@ -9,13 +9,17 @@ import {
   RATING_AGENCIES,
   RATING_GRADES,
   REPAYMENT_PRIORITIES,
+  SHARES_LISTED,
   STRUCTURES,
+  TAX_TREATMENTS,
 } from '../domain/enums';
 import {
   canonicalPrice,
   canonicalRange,
   emptyFilters,
   filterParams,
+  MAX_INDUSTRIES,
+  MAX_INDUSTRY_LENGTH,
   MAX_ISSUER_LENGTH,
   MAX_ISSUERS,
   MAX_SEARCH_LENGTH,
@@ -28,7 +32,13 @@ import { DEFAULT_SORT, effectiveOrder, isSortKey, type ScreenerSort } from '../d
 import { BOND_PARAM, ISIN_PATTERN } from '../domain/bondPage';
 
 // The API limits live in domain, so the filter rail refuses the same input this reader drops.
-export { MAX_ISSUER_LENGTH, MAX_ISSUERS, MAX_SEARCH_LENGTH } from '../domain/filters';
+export {
+  MAX_INDUSTRIES,
+  MAX_INDUSTRY_LENGTH,
+  MAX_ISSUER_LENGTH,
+  MAX_ISSUERS,
+  MAX_SEARCH_LENGTH,
+} from '../domain/filters';
 
 /** URL_SETTLE_MS is the debounce window of URL writes, the query lifecycle's 250 ms (LLD 4.1). */
 export const URL_SETTLE_MS = 250;
@@ -97,15 +107,19 @@ function price(params: URLSearchParams): PriceRange {
 }
 
 /**
- * issuers returns the distinct issuer values of 1 to MAX_ISSUER_LENGTH code units in URL order, at
- * most MAX_ISSUERS; a value outside that length is dropped before the cap is applied.
+ * names returns a parameter's distinct values of 1 to maxLength code units in URL order, at most
+ * maxCount; a value outside that length is dropped before the cap is applied.
  */
-function issuers(params: URLSearchParams): string[] {
+function names(
+  params: URLSearchParams,
+  name: string,
+  maxLength: number,
+  maxCount: number,
+): string[] {
   const valid = params
-    .getAll('issuer')
-    .filter((name) => name.length >= 1 && name.length <= MAX_ISSUER_LENGTH);
-  const distinct = [...new Set(valid)];
-  return distinct.slice(0, MAX_ISSUERS);
+    .getAll(name)
+    .filter((value) => value.length >= 1 && value.length <= maxLength);
+  return [...new Set(valid)].slice(0, maxCount);
 }
 
 /** searchText returns the search text, trimmed with inner whitespace collapsed; too long is dropped. */
@@ -134,13 +148,13 @@ function sortOf(params: URLSearchParams): ScreenerSort {
 /**
  * readFilters returns the filters and sort of a query string (location.search, with or without
  * "?"). Unknown parameters, unknown enum values, off-grid or crossed ranges, repeated single-valued
- * parameters, search text over MAX_SEARCH_LENGTH and issuers past MAX_ISSUERS are dropped.
+ * parameters, search text over MAX_SEARCH_LENGTH, and issuers and industries past their limits are dropped.
  */
 export function readFilters(search: string): UrlState {
   const params = new URLSearchParams(search);
   const filters: ScreenerFilters = {
     q: searchText(params),
-    issuers: issuers(params),
+    issuers: names(params, 'issuer', MAX_ISSUER_LENGTH, MAX_ISSUERS),
     ratingGrades: members(params, 'ratingGrade', RATING_GRADES),
     ratingAgencies: members(params, 'ratingAgency', RATING_AGENCIES),
     coupon: range(params, ['couponMin', 'couponMax'], 'coupon'),
@@ -154,6 +168,10 @@ export function readFilters(search: string): UrlState {
     hideDefaults: flag(params, 'hideDefaults'),
     price: price(params),
     creditEnhanced: flag(params, 'creditEnhanced'),
+    industries: names(params, 'industry', MAX_INDUSTRY_LENGTH, MAX_INDUSTRIES),
+    industryNotKnown: flag(params, 'industryNotKnown'),
+    taxTreatments: members(params, 'taxTreatment', TAX_TREATMENTS),
+    sharesListed: members(params, 'sharesListed', SHARES_LISTED),
   };
   return { filters, sort: sortOf(params) };
 }
