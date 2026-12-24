@@ -29,7 +29,7 @@ function renderBox(filters: ScreenerFilters, issuers: FacetsView['issuers'] | nu
 /** input returns the search input. */
 function input(): HTMLInputElement {
   return screen.getByRole('searchbox', {
-    name: 'Search issuer, ISIN or BSE code',
+    name: 'Search bond name, issuer, ISIN or BSE code',
   }) as HTMLInputElement;
 }
 
@@ -38,6 +38,7 @@ describe('U-WEB-18 SearchBox', () => {
     const onChange = renderBox(emptyFilters());
 
     expect(input().maxLength).toBe(64);
+    expect(input().placeholder).toBe('Search bond name, issuer, ISIN or BSE code');
     fireEvent.change(input(), { target: { value: 'b'.repeat(MAX_SEARCH_LENGTH) } });
     fireEvent.change(input(), { target: { value: 'b'.repeat(MAX_SEARCH_LENGTH + 1) } });
 

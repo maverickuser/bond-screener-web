@@ -149,8 +149,9 @@ wave 13: D-5 (data-processing-service)
 
 | Task | Branch | PR | State |
 |---|---|---|---|
-| W-1 | `feat/bond-page-data-resync` | [#60](https://github.com/maverickuser/bond-screener-web/pull/60) | in review |
-| W-2a | `feat/bond-page-data-bond-page` | [#61](https://github.com/maverickuser/bond-screener-web/pull/61) | in review |
+| W-1 | `feat/bond-page-data-resync` | [#60](https://github.com/maverickuser/bond-screener-web/pull/60) | merged (ffe32da) |
+| W-2a | `feat/bond-page-data-bond-page` | [#61](https://github.com/maverickuser/bond-screener-web/pull/61) | merged (202ba6f) |
+| W-2b | `feat/bond-page-data-list-filters` | [#62](https://github.com/maverickuser/bond-screener-web/pull/62) | in review |
 
 ## Progress log
 
@@ -162,3 +163,4 @@ wave 13: D-5 (data-processing-service)
 - 2026-12-22: G3 approved by the owner. Rebased onto `main` after web PR #56 (`bs-prefs` v2) merged.
 - 2026-12-24: W-1 implemented. The copy is data-processing-service's `7f96a61` (read OpenAPI 1.9.0), not its current `origin/main`, which has 1.10.0 (the yield-price-basis resync's). Live list, facets, details and position calls through `bonds.kagent.app` answered with the 1.9.0 properties.
 - 2026-12-24: W-1 merged. W-2a implemented: `bondFields.ts`, the bond page's data rows, bond name and option flags. The row detail's two placeholders stay until W-2b.
+- 2026-12-24: W-2b implemented on `feat/bond-page-data-list-filters`, in parallel with W-2a: the industry filter, the tax treatment and listed-shares chips, the industry line, the row detail's four fields, the search label. I-WEB-24's list assertions are in `tests/e2e/bond-page-data.spec.ts`; beside W-2a's bond page assertions. Rebased onto `main` after W-2a merged (202ba6f); `bondFields.ts` takes its two texts from `domain/labels.ts`. In review as [#62](https://github.com/maverickuser/bond-screener-web/pull/62).

@@ -125,13 +125,22 @@ function PeriodSelect(props: Pick<ResultsTableProps, 'volumePeriod' | 'onVolumeP
   );
 }
 
-/** BondName renders a bond's issuer, ISIN and, for a recorded default, the "Default on record" tag. */
+/**
+ * BondName renders a bond's issuer, ISIN, its industry when sent and, for a recorded default, the
+ * "Default on record" tag.
+ */
 function BondName({ bond }: { readonly bond: BondView }) {
   return (
     <>
       <span className="bond-issuer">{bondCellText('bond', bond)}</span>
       <span className="visually-hidden"> </span>
       <span className="bond-isin">{bond.isin}</span>
+      {bond.industry !== null && (
+        <>
+          <span className="visually-hidden"> </span>
+          <span className="bond-industry">{bond.industry}</span>
+        </>
+      )}
       {bond.defaultOnRecord && <span className="tag-default">Default on record</span>}
     </>
   );

@@ -148,6 +148,10 @@ describe('filterParams', () => {
       priceMin: undefined,
       priceMax: undefined,
       creditEnhanced: false,
+      industry: [],
+      industryNotKnown: false,
+      taxTreatment: [],
+      sharesListed: [],
     });
   });
 
@@ -192,5 +196,24 @@ describe('normaliseSearch', () => {
     expect(normaliseSearch('  hdfc \t\n bank  ')).toBe('hdfc bank');
     expect(normaliseSearch('   ')).toBe('');
     expect(filterParams({ ...emptyFilters(), q: ' a   b ' }).q).toBe(normaliseSearch(' a   b '));
+  });
+});
+
+describe('U-WEB-40, U-WEB-46 bond-page filters as parameters', () => {
+  it('maps industries, the Not known flag, tax treatments and listed shares to the API names', () => {
+    const params = filterParams({
+      ...emptyFilters(),
+      industries: ['Power Generation'],
+      industryNotKnown: true,
+      taxTreatments: ['TAX_FREE'],
+      sharesListed: ['NOT_KNOWN'],
+    });
+
+    expect(params).toMatchObject({
+      industry: ['Power Generation'],
+      industryNotKnown: true,
+      taxTreatment: ['TAX_FREE'],
+      sharesListed: ['NOT_KNOWN'],
+    });
   });
 });

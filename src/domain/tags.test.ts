@@ -29,6 +29,10 @@ const EVERYTHING: ScreenerFilters = {
   hideDefaults: true,
   price: ['', ''],
   creditEnhanced: false,
+  industries: [],
+  industryNotKnown: false,
+  taxTreatments: [],
+  sharesListed: [],
 };
 
 /** labels returns the tags' labels of filters. */
@@ -266,5 +270,47 @@ describe('U-WEB-18 toggleValue', () => {
     expect(
       toggleValue({ ...full, issuers: names.slice(1) }, 'issuers', 'One more').issuers,
     ).toHaveLength(MAX_ISSUERS);
+  });
+});
+
+describe('U-WEB-40, U-WEB-46 industry, tax treatment and listed-shares tags', () => {
+  const filters: ScreenerFilters = {
+    ...emptyFilters(),
+    industries: ['Power Generation'],
+    industryNotKnown: true,
+    taxTreatments: ['TAX_FREE', 'TAXABLE', 'NOT_KNOWN'],
+    sharesListed: ['LISTED', 'NOT_LISTED', 'NOT_KNOWN'],
+  };
+
+  it('labels each selected value', () => {
+    expect(labels(filters)).toEqual([
+      'Industry Power Generation',
+      'Industry not known',
+      'Tax-free',
+      'Taxable',
+      'Tax treatment not known',
+      "Issuer's shares listed",
+      "Issuer's shares not listed",
+      "Issuer's shares not known",
+    ]);
+  });
+
+  it('removes only the tag it is given', () => {
+    const tags = activeTags(filters);
+    const remaining = tags.slice(0, 2).reduce(removeTag, filters);
+
+    expect(remaining.industries).toEqual([]);
+    expect(remaining.industryNotKnown).toBe(false);
+    expect(remaining.taxTreatments).toHaveLength(3);
+  });
+
+  it('refuses a 21st industry and still removes a selected one', () => {
+    const full = {
+      ...emptyFilters(),
+      industries: Array.from({ length: 20 }, (_, i) => `I${i}`),
+    };
+
+    expect(toggleValue(full, 'industries', 'I20')).toBe(full);
+    expect(toggleValue(full, 'industries', 'I0').industries).toHaveLength(19);
   });
 });

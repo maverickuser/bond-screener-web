@@ -66,8 +66,10 @@ for (const how of ['click', 'Enter', 'Space'] as const) {
       ['Price of one bond', '₹1,00,010'],
       ['Face value', '₹1,00,000'],
       ['Income per ₹1 lakh face value / yr', '₹7,250'],
-      ['NSE symbol', 'Not on record'],
-      ['BSE security name', 'Not on record'],
+      ['BSE short name', '1EXL28'],
+      ['Industry', 'Housing Finance Company'],
+      ['Tax treatment', 'Taxable'],
+      ["Issuer's shares", 'Shares not listed'],
     ] as const) {
       await expect(field(detail, label)).toHaveText(value);
     }

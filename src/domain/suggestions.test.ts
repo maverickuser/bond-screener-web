@@ -157,3 +157,16 @@ describe('U-WEB-11 emptyStateSuggestions', () => {
     ]);
   });
 });
+
+describe('U-WEB-46 no suggestion for the bond-page filters', () => {
+  it('gives none for an industry, tax treatment or listed-shares tag', () => {
+    expect(
+      suggest({
+        industries: ['Power Generation'],
+        industryNotKnown: true,
+        taxTreatments: ['TAX_FREE'],
+        sharesListed: ['LISTED'],
+      }),
+    ).toEqual([]);
+  });
+});

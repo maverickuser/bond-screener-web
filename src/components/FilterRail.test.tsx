@@ -1,5 +1,5 @@
-// U-WEB-18: the filter rail's chips, ranges, issuer filter, flags and "needs data" entries
-// (LLD 4.2, AC-4, AC-5, AC-7).
+// U-WEB-18: the filter rail's chips, ranges, issuer filter and flags (LLD 4.2, AC-4, AC-5,
+// AC-7). U-WEB-40 and U-WEB-46: the industry section and the tax treatment and listed-shares chips.
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
@@ -9,7 +9,9 @@ import {
   RATING_AGENCIES,
   RATING_GRADES,
   REPAYMENT_PRIORITIES,
+  SHARES_LISTED,
   STRUCTURES,
+  TAX_TREATMENTS,
 } from '../domain/enums';
 import {
   emptyFilters,
@@ -18,7 +20,7 @@ import {
   type ScreenerFilters,
 } from '../domain/filters';
 import type { FacetCount, FacetsView } from '../domain/viewTypes';
-import { AGENCY_NOTE, FilterRail, NEEDS_DATA } from './FilterRail';
+import { AGENCY_NOTE, FilterRail } from './FilterRail';
 
 afterEach(cleanup);
 
@@ -42,8 +44,8 @@ const FACETS: FacetsView = {
     seniority: counted(REPAYMENT_PRIORITIES),
     interestFrequency: counted(INTEREST_FREQUENCIES),
     structure: counted(STRUCTURES),
-    taxTreatment: [],
-    sharesListed: [],
+    taxTreatment: counted(TAX_TREATMENTS),
+    sharesListed: counted(SHARES_LISTED),
   },
   issuers: [
     { name: 'Muthoot Finance Limited', count: 1250 },
@@ -309,20 +311,10 @@ describe('U-WEB-18 FilterRail issuers', () => {
 });
 
 describe('U-WEB-18 FilterRail needs-data entries and info buttons', () => {
-  it('disables industry, listing status, tax treatment and open for subscription as "needs data"', () => {
+  it('has no "needs data" entry left (decision 0018)', () => {
     renderRail();
 
-    expect(NEEDS_DATA).toEqual([
-      'Industry',
-      'Listing status',
-      'Tax treatment',
-      'Open for subscription',
-    ]);
-    for (const entry of NEEDS_DATA) {
-      expect(
-        screen.getByRole('button', { name: `${entry} needs data` }).hasAttribute('disabled'),
-      ).toBe(true);
-    }
+    expect(screen.queryByText(/needs data|open for subscription/i)).toBeNull();
   });
 
   it('puts info buttons beside labels, never inside one', () => {
@@ -395,5 +387,42 @@ describe('U-WEB-34 rail sections open and close', () => {
     expect(isOpen('Coupon')).toBe(true);
     expect(summaryOf('Coupon').textContent).toBe('Coupon1 chosen');
     expect(summaryOf('Interest payout and structure').textContent).toContain('1 chosen');
+  });
+});
+
+describe('U-WEB-40, U-WEB-46 FilterRail industry, tax treatment and listed shares', () => {
+  it('shows the two chip groups with the facet counts, dimmed at zero', () => {
+    renderRail();
+
+    const texts = (name: string) =>
+      within(group(name))
+        .getAllByRole('button')
+        .map((chip) => chip.textContent);
+    expect(texts('Tax treatment')).toEqual(['Tax-free 5', 'Taxable 0', 'Not known 25']);
+    expect(texts("Issuer's shares")).toEqual([
+      'Shares listed 5',
+      'Shares not listed 0',
+      'Not known 25',
+    ]);
+    expect(screen.getByRole('button', { name: 'Taxable 0' }).className).toContain('chip-zero');
+  });
+
+  it('sends each choice through onChange', () => {
+    const { onChange } = renderRail(emptyFilters(), {
+      ...FACETS,
+      industries: [{ name: 'Power Generation', count: 3 }],
+      industryNotKnownCount: 4,
+    });
+
+    fireEvent.click(screen.getByRole('button', { name: 'Power Generation 3', hidden: true }));
+    fireEvent.click(screen.getByRole('button', { name: 'Not known 4', hidden: true }));
+    fireEvent.click(screen.getByRole('button', { name: 'Tax-free 5' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Shares listed 5' }));
+
+    const [industry, notKnown, tax, shares] = onChange.mock.calls.map(([next]) => next);
+    expect(industry?.industries).toEqual(['Power Generation']);
+    expect(notKnown?.industryNotKnown).toBe(true);
+    expect(tax?.taxTreatments).toEqual(['TAX_FREE']);
+    expect(shares?.sharesListed).toEqual(['LISTED']);
   });
 });

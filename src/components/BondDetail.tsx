@@ -7,7 +7,7 @@
 import { useId, useState, type ReactNode } from 'react';
 import { agencyText, defaultNotes, ratingText } from '../domain/cells';
 import { formatDate, formatNumber, formatRupees, NOT_ON_RECORD } from '../domain/format';
-import type { BondFieldRow } from '../domain/bondFields';
+import { sharesListedText, taxTreatmentText, type BondFieldRow } from '../domain/bondFields';
 import { bondHref } from '../domain/bondPage';
 import type { FaceValueText } from '../domain/faceValue';
 import { mayBeRestricted } from '../domain/howToBuy';
@@ -185,8 +185,8 @@ function Field({
  * issuer type; the last day's volume, price date, price and face value; income per ₹1 lakh face
  * value; on the page, the outstanding face value from `outstandingFaceValue` (a row has none:
  * list rows carry no outstanding face value, decision 0012); "Default on record" naming each agency
- * rating it D; in a row, "Not on record" for NSE symbol and BSE security name (AC-7); and on the
- * page instead the fields of `fieldRows` as sent (decision 0018).
+ * rating it D. A row also shows the BSE short name, the industry when sent, the tax treatment and
+ * the issuer's shares; the page shows instead the fields of `fieldRows` as sent (decision 0018).
  */
 export function BondDetail({
   bond,
@@ -237,8 +237,10 @@ export function BondDetail({
         />
         {pageLink && (
           <>
-            <Field label="NSE symbol" value={NOT_ON_RECORD} />
-            <Field label="BSE security name" value={NOT_ON_RECORD} />
+            <Field label="BSE short name" value={bond.bseShortName ?? NOT_ON_RECORD} />
+            {bond.industry !== null && <Field label="Industry" value={bond.industry} />}
+            <Field label="Tax treatment" value={taxTreatmentText(bond.taxTreatment)} />
+            <Field label="Issuer's shares" value={sharesListedText(bond.sharesListed)} />
           </>
         )}
         {outstandingFaceValue !== undefined && (

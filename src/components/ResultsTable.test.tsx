@@ -359,6 +359,21 @@ describe('U-WEB-14 ResultsTable bond rows', () => {
   });
 });
 
+describe('U-WEB-42 ResultsTable industry line (decision 0018)', () => {
+  it.each(['table', 'cards'] as const)('shows it under the issuer in the %s', (layout) => {
+    renderTable({
+      layout,
+      page: page([bond('INE000000001', { industry: 'Power Generation' }), bond('INE000000002')]),
+    });
+
+    const lines = [...document.querySelectorAll('.bond-industry')];
+    expect(lines.map((line) => line.textContent)).toEqual(['Power Generation']);
+    expect(lines[0]?.closest('button')?.textContent).toBe(
+      'Issuer INE000000001 INE000000001 Power Generation',
+    );
+  });
+});
+
 describe('U-WEB-14 ResultsTable group rows (AC-11)', () => {
   it('shows count, best to worst rating, ranges, volume and the default count', () => {
     renderTable({

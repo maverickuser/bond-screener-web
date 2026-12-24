@@ -6,7 +6,9 @@ import type {
   RatingAgency,
   RatingGrade,
   RepaymentPriority,
+  SharesListed,
   Structure,
+  TaxTreatment,
 } from './enums';
 
 /** RATING_GRADE_LABELS name each rating grade as shown after "Rating". */
@@ -83,4 +85,31 @@ export const STRUCTURE_LABELS: Readonly<Record<Structure, string>> = {
   ZERO_COUPON: 'Zero coupon',
   PART_REPAYMENT: 'Part repayment',
   NOT_KNOWN: 'Structure not known',
+};
+
+/** TAX_TREATMENT_LABELS name each tax treatment on its own active tag (decision 0018). */
+export const TAX_TREATMENT_LABELS: Readonly<Record<TaxTreatment, string>> = {
+  TAX_FREE: 'Tax-free',
+  TAXABLE: 'Taxable',
+  NOT_KNOWN: 'Tax treatment not known',
+};
+
+/** TAX_TREATMENT_CHIP_LABELS name each tax treatment under a "Tax treatment" heading or label. */
+export const TAX_TREATMENT_CHIP_LABELS: Readonly<Record<TaxTreatment, string>> = {
+  ...TAX_TREATMENT_LABELS,
+  NOT_KNOWN: 'Not known',
+};
+
+/** SHARES_LISTED_LABELS name whether the issuer's shares are listed, on an active tag. */
+export const SHARES_LISTED_LABELS: Readonly<Record<SharesListed, string>> = {
+  LISTED: "Issuer's shares listed",
+  NOT_LISTED: "Issuer's shares not listed",
+  NOT_KNOWN: "Issuer's shares not known",
+};
+
+/** SHARES_LISTED_CHIP_LABELS name the same under an "Issuer's shares" heading or label. */
+export const SHARES_LISTED_CHIP_LABELS: Readonly<Record<SharesListed, string>> = {
+  LISTED: 'Shares listed',
+  NOT_LISTED: 'Shares not listed',
+  NOT_KNOWN: 'Not known',
 };
