@@ -143,7 +143,11 @@
         "issuerType": "NON_PSU",
         "defaultOnRecord": false,
         "creditEnhanced": false,
-        "ytm": { "value": 0.0653, "percent": 6.53, "reason": null }
+        "ytm": { "value": 0.0653, "percent": 6.53, "reason": null },
+        "bseShortName": "901EXL28",
+        "industry": "Housing Finance Company",
+        "taxTreatment": "TAXABLE",
+        "sharesListed": "NOT_LISTED"
       }
     }
   ],

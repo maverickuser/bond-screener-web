@@ -1,5 +1,5 @@
 // Structural view types of the screener response bodies (data-processing-service LLD 20.7 to
-// 20.13, read OpenAPI 1.8.0 schemas named in each comment). The API client returns them and components
+// 20.13, read OpenAPI 1.9.0 schemas named in each comment). The API client returns them and components
 // render them, so components never import api. W12b checks them against the generated types.
 import type {
   Backing,
@@ -9,7 +9,9 @@ import type {
   RatingAgency,
   RatingGrade,
   RepaymentPriority,
+  SharesListed,
   Structure,
+  TaxTreatment,
   YieldCompounding,
   YieldReason,
 } from './enums';
@@ -84,6 +86,11 @@ export interface BondView {
   readonly creditEnhanced: boolean;
   /** ytm is the stored XIRR of the latest summary, never null as a whole (since 1.8.0). */
   readonly ytm: YieldFigureView;
+  /** bseShortName to sharesListed are the row's bond-page data (decision 0018, since 1.9.0). */
+  readonly bseShortName: string | null;
+  readonly industry: string | null;
+  readonly taxTreatment: TaxTreatment;
+  readonly sharesListed: SharesListed;
 }
 
 /** GradeNotch is a lead rating's grade and notch (ScreenerGradeNotch). */
@@ -170,8 +177,13 @@ export interface FacetsView extends DataAgeView {
     readonly seniority: readonly FacetCount[];
     readonly interestFrequency: readonly FacetCount[];
     readonly structure: readonly FacetCount[];
+    readonly taxTreatment: readonly FacetCount[];
+    readonly sharesListed: readonly FacetCount[];
   };
   readonly issuers: readonly { readonly name: string; readonly count: number }[];
+  /** industries are the finest industry levels with their counts (decision 0018). */
+  readonly industries: readonly { readonly name: string; readonly count: number }[];
+  readonly industryNotKnownCount: number;
   readonly couponHistogram: { readonly bins: readonly CouponBin[]; readonly unknownCount: number };
   readonly maturityHistogram: {
     readonly bins: readonly MaturityBin[];
@@ -243,6 +255,26 @@ export interface BondYieldView {
 /** TradingPeriod is a period of the bond details' trading table. */
 export type TradingPeriod = '1W' | '1M' | '3M' | '6M';
 
+/** OptionTermsView is a call or put option on record (ScreenerOptionTerms, decision 0018). */
+export interface OptionTermsView {
+  /** firstDate is the one date the deadline states; firstDatePassed is null without it. */
+  readonly firstDate: IsoDate | null;
+  readonly firstDatePassed: boolean | null;
+  readonly dates: string | null;
+  readonly deadline: string | null;
+  readonly notice: string | null;
+  readonly priceBasis: string | null;
+}
+
+/** GuarantorView is one guarantee; the API sends no name for PERSONAL or OTHER (ScreenerGuarantor). */
+export interface GuarantorView {
+  readonly kind: 'CORPORATE' | 'GOVERNMENT' | 'PERSONAL' | 'OTHER';
+  readonly name: string | null;
+  readonly nature: string | null;
+  readonly percent: number | null;
+  readonly details: string | null;
+}
+
 /** BondDetailView is the body of GET /v1/screener/bonds/{isin} (DPS decision 0014). */
 export interface BondDetailView {
   readonly latestTradeDate: IsoDate | null;
@@ -256,6 +288,40 @@ export interface BondDetailView {
   readonly issueDate: IsoDate | null;
   /** yieldToMaturity is the yield record of the last trade date, never null (since 1.8.0). */
   readonly yieldToMaturity: BondYieldView;
+  /** names to redemption are the bond-page data (decision 0018, since 1.9.0). */
+  readonly names: {
+    readonly bondName: string | null;
+    readonly bseShortName: string | null;
+    readonly formerIssuerNames: readonly string[];
+  };
+  readonly issuer: {
+    readonly cin: string | null;
+    readonly sharesListed: SharesListed;
+    readonly nature: string | null;
+    readonly industry: {
+      readonly macro: string | null;
+      readonly sector: string | null;
+      readonly industry: string | null;
+      readonly basicIndustry: string | null;
+    };
+  };
+  readonly issue: {
+    readonly mode: string | null;
+    readonly scheduledOpeningDate: IsoDate | null;
+    readonly scheduledClosingDate: IsoDate | null;
+    readonly actualClosingDate: IsoDate | null;
+  };
+  readonly tax: { readonly taxFree: boolean | null; readonly incomeTaxSection: string | null };
+  readonly guarantee: {
+    readonly status: string | null;
+    readonly guarantors: readonly GuarantorView[];
+  };
+  readonly redemption: {
+    readonly type: string | null;
+    readonly defaulted: string | null;
+    readonly callOption: OptionTermsView | null;
+    readonly putOption: OptionTermsView | null;
+  };
   readonly securityCover: { readonly value: Percent | null; readonly basis: string | null } | null;
   readonly collateralAssets: readonly {
     readonly assetType: string | null;

@@ -42,8 +42,11 @@ export const NEEDS_DATA = [
   'Open for subscription',
 ] as const;
 
-/** FacetGroup names a facets chip group; each has one chip group in the rail. */
-type FacetGroup = keyof FacetsView['groups'];
+/**
+ * FacetGroup names a facets chip group the rail shows. The tax treatment and listed-shares groups
+ * (decision 0018) are received but not rendered yet.
+ */
+type FacetGroup = Exclude<keyof FacetsView['groups'], 'taxTreatment' | 'sharesListed'>;
 
 /**
  * ChipGroupSpec is a chip group's legend, filter field, values, labels, and optional info topic and

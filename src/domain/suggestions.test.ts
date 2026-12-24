@@ -28,8 +28,12 @@ function facets(overrides: Partial<FacetsView> = {}): FacetsView {
       seniority: counts(11, 9),
       interestFrequency: counts(6, 4),
       structure: counts(3, 2),
+      taxTreatment: [],
+      sharesListed: [],
     },
     issuers: [{ name: 'HDFC Bank Limited', count: 500 }],
+    industries: [],
+    industryNotKnownCount: 0,
     couponHistogram: {
       bins: [
         { from: 8, to: 8.5, count: 40 },
@@ -134,6 +138,8 @@ describe('U-WEB-11 emptyStateSuggestions', () => {
   it('returns nothing when every suggestion is 0 (review R1)', () => {
     const empty = facets({
       groups: { ...facets().groups, ratingGrade: counts(0, 0) },
+      industries: [],
+      industryNotKnownCount: 0,
       couponHistogram: { bins: [{ from: 8, to: null, count: 0 }], unknownCount: 0 },
     });
 

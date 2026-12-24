@@ -1,4 +1,4 @@
-// C-WEB-01, type half (LLD 5, read OpenAPI 1.8.0 since decision 0017): the W4 view types and the W12a client's return types equal the types
+// C-WEB-01, type half (LLD 5, read OpenAPI 1.9.0 since decision 0018): the W4 view types and the W12a client's return types equal the types
 // generated from the OpenAPI copy. The checks are types, so `make lint` (tsc --noEmit) fails on any
 // drift; the test only keeps Vitest from reporting an empty file.
 import { describe, expectTypeOf, it } from 'vitest';
@@ -10,7 +10,9 @@ import type {
   RatingAgency,
   RatingGrade,
   RepaymentPriority,
+  SharesListed,
   Structure,
+  TaxTreatment,
   YieldCompounding,
   YieldReason,
 } from '../domain/enums';
@@ -28,6 +30,8 @@ import type {
   BondView,
   FacetsView,
   GradeNotch,
+  GuarantorView,
+  OptionTermsView,
   IssuerGroupView,
   LastTradeView,
   PaymentView,
@@ -94,6 +98,12 @@ describe('C-WEB-01: view types and client return types equal the generated types
     expectTypeOf<YieldFigureView>().toEqualTypeOf<Schemas['ScreenerBond']['ytm']>();
     expectTypeOf<BondYieldView>().toEqualTypeOf<Schemas['ScreenerBondYield']>();
     expectTypeOf<BondYieldView>().toEqualTypeOf<Detail['yieldToMaturity']>();
+
+    // Decision 0018: the read OpenAPI 1.9.0 schemas, named one by one.
+    expectTypeOf<TaxTreatment>().toEqualTypeOf<Schemas['ScreenerTaxTreatment']>();
+    expectTypeOf<SharesListed>().toEqualTypeOf<Schemas['ScreenerSharesListed']>();
+    expectTypeOf<OptionTermsView>().toEqualTypeOf<Schemas['ScreenerOptionTerms']>();
+    expectTypeOf<GuarantorView>().toEqualTypeOf<Schemas['ScreenerGuarantor']>();
 
     expectTypeOf<Awaited<ReturnType<ScreenerClient['listBonds']>>>().toEqualTypeOf<
       Ok200<'listScreenerBonds'>

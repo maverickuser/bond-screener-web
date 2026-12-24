@@ -53,6 +53,10 @@ function bond(isin: string, overrides: Partial<BondView> = {}): BondView {
     defaultOnRecord: false,
     creditEnhanced: false,
     ytm: { value: 0.0769, percent: 7.69, reason: null },
+    bseShortName: null,
+    industry: null,
+    taxTreatment: 'NOT_KNOWN',
+    sharesListed: 'NOT_KNOWN',
     ...overrides,
   };
 }

@@ -59,6 +59,10 @@ const BOND: BondView = {
   defaultOnRecord: true,
   creditEnhanced: false,
   ytm: { value: 0.0769, percent: 7.69, reason: null },
+  bseShortName: null,
+  industry: null,
+  taxTreatment: 'NOT_KNOWN',
+  sharesListed: 'NOT_KNOWN',
 };
 
 /** FACE is the outstanding face value text as BondPage fills it. */
@@ -169,6 +173,10 @@ describe('U-WEB-14 BondDetail', () => {
       defaultOnRecord: false,
       creditEnhanced: false,
       ytm: { value: 0.0769, percent: 7.69, reason: null },
+      bseShortName: null,
+      industry: null,
+      taxTreatment: 'NOT_KNOWN',
+      sharesListed: 'NOT_KNOWN',
     };
     render(<BondDetail bond={bare} id="d" />);
 

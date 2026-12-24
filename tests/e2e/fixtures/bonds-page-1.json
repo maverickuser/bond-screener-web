@@ -51,7 +51,11 @@
       "issuerType": "GOVERNMENT_PSU",
       "defaultOnRecord": false,
       "creditEnhanced": false,
-      "ytm": { "value": 0.0653, "percent": 6.53, "reason": null }
+      "ytm": { "value": 0.0653, "percent": 6.53, "reason": null },
+      "bseShortName": "1EXL28",
+      "industry": "Housing Finance Company",
+      "taxTreatment": "TAXABLE",
+      "sharesListed": "NOT_LISTED"
     },
     {
       "isin": "INE002T07002",
@@ -99,7 +103,11 @@
       "issuerType": "NON_PSU",
       "defaultOnRecord": false,
       "creditEnhanced": false,
-      "ytm": { "value": 0.0666, "percent": 6.66, "reason": null }
+      "ytm": { "value": 0.0666, "percent": 6.66, "reason": null },
+      "bseShortName": "2EXL28",
+      "industry": "Power Generation",
+      "taxTreatment": "TAX_FREE",
+      "sharesListed": "NOT_KNOWN"
     },
     {
       "isin": "INE003T07003",
@@ -156,7 +164,11 @@
       "issuerType": "GOVERNMENT_PSU",
       "defaultOnRecord": true,
       "creditEnhanced": false,
-      "ytm": { "value": null, "percent": null, "reason": "OUT_OF_RANGE" }
+      "ytm": { "value": null, "percent": null, "reason": "OUT_OF_RANGE" },
+      "bseShortName": "3EXL28",
+      "industry": null,
+      "taxTreatment": "NOT_KNOWN",
+      "sharesListed": "LISTED"
     },
     {
       "isin": "INE004T07004",
@@ -204,7 +216,11 @@
       "issuerType": "NON_PSU",
       "defaultOnRecord": false,
       "creditEnhanced": false,
-      "ytm": { "value": 0.0692, "percent": 6.92, "reason": null }
+      "ytm": { "value": 0.0692, "percent": 6.92, "reason": null },
+      "bseShortName": "4EXL28",
+      "industry": "Non-Banking Financial Company (NBFC)",
+      "taxTreatment": "TAXABLE",
+      "sharesListed": "NOT_LISTED"
     },
     {
       "isin": "INE005T07005",
@@ -252,7 +268,11 @@
       "issuerType": "GOVERNMENT_PSU",
       "defaultOnRecord": false,
       "creditEnhanced": false,
-      "ytm": { "value": 0.0705, "percent": 7.05, "reason": null }
+      "ytm": { "value": 0.0705, "percent": 7.05, "reason": null },
+      "bseShortName": null,
+      "industry": "Housing Finance Company",
+      "taxTreatment": "TAXABLE",
+      "sharesListed": "NOT_KNOWN"
     },
     {
       "isin": "INE006T07006",
@@ -300,7 +320,11 @@
       "issuerType": "NON_PSU",
       "defaultOnRecord": false,
       "creditEnhanced": false,
-      "ytm": { "value": null, "percent": null, "reason": "MISSING_FUTURE_AMOUNTS" }
+      "ytm": { "value": null, "percent": null, "reason": "MISSING_FUTURE_AMOUNTS" },
+      "bseShortName": "6EXL28",
+      "industry": "Power Generation",
+      "taxTreatment": "TAX_FREE",
+      "sharesListed": "LISTED"
     },
     {
       "isin": "INE007T07007",
@@ -348,7 +372,11 @@
       "issuerType": "GOVERNMENT_PSU",
       "defaultOnRecord": false,
       "creditEnhanced": false,
-      "ytm": { "value": 0.0731, "percent": 7.31, "reason": null }
+      "ytm": { "value": 0.0731, "percent": 7.31, "reason": null },
+      "bseShortName": "7EXL28",
+      "industry": null,
+      "taxTreatment": "NOT_KNOWN",
+      "sharesListed": "NOT_LISTED"
     },
     {
       "isin": "INE008T07008",
@@ -396,7 +424,11 @@
       "issuerType": "NON_PSU",
       "defaultOnRecord": false,
       "creditEnhanced": false,
-      "ytm": { "value": 0.0744, "percent": 7.44, "reason": null }
+      "ytm": { "value": 0.0744, "percent": 7.44, "reason": null },
+      "bseShortName": "8EXL28",
+      "industry": "Non-Banking Financial Company (NBFC)",
+      "taxTreatment": "TAXABLE",
+      "sharesListed": "NOT_KNOWN"
     },
     {
       "isin": "INE009T07009",
@@ -444,7 +476,11 @@
       "issuerType": "GOVERNMENT_PSU",
       "defaultOnRecord": false,
       "creditEnhanced": false,
-      "ytm": { "value": null, "percent": null, "reason": "NOT_YET_COMPUTED" }
+      "ytm": { "value": null, "percent": null, "reason": "NOT_YET_COMPUTED" },
+      "bseShortName": "9EXL28",
+      "industry": "Housing Finance Company",
+      "taxTreatment": "TAXABLE",
+      "sharesListed": "LISTED"
     },
     {
       "isin": "INE010T07010",
@@ -492,7 +528,11 @@
       "issuerType": "NON_PSU",
       "defaultOnRecord": false,
       "creditEnhanced": false,
-      "ytm": { "value": 0.077, "percent": 7.7, "reason": null }
+      "ytm": { "value": 0.077, "percent": 7.7, "reason": null },
+      "bseShortName": null,
+      "industry": "Power Generation",
+      "taxTreatment": "TAX_FREE",
+      "sharesListed": "NOT_LISTED"
     },
     {
       "isin": "INE011T07011",
@@ -540,7 +580,11 @@
       "issuerType": "GOVERNMENT_PSU",
       "defaultOnRecord": false,
       "creditEnhanced": false,
-      "ytm": { "value": 0.0783, "percent": 7.83, "reason": null }
+      "ytm": { "value": 0.0783, "percent": 7.83, "reason": null },
+      "bseShortName": "11EXL28",
+      "industry": null,
+      "taxTreatment": "NOT_KNOWN",
+      "sharesListed": "NOT_KNOWN"
     },
     {
       "isin": "INE012T07012",
@@ -588,7 +632,11 @@
       "issuerType": "NON_PSU",
       "defaultOnRecord": false,
       "creditEnhanced": false,
-      "ytm": { "value": 0.0796, "percent": 7.96, "reason": null }
+      "ytm": { "value": 0.0796, "percent": 7.96, "reason": null },
+      "bseShortName": "12EXL28",
+      "industry": "Non-Banking Financial Company (NBFC)",
+      "taxTreatment": "TAXABLE",
+      "sharesListed": "LISTED"
     },
     {
       "isin": "INE013T07013",
@@ -636,7 +684,11 @@
       "issuerType": "GOVERNMENT_PSU",
       "defaultOnRecord": false,
       "creditEnhanced": false,
-      "ytm": { "value": null, "percent": null, "reason": "OUT_OF_RANGE" }
+      "ytm": { "value": null, "percent": null, "reason": "OUT_OF_RANGE" },
+      "bseShortName": "13EXL28",
+      "industry": "Housing Finance Company",
+      "taxTreatment": "TAXABLE",
+      "sharesListed": "NOT_LISTED"
     },
     {
       "isin": "INE014T07014",
@@ -684,7 +736,11 @@
       "issuerType": "NON_PSU",
       "defaultOnRecord": false,
       "creditEnhanced": false,
-      "ytm": { "value": 0.0822, "percent": 8.22, "reason": null }
+      "ytm": { "value": 0.0822, "percent": 8.22, "reason": null },
+      "bseShortName": "14EXL28",
+      "industry": "Power Generation",
+      "taxTreatment": "TAX_FREE",
+      "sharesListed": "NOT_KNOWN"
     },
     {
       "isin": "INE015T07015",
@@ -732,7 +788,11 @@
       "issuerType": "GOVERNMENT_PSU",
       "defaultOnRecord": false,
       "creditEnhanced": false,
-      "ytm": { "value": 0.0835, "percent": 8.35, "reason": null }
+      "ytm": { "value": 0.0835, "percent": 8.35, "reason": null },
+      "bseShortName": null,
+      "industry": null,
+      "taxTreatment": "NOT_KNOWN",
+      "sharesListed": "LISTED"
     },
     {
       "isin": "INE016T07016",
@@ -780,7 +840,11 @@
       "issuerType": "NON_PSU",
       "defaultOnRecord": false,
       "creditEnhanced": false,
-      "ytm": { "value": null, "percent": null, "reason": "MISSING_FUTURE_AMOUNTS" }
+      "ytm": { "value": null, "percent": null, "reason": "MISSING_FUTURE_AMOUNTS" },
+      "bseShortName": "16EXL28",
+      "industry": "Non-Banking Financial Company (NBFC)",
+      "taxTreatment": "TAXABLE",
+      "sharesListed": "NOT_LISTED"
     },
     {
       "isin": "INE017T07017",
@@ -828,7 +892,11 @@
       "issuerType": "GOVERNMENT_PSU",
       "defaultOnRecord": false,
       "creditEnhanced": false,
-      "ytm": { "value": 0.064, "percent": 6.4, "reason": null }
+      "ytm": { "value": 0.064, "percent": 6.4, "reason": null },
+      "bseShortName": "17EXL28",
+      "industry": "Housing Finance Company",
+      "taxTreatment": "TAXABLE",
+      "sharesListed": "NOT_KNOWN"
     },
     {
       "isin": "INE018T07018",
@@ -876,7 +944,11 @@
       "issuerType": "NON_PSU",
       "defaultOnRecord": false,
       "creditEnhanced": false,
-      "ytm": { "value": 0.0653, "percent": 6.53, "reason": null }
+      "ytm": { "value": 0.0653, "percent": 6.53, "reason": null },
+      "bseShortName": "18EXL28",
+      "industry": "Power Generation",
+      "taxTreatment": "TAX_FREE",
+      "sharesListed": "LISTED"
     },
     {
       "isin": "INE019T07019",
@@ -924,7 +996,11 @@
       "issuerType": "GOVERNMENT_PSU",
       "defaultOnRecord": false,
       "creditEnhanced": false,
-      "ytm": { "value": null, "percent": null, "reason": "NOT_YET_COMPUTED" }
+      "ytm": { "value": null, "percent": null, "reason": "NOT_YET_COMPUTED" },
+      "bseShortName": "19EXL28",
+      "industry": null,
+      "taxTreatment": "NOT_KNOWN",
+      "sharesListed": "NOT_LISTED"
     },
     {
       "isin": "INE020T07020",
@@ -972,7 +1048,11 @@
       "issuerType": "NON_PSU",
       "defaultOnRecord": false,
       "creditEnhanced": false,
-      "ytm": { "value": 0.0679, "percent": 6.79, "reason": null }
+      "ytm": { "value": 0.0679, "percent": 6.79, "reason": null },
+      "bseShortName": null,
+      "industry": "Non-Banking Financial Company (NBFC)",
+      "taxTreatment": "TAXABLE",
+      "sharesListed": "NOT_KNOWN"
     },
     {
       "isin": "INE021T07021",
@@ -1020,7 +1100,11 @@
       "issuerType": "GOVERNMENT_PSU",
       "defaultOnRecord": false,
       "creditEnhanced": false,
-      "ytm": { "value": 0.0692, "percent": 6.92, "reason": null }
+      "ytm": { "value": 0.0692, "percent": 6.92, "reason": null },
+      "bseShortName": "21EXL28",
+      "industry": "Housing Finance Company",
+      "taxTreatment": "TAXABLE",
+      "sharesListed": "LISTED"
     },
     {
       "isin": "INE022T07022",
@@ -1068,7 +1152,11 @@
       "issuerType": "NON_PSU",
       "defaultOnRecord": false,
       "creditEnhanced": false,
-      "ytm": { "value": 0.0705, "percent": 7.05, "reason": null }
+      "ytm": { "value": 0.0705, "percent": 7.05, "reason": null },
+      "bseShortName": "22EXL28",
+      "industry": "Power Generation",
+      "taxTreatment": "TAX_FREE",
+      "sharesListed": "NOT_LISTED"
     },
     {
       "isin": "INE023T07023",
@@ -1116,7 +1204,11 @@
       "issuerType": "GOVERNMENT_PSU",
       "defaultOnRecord": false,
       "creditEnhanced": false,
-      "ytm": { "value": null, "percent": null, "reason": "OUT_OF_RANGE" }
+      "ytm": { "value": null, "percent": null, "reason": "OUT_OF_RANGE" },
+      "bseShortName": "23EXL28",
+      "industry": null,
+      "taxTreatment": "NOT_KNOWN",
+      "sharesListed": "NOT_KNOWN"
     },
     {
       "isin": "INE024T07024",
@@ -1164,7 +1256,11 @@
       "issuerType": "NON_PSU",
       "defaultOnRecord": false,
       "creditEnhanced": false,
-      "ytm": { "value": 0.0731, "percent": 7.31, "reason": null }
+      "ytm": { "value": 0.0731, "percent": 7.31, "reason": null },
+      "bseShortName": "24EXL28",
+      "industry": "Non-Banking Financial Company (NBFC)",
+      "taxTreatment": "TAXABLE",
+      "sharesListed": "LISTED"
     },
     {
       "isin": "INE025T07025",
@@ -1212,7 +1308,11 @@
       "issuerType": "GOVERNMENT_PSU",
       "defaultOnRecord": false,
       "creditEnhanced": false,
-      "ytm": { "value": 0.0744, "percent": 7.44, "reason": null }
+      "ytm": { "value": 0.0744, "percent": 7.44, "reason": null },
+      "bseShortName": null,
+      "industry": "Housing Finance Company",
+      "taxTreatment": "TAXABLE",
+      "sharesListed": "NOT_LISTED"
     },
     {
       "isin": "INE026T07026",
@@ -1260,7 +1360,11 @@
       "issuerType": "NON_PSU",
       "defaultOnRecord": false,
       "creditEnhanced": false,
-      "ytm": { "value": null, "percent": null, "reason": "MISSING_FUTURE_AMOUNTS" }
+      "ytm": { "value": null, "percent": null, "reason": "MISSING_FUTURE_AMOUNTS" },
+      "bseShortName": "26EXL28",
+      "industry": "Power Generation",
+      "taxTreatment": "TAX_FREE",
+      "sharesListed": "NOT_KNOWN"
     },
     {
       "isin": "INE027T07027",
@@ -1308,7 +1412,11 @@
       "issuerType": "GOVERNMENT_PSU",
       "defaultOnRecord": false,
       "creditEnhanced": false,
-      "ytm": { "value": 0.077, "percent": 7.7, "reason": null }
+      "ytm": { "value": 0.077, "percent": 7.7, "reason": null },
+      "bseShortName": "27EXL28",
+      "industry": null,
+      "taxTreatment": "NOT_KNOWN",
+      "sharesListed": "LISTED"
     },
     {
       "isin": "INE028T07028",
@@ -1356,7 +1464,11 @@
       "issuerType": "NON_PSU",
       "defaultOnRecord": false,
       "creditEnhanced": false,
-      "ytm": { "value": 0.0783, "percent": 7.83, "reason": null }
+      "ytm": { "value": 0.0783, "percent": 7.83, "reason": null },
+      "bseShortName": "28EXL28",
+      "industry": "Non-Banking Financial Company (NBFC)",
+      "taxTreatment": "TAXABLE",
+      "sharesListed": "NOT_LISTED"
     },
     {
       "isin": "INE029T07029",
@@ -1404,7 +1516,11 @@
       "issuerType": "GOVERNMENT_PSU",
       "defaultOnRecord": false,
       "creditEnhanced": false,
-      "ytm": { "value": null, "percent": null, "reason": "NOT_YET_COMPUTED" }
+      "ytm": { "value": null, "percent": null, "reason": "NOT_YET_COMPUTED" },
+      "bseShortName": "29EXL28",
+      "industry": "Housing Finance Company",
+      "taxTreatment": "TAXABLE",
+      "sharesListed": "NOT_KNOWN"
     },
     {
       "isin": "INE030T07030",
@@ -1452,7 +1568,11 @@
       "issuerType": "NON_PSU",
       "defaultOnRecord": false,
       "creditEnhanced": false,
-      "ytm": { "value": 0.0809, "percent": 8.09, "reason": null }
+      "ytm": { "value": 0.0809, "percent": 8.09, "reason": null },
+      "bseShortName": null,
+      "industry": "Power Generation",
+      "taxTreatment": "TAX_FREE",
+      "sharesListed": "LISTED"
     },
     {
       "isin": "INE031T07031",
@@ -1500,7 +1620,11 @@
       "issuerType": "GOVERNMENT_PSU",
       "defaultOnRecord": false,
       "creditEnhanced": false,
-      "ytm": { "value": 0.0822, "percent": 8.22, "reason": null }
+      "ytm": { "value": 0.0822, "percent": 8.22, "reason": null },
+      "bseShortName": "31EXL28",
+      "industry": null,
+      "taxTreatment": "NOT_KNOWN",
+      "sharesListed": "NOT_LISTED"
     },
     {
       "isin": "INE032T07032",
@@ -1548,7 +1672,11 @@
       "issuerType": "NON_PSU",
       "defaultOnRecord": false,
       "creditEnhanced": false,
-      "ytm": { "value": 0.0835, "percent": 8.35, "reason": null }
+      "ytm": { "value": 0.0835, "percent": 8.35, "reason": null },
+      "bseShortName": "32EXL28",
+      "industry": "Non-Banking Financial Company (NBFC)",
+      "taxTreatment": "TAXABLE",
+      "sharesListed": "NOT_KNOWN"
     },
     {
       "isin": "INE033T07033",
@@ -1596,7 +1724,11 @@
       "issuerType": "GOVERNMENT_PSU",
       "defaultOnRecord": false,
       "creditEnhanced": false,
-      "ytm": { "value": null, "percent": null, "reason": "OUT_OF_RANGE" }
+      "ytm": { "value": null, "percent": null, "reason": "OUT_OF_RANGE" },
+      "bseShortName": "33EXL28",
+      "industry": "Housing Finance Company",
+      "taxTreatment": "TAXABLE",
+      "sharesListed": "LISTED"
     },
     {
       "isin": "INE034T07034",
@@ -1644,7 +1776,11 @@
       "issuerType": "NON_PSU",
       "defaultOnRecord": false,
       "creditEnhanced": false,
-      "ytm": { "value": 0.064, "percent": 6.4, "reason": null }
+      "ytm": { "value": 0.064, "percent": 6.4, "reason": null },
+      "bseShortName": "34EXL28",
+      "industry": "Power Generation",
+      "taxTreatment": "TAX_FREE",
+      "sharesListed": "NOT_LISTED"
     },
     {
       "isin": "INE035T07035",
@@ -1692,7 +1828,11 @@
       "issuerType": "GOVERNMENT_PSU",
       "defaultOnRecord": false,
       "creditEnhanced": false,
-      "ytm": { "value": 0.0653, "percent": 6.53, "reason": null }
+      "ytm": { "value": 0.0653, "percent": 6.53, "reason": null },
+      "bseShortName": null,
+      "industry": null,
+      "taxTreatment": "NOT_KNOWN",
+      "sharesListed": "NOT_KNOWN"
     },
     {
       "isin": "INE036T07036",
@@ -1740,7 +1880,11 @@
       "issuerType": "NON_PSU",
       "defaultOnRecord": false,
       "creditEnhanced": false,
-      "ytm": { "value": null, "percent": null, "reason": "MISSING_FUTURE_AMOUNTS" }
+      "ytm": { "value": null, "percent": null, "reason": "MISSING_FUTURE_AMOUNTS" },
+      "bseShortName": "36EXL28",
+      "industry": "Non-Banking Financial Company (NBFC)",
+      "taxTreatment": "TAXABLE",
+      "sharesListed": "LISTED"
     },
     {
       "isin": "INE037T07037",
@@ -1788,7 +1932,11 @@
       "issuerType": "GOVERNMENT_PSU",
       "defaultOnRecord": false,
       "creditEnhanced": false,
-      "ytm": { "value": 0.0679, "percent": 6.79, "reason": null }
+      "ytm": { "value": 0.0679, "percent": 6.79, "reason": null },
+      "bseShortName": "37EXL28",
+      "industry": "Housing Finance Company",
+      "taxTreatment": "TAXABLE",
+      "sharesListed": "NOT_LISTED"
     },
     {
       "isin": "INE038T07038",
@@ -1836,7 +1984,11 @@
       "issuerType": "NON_PSU",
       "defaultOnRecord": false,
       "creditEnhanced": false,
-      "ytm": { "value": 0.0692, "percent": 6.92, "reason": null }
+      "ytm": { "value": 0.0692, "percent": 6.92, "reason": null },
+      "bseShortName": "38EXL28",
+      "industry": "Power Generation",
+      "taxTreatment": "TAX_FREE",
+      "sharesListed": "NOT_KNOWN"
     },
     {
       "isin": "INE039T07039",
@@ -1884,7 +2036,11 @@
       "issuerType": "GOVERNMENT_PSU",
       "defaultOnRecord": false,
       "creditEnhanced": false,
-      "ytm": { "value": null, "percent": null, "reason": "NOT_YET_COMPUTED" }
+      "ytm": { "value": null, "percent": null, "reason": "NOT_YET_COMPUTED" },
+      "bseShortName": "39EXL28",
+      "industry": null,
+      "taxTreatment": "NOT_KNOWN",
+      "sharesListed": "LISTED"
     },
     {
       "isin": "INE040T07040",
@@ -1932,7 +2088,11 @@
       "issuerType": "NON_PSU",
       "defaultOnRecord": false,
       "creditEnhanced": false,
-      "ytm": { "value": 0.0718, "percent": 7.18, "reason": null }
+      "ytm": { "value": 0.0718, "percent": 7.18, "reason": null },
+      "bseShortName": null,
+      "industry": "Non-Banking Financial Company (NBFC)",
+      "taxTreatment": "TAXABLE",
+      "sharesListed": "NOT_LISTED"
     },
     {
       "isin": "INE041T07041",
@@ -1980,7 +2140,11 @@
       "issuerType": "GOVERNMENT_PSU",
       "defaultOnRecord": false,
       "creditEnhanced": false,
-      "ytm": { "value": 0.0731, "percent": 7.31, "reason": null }
+      "ytm": { "value": 0.0731, "percent": 7.31, "reason": null },
+      "bseShortName": "41EXL28",
+      "industry": "Housing Finance Company",
+      "taxTreatment": "TAXABLE",
+      "sharesListed": "NOT_KNOWN"
     },
     {
       "isin": "INE042T07042",
@@ -2028,7 +2192,11 @@
       "issuerType": "NON_PSU",
       "defaultOnRecord": false,
       "creditEnhanced": false,
-      "ytm": { "value": 0.0744, "percent": 7.44, "reason": null }
+      "ytm": { "value": 0.0744, "percent": 7.44, "reason": null },
+      "bseShortName": "42EXL28",
+      "industry": "Power Generation",
+      "taxTreatment": "TAX_FREE",
+      "sharesListed": "LISTED"
     },
     {
       "isin": "INE043T07043",
@@ -2076,7 +2244,11 @@
       "issuerType": "GOVERNMENT_PSU",
       "defaultOnRecord": false,
       "creditEnhanced": false,
-      "ytm": { "value": null, "percent": null, "reason": "OUT_OF_RANGE" }
+      "ytm": { "value": null, "percent": null, "reason": "OUT_OF_RANGE" },
+      "bseShortName": "43EXL28",
+      "industry": null,
+      "taxTreatment": "NOT_KNOWN",
+      "sharesListed": "NOT_LISTED"
     },
     {
       "isin": "INE044T07044",
@@ -2124,7 +2296,11 @@
       "issuerType": "NON_PSU",
       "defaultOnRecord": false,
       "creditEnhanced": false,
-      "ytm": { "value": 0.077, "percent": 7.7, "reason": null }
+      "ytm": { "value": 0.077, "percent": 7.7, "reason": null },
+      "bseShortName": "44EXL28",
+      "industry": "Non-Banking Financial Company (NBFC)",
+      "taxTreatment": "TAXABLE",
+      "sharesListed": "NOT_KNOWN"
     },
     {
       "isin": "INE045T07045",
@@ -2172,7 +2348,11 @@
       "issuerType": "GOVERNMENT_PSU",
       "defaultOnRecord": false,
       "creditEnhanced": false,
-      "ytm": { "value": 0.0783, "percent": 7.83, "reason": null }
+      "ytm": { "value": 0.0783, "percent": 7.83, "reason": null },
+      "bseShortName": null,
+      "industry": "Housing Finance Company",
+      "taxTreatment": "TAXABLE",
+      "sharesListed": "LISTED"
     },
     {
       "isin": "INE046T07046",
@@ -2220,7 +2400,11 @@
       "issuerType": "NON_PSU",
       "defaultOnRecord": false,
       "creditEnhanced": false,
-      "ytm": { "value": null, "percent": null, "reason": "MISSING_FUTURE_AMOUNTS" }
+      "ytm": { "value": null, "percent": null, "reason": "MISSING_FUTURE_AMOUNTS" },
+      "bseShortName": "46EXL28",
+      "industry": "Power Generation",
+      "taxTreatment": "TAX_FREE",
+      "sharesListed": "NOT_LISTED"
     },
     {
       "isin": "INE047T07047",
@@ -2268,7 +2452,11 @@
       "issuerType": "GOVERNMENT_PSU",
       "defaultOnRecord": false,
       "creditEnhanced": false,
-      "ytm": { "value": 0.0809, "percent": 8.09, "reason": null }
+      "ytm": { "value": 0.0809, "percent": 8.09, "reason": null },
+      "bseShortName": "47EXL28",
+      "industry": null,
+      "taxTreatment": "NOT_KNOWN",
+      "sharesListed": "NOT_KNOWN"
     },
     {
       "isin": "INE048T07048",
@@ -2316,7 +2504,11 @@
       "issuerType": "NON_PSU",
       "defaultOnRecord": false,
       "creditEnhanced": false,
-      "ytm": { "value": 0.0822, "percent": 8.22, "reason": null }
+      "ytm": { "value": 0.0822, "percent": 8.22, "reason": null },
+      "bseShortName": "48EXL28",
+      "industry": "Non-Banking Financial Company (NBFC)",
+      "taxTreatment": "TAXABLE",
+      "sharesListed": "LISTED"
     },
     {
       "isin": "INE049T07049",
@@ -2364,7 +2556,11 @@
       "issuerType": "GOVERNMENT_PSU",
       "defaultOnRecord": false,
       "creditEnhanced": false,
-      "ytm": { "value": null, "percent": null, "reason": "NOT_YET_COMPUTED" }
+      "ytm": { "value": null, "percent": null, "reason": "NOT_YET_COMPUTED" },
+      "bseShortName": "49EXL28",
+      "industry": "Housing Finance Company",
+      "taxTreatment": "TAXABLE",
+      "sharesListed": "NOT_LISTED"
     },
     {
       "isin": "INE050T07050",
@@ -2412,7 +2608,11 @@
       "issuerType": "NON_PSU",
       "defaultOnRecord": false,
       "creditEnhanced": false,
-      "ytm": { "value": 0.0848, "percent": 8.48, "reason": null }
+      "ytm": { "value": 0.0848, "percent": 8.48, "reason": null },
+      "bseShortName": null,
+      "industry": "Power Generation",
+      "taxTreatment": "TAX_FREE",
+      "sharesListed": "NOT_KNOWN"
     }
   ],
   "groups": null,

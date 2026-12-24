@@ -45,7 +45,11 @@
     "issuerType": "GOVERNMENT_PSU",
     "defaultOnRecord": false,
     "creditEnhanced": false,
-    "ytm": { "value": 0.0812, "percent": 8.12, "reason": null }
+    "ytm": { "value": 0.0812, "percent": 8.12, "reason": null },
+    "bseShortName": "103EXL28",
+    "industry": null,
+    "taxTreatment": "NOT_KNOWN",
+    "sharesListed": "NOT_LISTED"
   },
   "lastTradeAgeDays": 150,
   "priceStale": true,
@@ -159,5 +163,41 @@
       "comparedWithYouPay": "SAME",
       "by": 0
     }
+  },
+  "names": {
+    "bondName": null,
+    "bseShortName": "103EXL28",
+    "formerIssuerNames": []
+  },
+  "issuer": {
+    "cin": null,
+    "sharesListed": "NOT_LISTED",
+    "nature": null,
+    "industry": {
+      "macro": null,
+      "sector": null,
+      "industry": null,
+      "basicIndustry": null
+    }
+  },
+  "issue": {
+    "mode": null,
+    "scheduledOpeningDate": null,
+    "scheduledClosingDate": null,
+    "actualClosingDate": null
+  },
+  "tax": {
+    "taxFree": null,
+    "incomeTaxSection": null
+  },
+  "guarantee": {
+    "status": null,
+    "guarantors": []
+  },
+  "redemption": {
+    "type": null,
+    "defaulted": null,
+    "callOption": null,
+    "putOption": null
   }
 }

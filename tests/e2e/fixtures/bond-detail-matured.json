@@ -48,7 +48,11 @@
     "issuerType": "GOVERNMENT_PSU",
     "defaultOnRecord": false,
     "creditEnhanced": false,
-    "ytm": { "value": null, "percent": null, "reason": "MATURED" }
+    "ytm": { "value": null, "percent": null, "reason": "MATURED" },
+    "bseShortName": "102EXL28",
+    "industry": "Power Generation",
+    "taxTreatment": "TAX_FREE",
+    "sharesListed": "LISTED"
   },
   "lastTradeAgeDays": 47,
   "priceStale": true,
@@ -144,5 +148,41 @@
     "youReceive": null,
     "youEarn": null,
     "youGetBack": null
+  },
+  "names": {
+    "bondName": null,
+    "bseShortName": "102EXL28",
+    "formerIssuerNames": []
+  },
+  "issuer": {
+    "cin": null,
+    "sharesListed": "LISTED",
+    "nature": null,
+    "industry": {
+      "macro": "Financial Services",
+      "sector": "Financial Services",
+      "industry": "Finance",
+      "basicIndustry": "Power Generation"
+    }
+  },
+  "issue": {
+    "mode": null,
+    "scheduledOpeningDate": null,
+    "scheduledClosingDate": null,
+    "actualClosingDate": null
+  },
+  "tax": {
+    "taxFree": true,
+    "incomeTaxSection": null
+  },
+  "guarantee": {
+    "status": null,
+    "guarantors": []
+  },
+  "redemption": {
+    "type": null,
+    "defaulted": null,
+    "callOption": null,
+    "putOption": null
   }
 }

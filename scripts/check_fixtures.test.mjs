@@ -198,6 +198,42 @@ describe('C-WEB-02: checkFixtures', () => {
     );
   });
 
+  it('decision 0018: the position fixtures cover first, middle and not in the list', async () => {
+    const read = async (file) => JSON.parse(await readFile(join(FIXTURES, file), 'utf8'));
+    const [first, middle, out] = await Promise.all(
+      ['position-first.json', 'position-middle.json', 'position-not-in-list.json'].map(read),
+    );
+    expect([first.position, first.previous]).toEqual([1, null]);
+    expect(middle.previous).not.toBeNull();
+    expect(middle.next).not.toBeNull();
+    expect([out.position, out.previous, out.next]).toEqual([null, null, null]);
+  });
+
+  it.each([
+    [
+      'bonds-page-1.json',
+      (body) => delete body.items[0].industry,
+      "/items/0 must have required property 'industry'",
+    ],
+    [
+      'bond-detail-page-data.json',
+      (body) => delete body.redemption.callOption.firstDate,
+      '/redemption/callOption must match exactly one schema in oneOf',
+    ],
+    [
+      'bond-detail-no-page-data.json',
+      (body) => delete body.names,
+      "/ must have required property 'names'",
+    ],
+    ['facets.json', (body) => delete body.industries, "/ must have required property 'industries'"],
+    ['position-middle.json', (body) => delete body.total, "/ must have required property 'total'"],
+  ])('decision 0018: rejects %s without a 1.9.0 property', async (name, change, message) => {
+    const problems = checkFixtures(COPY, await fixturesWith({ name, change }));
+    expect(problems.some((problem) => problem.startsWith(name) && problem.includes(message))).toBe(
+      true,
+    );
+  });
+
   it('rejects a fixture whose name maps to no operation', async () => {
     const dir = await fixturesWith({ extra: { 'problem-500.json': { type: 'about:blank' } } });
     expect(checkFixtures(COPY, dir)).toEqual([

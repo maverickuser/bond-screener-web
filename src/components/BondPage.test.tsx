@@ -35,6 +35,10 @@ const BOND: BondView = {
   defaultOnRecord: false,
   creditEnhanced: false,
   ytm: { value: 0.0769, percent: 7.69, reason: null },
+  bseShortName: null,
+  industry: null,
+  taxTreatment: 'NOT_KNOWN',
+  sharesListed: 'NOT_KNOWN',
 };
 
 const DETAIL: BondDetailView = {
@@ -64,6 +68,22 @@ const DETAIL: BondDetailView = {
     calculationVersion: 1,
     computedAt: '2026-12-21T06:00:00Z',
   },
+  names: { bondName: null, bseShortName: null, formerIssuerNames: [] },
+  issuer: {
+    cin: null,
+    sharesListed: 'NOT_KNOWN',
+    nature: null,
+    industry: { macro: null, sector: null, industry: null, basicIndustry: null },
+  },
+  issue: {
+    mode: null,
+    scheduledOpeningDate: null,
+    scheduledClosingDate: null,
+    actualClosingDate: null,
+  },
+  tax: { taxFree: null, incomeTaxSection: null },
+  guarantee: { status: null, guarantors: [] },
+  redemption: { type: null, defaulted: null, callOption: null, putOption: null },
   securityCover: { value: { value: 125.5, unit: 'PERCENT' }, basis: 'principal and interest' },
   collateralAssets: [
     { assetType: 'Receivables', description: 'Book debts', remarks: 'First charge' },
@@ -279,6 +299,22 @@ describe('U-WEB-25: the bond page (decision 0006)', () => {
     renderPage({
       detail: {
         ...DETAIL,
+        names: { bondName: null, bseShortName: null, formerIssuerNames: [] },
+        issuer: {
+          cin: null,
+          sharesListed: 'NOT_KNOWN',
+          nature: null,
+          industry: { macro: null, sector: null, industry: null, basicIndustry: null },
+        },
+        issue: {
+          mode: null,
+          scheduledOpeningDate: null,
+          scheduledClosingDate: null,
+          actualClosingDate: null,
+        },
+        tax: { taxFree: null, incomeTaxSection: null },
+        guarantee: { status: null, guarantors: [] },
+        redemption: { type: null, defaulted: null, callOption: null, putOption: null },
         securityCover: { value: null, basis: null },
         collateralAssets: [],
       },

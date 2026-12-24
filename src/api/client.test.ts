@@ -47,6 +47,10 @@ function bondRow(): BondView {
     defaultOnRecord: false,
     creditEnhanced: false,
     ytm: { value: 0.0769, percent: 7.69, reason: null },
+    bseShortName: null,
+    industry: null,
+    taxTreatment: 'NOT_KNOWN',
+    sharesListed: 'NOT_KNOWN',
   };
 }
 
@@ -113,6 +117,22 @@ function detailBody(): BondDetailView {
       calculationVersion: 1,
       computedAt: '2026-12-21T06:00:00Z',
     },
+    names: { bondName: null, bseShortName: null, formerIssuerNames: [] },
+    issuer: {
+      cin: null,
+      sharesListed: 'NOT_KNOWN',
+      nature: null,
+      industry: { macro: null, sector: null, industry: null, basicIndustry: null },
+    },
+    issue: {
+      mode: null,
+      scheduledOpeningDate: null,
+      scheduledClosingDate: null,
+      actualClosingDate: null,
+    },
+    tax: { taxFree: null, incomeTaxSection: null },
+    guarantee: { status: null, guarantors: [] },
+    redemption: { type: null, defaulted: null, callOption: null, putOption: null },
     securityCover: { value: { value: 100, unit: 'PERCENT' }, basis: null },
     collateralAssets: [{ assetType: 'Receivables', description: null, remarks: null }],
     trading: { issuerBondCount: 2, periods: [{ period: '1W', bond: 0, issuer: null }] },
@@ -201,8 +221,12 @@ function facetsBody(): FacetsView {
       seniority: [],
       interestFrequency: [],
       structure: [],
+      taxTreatment: [],
+      sharesListed: [],
     },
     issuers: [{ name: 'ADITYA BIRLA HOUSING FINANCE LIMITED', count: 12 }],
+    industries: [],
+    industryNotKnownCount: 0,
     couponHistogram: { bins: [{ from: 15.5, to: null, count: 1 }], unknownCount: 40 },
     priceHistogram: { bins: [], unknownCount: 0 },
     creditEnhancedCount: 0,
@@ -620,6 +644,22 @@ describe('response shape checks', () => {
           calculationVersion: 1,
           computedAt: '2026-12-21T06:00:00Z',
         },
+        names: { bondName: null, bseShortName: null, formerIssuerNames: [] },
+        issuer: {
+          cin: null,
+          sharesListed: 'NOT_KNOWN',
+          nature: null,
+          industry: { macro: null, sector: null, industry: null, basicIndustry: null },
+        },
+        issue: {
+          mode: null,
+          scheduledOpeningDate: null,
+          scheduledClosingDate: null,
+          actualClosingDate: null,
+        },
+        tax: { taxFree: null, incomeTaxSection: null },
+        guarantee: { status: null, guarantors: [] },
+        redemption: { type: null, defaulted: null, callOption: null, putOption: null },
         securityCover: null,
         collateralAssets: [],
         cashFlows: { ...detail.cashFlows, payments: [] },
@@ -799,6 +839,60 @@ describe('response shape checks', () => {
       false,
     );
     expect(isBondDetail({ ...detail, bond: withoutKey(detail.bond, 'ytm') })).toBe(false);
+  });
+
+  it('decision 0018: accept the bond-page data with options and guarantors, refuse a malformed one', () => {
+    const option = {
+      firstDate: '2027-06-08',
+      firstDatePassed: false,
+      dates: '08-06-2027',
+      deadline: null,
+      notice: null,
+      priceBasis: null,
+    };
+    const guarantor = {
+      kind: 'CORPORATE',
+      name: 'Example Holdings',
+      nature: null,
+      percent: 100,
+      details: null,
+    } as const;
+    const detail: BondDetailView = {
+      ...detailBody(),
+      guarantee: { status: 'Guaranteed', guarantors: [guarantor] },
+      redemption: { type: null, defaulted: null, callOption: option, putOption: option },
+    };
+    expect(isBondDetail(detail)).toBe(true);
+    for (const key of ['names', 'issuer', 'issue', 'tax', 'guarantee', 'redemption'] as const) {
+      for (const inner of Object.keys(detail[key])) {
+        expect(isBondDetail({ ...detail, [key]: withoutKey(detail[key], inner) })).toBe(false);
+      }
+    }
+    const { issuer, guarantee, redemption } = detail;
+    for (const key of Object.keys(issuer.industry)) {
+      const industry = withoutKey(issuer.industry, key);
+      expect(isBondDetail({ ...detail, issuer: { ...issuer, industry } })).toBe(false);
+    }
+    for (const key of Object.keys(guarantor)) {
+      const guarantors = [withoutKey(guarantor, key)];
+      expect(isBondDetail({ ...detail, guarantee: { ...guarantee, guarantors } })).toBe(false);
+    }
+    for (const key of Object.keys(option)) {
+      for (const side of ['callOption', 'putOption'] as const) {
+        const broken = { ...redemption, [side]: withoutKey(option, key) };
+        expect(isBondDetail({ ...detail, redemption: broken })).toBe(false);
+      }
+    }
+  });
+
+  it('decision 0018: refuse facets without the industries or a new chip group', () => {
+    const facets = facetsBody();
+    for (const key of ['industries', 'industryNotKnownCount']) {
+      expect(isFacets(withoutKey(facets, key))).toBe(false);
+    }
+    for (const key of ['taxTreatment', 'sharesListed']) {
+      expect(isFacets({ ...facets, groups: withoutKey(facets.groups, key) })).toBe(false);
+    }
   });
 
   it('reject wrong JSON types, nulls where none is allowed, and non-objects', () => {
