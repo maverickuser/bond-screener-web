@@ -8,6 +8,7 @@ import bondDetailNoFaceValue from './fixtures/bond-detail-no-face-value.json' wi
 import bondDetailPartialRedemption from './fixtures/bond-detail-partial-redemption.json' with { type: 'json' };
 import bondDetailQuantity4 from './fixtures/bond-detail-quantity-4.json' with { type: 'json' };
 import bondDetailStale from './fixtures/bond-detail-stale.json' with { type: 'json' };
+import bondDetailTooClose from './fixtures/bond-detail-too-close.json' with { type: 'json' };
 import bondDetail from './fixtures/bond-detail.json' with { type: 'json' };
 import volumesIssuer from './fixtures/volumes-issuer-12m-month.json' with { type: 'json' };
 import volumesNotTraded from './fixtures/volumes-not-traded.json' with { type: 'json' };
@@ -16,6 +17,7 @@ import volumes from './fixtures/volumes.json' with { type: 'json' };
 import bondsEmpty from './fixtures/bonds-empty.json' with { type: 'json' };
 import bondsPage1 from './fixtures/bonds-page-1.json' with { type: 'json' };
 import bondsPage2 from './fixtures/bonds-page-2.json' with { type: 'json' };
+import bondsTooClose from './fixtures/bonds-too-close.json' with { type: 'json' };
 import facetsEmpty from './fixtures/facets-empty.json' with { type: 'json' };
 import facetsFiltered from './fixtures/facets-filtered.json' with { type: 'json' };
 import facets from './fixtures/facets.json' with { type: 'json' };
@@ -38,6 +40,7 @@ export const FIXTURES = {
   bondsPage1,
   bondsPage2,
   bondsEmpty,
+  bondsTooClose,
   facets,
   facetsFiltered,
   facetsEmpty,
@@ -50,6 +53,7 @@ export const FIXTURES = {
   bondDetailMatured,
   bondDetailStale,
   bondDetailNoFaceValue,
+  bondDetailTooClose,
 } as const;
 
 /** DETAIL_ISIN is the bond whose details the mock answers for 1 and 4 bonds (decision 0006). */

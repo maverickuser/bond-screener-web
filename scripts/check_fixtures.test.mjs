@@ -119,7 +119,14 @@ describe('C-WEB-02: checkFixtures', () => {
       new Set(['AVAILABLE', 'UNAVAILABLE']),
     );
     expect(new Set(records.map((record) => record.reason))).toEqual(
-      new Set([null, 'OUT_OF_RANGE', 'MATURED', 'NO_PRICE', 'NOT_YET_COMPUTED']),
+      new Set([
+        null,
+        'OUT_OF_RANGE',
+        'MATURED',
+        'NO_PRICE',
+        'NOT_YET_COMPUTED',
+        'TOO_CLOSE_TO_MATURITY',
+      ]),
     );
     expect(records.some((record) => record.streetYield.reason === 'IRREGULAR_SCHEDULE')).toBe(true);
     const rows = (await read('bonds-page-1.json')).items.map((item) => item.ytm);
@@ -134,6 +141,17 @@ describe('C-WEB-02: checkFixtures', () => {
       expect(record.status === 'AVAILABLE').toBe(record.xirr.reason === null);
       expect(record.reason).toBe(record.xirr.reason);
     }
+  });
+
+  it('decision 0020: the too-close fixtures send the reason with no value or percent', async () => {
+    const read = async (file) => JSON.parse(await readFile(join(FIXTURES, file), 'utf8'));
+    const none = { value: null, percent: null, reason: 'TOO_CLOSE_TO_MATURITY' };
+    const record = (await read('bond-detail-too-close.json')).yieldToMaturity;
+    expect(record.status).toBe('UNAVAILABLE');
+    for (const figure of [record.xirr, record.streetYield, record.vwapYield]) {
+      expect(figure).toEqual(none);
+    }
+    expect((await read('bonds-too-close.json')).items.at(-1).ytm).toEqual(none);
   });
 
   it('decision 0019: the details fixtures cover each price basis case and a consistent price', async () => {

@@ -22,6 +22,7 @@ Mirrored from the lead plan: G1 approved 2026-12-24; G2 passed 2026-12-24; G3 pa
 
 | Task | Branch | PR | State |
 |---|---|---|---|
+| W-1 | `feat/too-close-to-maturity-text` | [#65](https://github.com/maverickuser/bond-screener-web/pull/65) | in review |
 
 ## Task DAG
 
@@ -32,3 +33,4 @@ In the lead plan's Task DAG section (its `tasks.json`). Web tasks: W-0 `docs/yie
 - 2026-12-24: design written (W-0) for G2.
 - 2026-12-24: G2 passed; design and plan review rounds addressed; orchestrator decisions Q1 (a), Q2 (a), Q3 (a) and C8.
 - 2026-12-24: G3 passed 2026-12-24 under the owner's standing approval.
+- 2026-12-25: W-1 committed: copy resynced to 1.11.0 (data-processing-service 2015de6), text and tests added.

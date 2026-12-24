@@ -425,10 +425,10 @@ export interface components {
         /** @enum {string} */
         readonly ScreenerIssuerType: "GOVERNMENT_PSU" | "NON_PSU" | "NOT_KNOWN";
         /**
-         * @description Why a yield figure has no value (since 1.8.0).
+         * @description Why a yield figure has no value (since 1.8.0). TOO_CLOSE_TO_MATURITY (since 1.11.0, decision 0032) when the price settles fewer than 91 days before the bond's final redemption.
          * @enum {string}
          */
-        readonly ScreenerYieldReason: "NO_PRICE" | "MATURED" | "NO_CASH_FLOWS" | "MISSING_FUTURE_AMOUNTS" | "INCONSISTENT_SCHEDULE" | "IRREGULAR_SCHEDULE" | "NOT_CONVERGED" | "OUT_OF_RANGE" | "CALCULATION_ERROR" | "NOT_YET_COMPUTED";
+        readonly ScreenerYieldReason: "NO_PRICE" | "MATURED" | "NO_CASH_FLOWS" | "MISSING_FUTURE_AMOUNTS" | "INCONSISTENT_SCHEDULE" | "IRREGULAR_SCHEDULE" | "NOT_CONVERGED" | "OUT_OF_RANGE" | "TOO_CLOSE_TO_MATURITY" | "CALCULATION_ERROR" | "NOT_YET_COMPUTED";
         /**
          * @description How often the street yield compounds; not the payout frequency (since 1.8.0).
          * @enum {string}
