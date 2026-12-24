@@ -1,7 +1,7 @@
 # 0017 — Render the bond yield the API sends
 
 Date: 2026-12-20
-Status: accepted (G2 approved 2026-12-21; lead design: [bond-yield HLD](https://github.com/maverickuser/data-processing-service/blob/main/docs/specs/bond-yield-hld.md))
+Status: accepted (G2 approved 2026-12-21; lead design: [bond-yield HLD](https://github.com/maverickuser/data-processing-service/blob/main/docs/specs/bond-yield-hld.md)). Revised in part by [0020](0020-too-close-to-maturity-text.md) (the reason `TOO_CLOSE_TO_MATURITY` and its text)
 
 ## Context
 

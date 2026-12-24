@@ -25,6 +25,7 @@ File name: `NNNN-short-title.md`, numbered from `0001`. Each number is used once
 - [0017 — Render the bond yield the API sends](0017-render-bond-yield.md)
 - [0018 — Render the bond page data, the industry, tax treatment and listed-shares filters, the option flag, and Previous and Next](0018-bond-page-data-and-previous-next.md)
 - [0019 — Render a bond's price basis](0019-render-price-basis.md)
+- [0020 — Text for "Too close to maturity"](0020-too-close-to-maturity-text.md)
 
 ## Template
 
