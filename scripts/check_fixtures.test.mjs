@@ -136,6 +136,47 @@ describe('C-WEB-02: checkFixtures', () => {
     }
   });
 
+  it('decision 0019: the details fixtures cover each price basis case and a consistent price', async () => {
+    const read = async (file) => JSON.parse(await readFile(join(FIXTURES, file), 'utf8'));
+    const detailFiles = (await readdir(FIXTURES)).filter((file) => file.startsWith('bond-detail'));
+    const bodies = await Promise.all(detailFiles.map(read));
+    const records = bodies.map((body) => body.yieldToMaturity);
+    expect(
+      new Set(records.map((record) => `${record.priceBasis}/${record.priceBasisSource}`)),
+    ).toEqual(
+      new Set(['CLEAN/SOURCE', 'DIRTY/SOURCE', 'DIRTY/INFERRED', 'ACCRETED/INFERRED', 'null/null']),
+    );
+    for (const { bond, yieldToMaturity: record } of bodies) {
+      if (record.priceBasis === 'DIRTY' || record.priceBasis === 'ACCRETED') {
+        expect(record.dirtyPrice).toBe(bond.lastTrade.closePrice);
+        expect(record.cleanPrice + record.accruedInterest).toBe(record.dirtyPrice);
+      }
+    }
+  });
+
+  it.each([
+    [
+      'bond-detail.json',
+      (body) => delete body.yieldToMaturity.priceBasis,
+      "/yieldToMaturity must have required property 'priceBasis'",
+    ],
+    [
+      'bond-detail.json',
+      (body) => delete body.yieldToMaturity.priceBasisSource,
+      "/yieldToMaturity must have required property 'priceBasisSource'",
+    ],
+    [
+      'bond-detail.json',
+      (body) => (body.yieldToMaturity.priceBasis = 'UNKNOWN_BASIS'),
+      '/yieldToMaturity/priceBasis must match exactly one schema in oneOf',
+    ],
+  ])('decision 0019: rejects %s without a 1.10.0 property', async (name, change, message) => {
+    const problems = checkFixtures(COPY, await fixturesWith({ name, change }));
+    expect(problems.some((problem) => problem.startsWith(name) && problem.includes(message))).toBe(
+      true,
+    );
+  });
+
   it.each([
     [
       'bonds-page-1.json',

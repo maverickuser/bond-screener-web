@@ -22,6 +22,7 @@ Mirrored from the lead plan: G1 approved 2026-12-22; G2 approved 2026-12-22; G3 
 
 | Task | Branch | PR | State |
 |---|---|---|---|
+| W-1 | `feat/yield-price-basis-resync` | [#63](https://github.com/maverickuser/bond-screener-web/pull/63) | in review |
 
 ## Task DAG and merge triggers
 
@@ -54,3 +55,4 @@ One PR at a time, squash, each rebased onto `main`; wait for Deploy (and S-WEB-0
 - 2026-12-22: G3 critic round 1 addressed: D-1c, D-3b added; test and fixture splits, I-YLD-07 split between D-2a3 and D-2b1, R-RECOMPUTE before D-4, merge conditions, R-VALIDATE outcomes and stop variant, open owner choices Q-B and Q-C; task DAG now 27 tasks.
 - 2026-12-22: G3 critic round 2 addressed: D-1c created blocked (skip path: merged with D-3a's PR URL); the fit-cap fallback applies in D-2a3 if its own run misses and in D-2b1 only if its own run misses; backfill end wording and design branch names aligned.
 - 2026-12-22: G3 approved by the owner with the recommended answers (every DPS and web merge deploys; D-2a2 and D-2a3 held until R-FETCH is done; R-FETCH waits for the dataset filter from D-1c or D-3a). Stale G2-pending status text corrected.
+- 2026-12-24: W-1 implemented after the lead plan's R-GATE: the copy is data-processing-service's `fbe95f7` (read OpenAPI 1.10.0); renders nothing new.

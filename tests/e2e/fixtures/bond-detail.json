@@ -74,6 +74,8 @@
     "dirtyPrice": 101822.5,
     "vwapPrice": 100005.25,
     "streetYieldCompounding": "QUARTERLY",
+    "priceBasis": "CLEAN",
+    "priceBasisSource": "SOURCE",
     "xirr": {
       "value": 0.0769,
       "percent": 7.69,
@@ -89,7 +91,7 @@
       "percent": 7.62,
       "reason": null
     },
-    "calculationVersion": 1,
+    "calculationVersion": 2,
     "computedAt": "2026-12-21T06:00:00Z"
   },
   "securityCover": {

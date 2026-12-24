@@ -6,6 +6,8 @@ import type {
   InterestFrequency,
   IssuerType,
   Notch,
+  PriceBasis,
+  PriceBasisSource,
   RatingAgency,
   RatingGrade,
   RepaymentPriority,
@@ -245,6 +247,9 @@ export interface BondYieldView {
   readonly dirtyPrice: number | null;
   readonly vwapPrice: number | null;
   readonly streetYieldCompounding: YieldCompounding | null;
+  /** priceBasis and priceBasisSource are both null without a basis (decision 0019, since 1.10.0). */
+  readonly priceBasis: PriceBasis | null;
+  readonly priceBasisSource: PriceBasisSource | null;
   readonly xirr: YieldFigureView;
   readonly streetYield: YieldFigureView;
   readonly vwapYield: YieldFigureView;
