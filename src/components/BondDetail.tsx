@@ -7,6 +7,7 @@
 import { useId, useState, type ReactNode } from 'react';
 import { agencyText, defaultNotes, ratingText } from '../domain/cells';
 import { formatDate, formatNumber, formatRupees, NOT_ON_RECORD } from '../domain/format';
+import type { BondFieldRow } from '../domain/bondFields';
 import { bondHref } from '../domain/bondPage';
 import type { FaceValueText } from '../domain/faceValue';
 import { mayBeRestricted } from '../domain/howToBuy';
@@ -48,6 +49,8 @@ export interface BondDetailProps {
   readonly outstandingFaceValue?: FaceValueText | undefined;
   /** yieldRows are the page's yield rows from `yieldDetailRows`, after the outstanding face value. */
   readonly yieldRows?: readonly YieldRow[] | undefined;
+  /** fieldRows are the page's rows from `bondFieldRows`, after the yield rows (decision 0018). */
+  readonly fieldRows?: readonly BondFieldRow[] | undefined;
   /** howToBuyLines are the page's How to buy lines; a row has no How to buy card. */
   readonly howToBuyLines?: HowToBuyLines | undefined;
 }
@@ -150,7 +153,7 @@ function HowToBuy({
   );
 }
 
-/** Field renders one labelled value of the detail, with an optional second line under it. */
+/** Field renders one labelled value of the detail, with any further lines under it. */
 function Field({
   label,
   value,
@@ -158,14 +161,19 @@ function Field({
 }: {
   readonly label: string;
   readonly value: string;
-  readonly sub?: string | null;
+  readonly sub?: string | readonly string[] | null;
 }) {
+  const lines = typeof sub === 'string' ? [sub] : (sub ?? []);
   return (
     <div className="detail-field">
       <dt>{label}</dt>
       <dd>
         {value}
-        {sub !== null && <span className="detail-field-sub">{sub}</span>}
+        {lines.map((line, index) => (
+          <span key={index} className="detail-field-sub">
+            {line}
+          </span>
+        ))}
       </dd>
     </div>
   );
@@ -177,8 +185,8 @@ function Field({
  * issuer type; the last day's volume, price date, price and face value; income per ₹1 lakh face
  * value; on the page, the outstanding face value from `outstandingFaceValue` (a row has none:
  * list rows carry no outstanding face value, decision 0012); "Default on record" naming each agency
- * rating it D; and "Not on record" for NSE symbol and BSE security name, which have no source in
- * v1 (AC-7).
+ * rating it D; in a row, "Not on record" for NSE symbol and BSE security name (AC-7); and on the
+ * page instead the fields of `fieldRows` as sent (decision 0018).
  */
 export function BondDetail({
   bond,
@@ -188,6 +196,7 @@ export function BondDetail({
   cashFlow,
   outstandingFaceValue,
   yieldRows = [],
+  fieldRows = [],
   howToBuyLines,
   security,
   leadFields = [],
@@ -226,8 +235,12 @@ export function BondDetail({
           label="Income per ₹1 lakh face value / yr"
           value={formatRupees(bond.incomePerLakhFaceValuePerYear)}
         />
-        <Field label="NSE symbol" value={NOT_ON_RECORD} />
-        <Field label="BSE security name" value={NOT_ON_RECORD} />
+        {pageLink && (
+          <>
+            <Field label="NSE symbol" value={NOT_ON_RECORD} />
+            <Field label="BSE security name" value={NOT_ON_RECORD} />
+          </>
+        )}
         {outstandingFaceValue !== undefined && (
           <Field
             label="Outstanding face value"
@@ -237,6 +250,10 @@ export function BondDetail({
         )}
         {yieldRows.map((row) => (
           <Field key={row.label} label={row.label} value={row.value} sub={row.sub} />
+        ))}
+        {fieldRows.map((row, index) => (
+          // Guarantors share a label, so the key carries the position
+          <Field key={`${index}-${row.label}`} label={row.label} value={row.value} sub={row.sub} />
         ))}
       </dl>
       {bond.defaultOnRecord && (

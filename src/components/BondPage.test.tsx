@@ -572,3 +572,61 @@ describe('U-WEB-37: the YTM key figure and the yield rows on the bond page (deci
     expect(rows).not.toMatch(/Accrued interest₹/);
   });
 });
+
+// U-WEB-42 (decision 0018): the option flags under the YTM, the bond name under the heading and the
+// data fields in Bond details, in place of the "Not on record" placeholders.
+describe('BondPage data fields', () => {
+  const option = {
+    firstDate: '2027-02-15',
+    firstDatePassed: false,
+    dates: '15-02-2027',
+    deadline: null,
+    notice: null,
+    priceBasis: null,
+  };
+
+  /** renderDetail renders the loaded page of `detail`. */
+  function renderDetail(detail: BondDetailView) {
+    return render(
+      <BondPage
+        isin={BOND.isin}
+        status="loaded"
+        detail={detail}
+        quantityText="1"
+        quantityValid
+        onQuantityChange={vi.fn()}
+        onRetry={vi.fn()}
+        issuerBonds={null}
+      />,
+    );
+  }
+
+  it('shows the flags under the YTM after its price line, call first', () => {
+    const { container } = renderDetail({
+      ...DETAIL,
+      names: { bondName: 'ACME SR I', bseShortName: 'ACME29', formerIssuerNames: [] },
+      redemption: {
+        type: 'Full',
+        defaulted: null,
+        callOption: option,
+        putOption: { ...option, firstDatePassed: true },
+      },
+    });
+    expect(container.querySelector('.bond-key dd')?.textContent).toBe(
+      '7.69%Price of 27 Nov 2026Callable on 15 Feb 2027First put date 15 Feb 2027 has passed',
+    );
+    expect(container.querySelector('.bond-name')?.textContent).toBe('ACME SR I');
+    const details = container.querySelector('#bond-details')?.textContent;
+    expect(details).toContain('BSE short nameACME29');
+    expect(details).toContain('Call optionCallable on 15 Feb 2027Dates: 15-02-2027');
+    expect(details).not.toContain('NSE symbol');
+    expect(details).not.toContain('BSE security name');
+  });
+
+  it('shows no flag, option row or name line for nulls', () => {
+    const { container } = renderDetail(DETAIL);
+    expect(container.querySelector('.key-figure-flag')).toBeNull();
+    expect(container.querySelector('.bond-name')).toBeNull();
+    expect(container.querySelector('#bond-details')?.textContent).not.toContain('Call option');
+  });
+});

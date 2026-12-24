@@ -3,6 +3,7 @@
 // flows for a number of bonds, ratings, security and collateral, bond details, trading and the
 // issuer's bonds. Every amount, sum and product comes from the API; the page formats them.
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
+import { bondFieldRows, optionFlag } from '../domain/bondFields';
 import {
   bondHref,
   issuerHref,
@@ -222,6 +223,9 @@ function Heading({
   return (
     <div className="bond-head">
       <h1>{bond === null ? isin : (bond.issuerName ?? NOT_ON_RECORD)}</h1>
+      {detail !== null && detail.names.bondName !== null && (
+        <p className="bond-name">{detail.names.bondName}</p>
+      )}
       {bond !== null && (
         <p className="bond-meta">
           <span>{bond.isin}</span>
@@ -244,6 +248,7 @@ function KeyFigure({
   sub,
   emphasised = false,
   explanation = null,
+  flags = [],
 }: {
   readonly label: string;
   readonly topic: TopicId;
@@ -253,6 +258,8 @@ function KeyFigure({
   readonly emphasised?: boolean;
   /** explanation replaces the info popover's text, as the YTM figure's reason does. */
   readonly explanation?: string | null;
+  /** flags are further lines under the value: the option flags under the YTM. */
+  readonly flags?: readonly string[];
 }) {
   return (
     <div>
@@ -266,6 +273,11 @@ function KeyFigure({
             {emphasised ? <strong>{sub}</strong> : sub}
           </small>
         )}
+        {flags.map((flag) => (
+          <small key={flag} className="key-figure-flag">
+            {flag}
+          </small>
+        ))}
       </dd>
     </div>
   );
@@ -276,6 +288,11 @@ function KeyFigures({ detail }: { readonly detail: BondDetailView }) {
   const { bond } = detail;
   const { rating, lastTrade } = bond;
   const ytm = ytmKeyFigure(detail);
+  // The yield is to maturity: the flags say the bond may be repaid or sold back earlier, call first
+  const { callOption, putOption } = detail.redemption;
+  const flags = [optionFlag(callOption, 'call'), optionFlag(putOption, 'put')].filter(
+    (flag) => flag !== null,
+  );
   return (
     <dl className="bond-key">
       <KeyFigure
@@ -285,6 +302,7 @@ function KeyFigures({ detail }: { readonly detail: BondDetailView }) {
         sub={ytm.sub}
         emphasised={ytm.emphasised}
         explanation={ytm.explanation}
+        flags={flags}
       />
       <KeyFigure
         label="Rating"
@@ -639,6 +657,7 @@ export function BondPage(props: BondPageProps) {
           pageLink={false}
           outstandingFaceValue={outstandingFaceValueText(detail)}
           yieldRows={yieldDetailRows(detail)}
+          fieldRows={bondFieldRows(detail)}
           howToBuyLines={howToBuyLines(detail)}
           cashFlow={<CashFlowSection {...props} detail={detail} />}
           security={<SecuritySection detail={detail} />}

@@ -820,7 +820,11 @@ th.col-volume select {
   font-variant-numeric: tabular-nums;
 }
 
-/* The outstanding face value's basis line (decision 0012). */
+/* The lines under a value: the face value's basis (decision 0012), an option's terms. */
+.detail-field dd {
+  overflow-wrap: anywhere;
+}
+
 .detail-field-sub {
   display: block;
   color: var(--text-muted);
@@ -1177,6 +1181,11 @@ th.col-volume select {
   margin: 0 0 0.25rem;
   font-size: var(--text-2xl);
   text-wrap: balance;
+}
+
+.bond-name {
+  margin: 0 0 0.25rem;
+  overflow-wrap: anywhere;
 }
 
 .bond-meta {
