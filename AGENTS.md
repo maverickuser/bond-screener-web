@@ -61,7 +61,8 @@ src/
                           (plainWords.ts), the empty-state suggestions (suggestions.ts), the
                           glossary terms (glossary.ts), the rating pill's tone (ratingTone.ts),
                           the How to buy note rule (howToBuy.ts) and the bond page's links,
-                          labels and number check (bondPage.ts), and the yield texts (yield.ts: reasons,
+                          labels and number check (bondPage.ts), the bond page's data fields and option flag (bondFields.ts),
+                          and the yield texts (yield.ts: reasons,
                           compounding labels, the YTM key figure and the yield rows)
   api/                    client.ts (ScreenerClient and HttpScreenerClient, the only fetch caller), queries.ts
                           (canonical bonds, facets, bond details and volume series paths), shape.ts (response shape checks), errors.ts
