@@ -4,6 +4,7 @@
 // section links in a bar on top while scrolling, and returns to the screener by Back. An ISIN outside
 // the universe shows the not-found state. axe-core finds no violation on the page in either theme.
 import AxeBuilder from '@axe-core/playwright';
+import positionMiddle from './fixtures/position-middle.json' with { type: 'json' };
 import { expect, originOf, test } from './helpers';
 import { DETAIL_ISIN, openScreener } from './mockApi';
 
@@ -16,7 +17,8 @@ test('I-WEB-16: the row detail opens the bond page, which loads its details and 
   await page.locator('.bond-row, .bond-card > button', { hasText: DETAIL_ISIN }).click();
   await page.getByRole('link', { name: 'View full details →' }).click();
 
-  await expect(page).toHaveURL(`/?bond=${DETAIL_ISIN}`);
+  // The link carries the list it came from, here unfiltered (decision 0018)
+  await expect(page).toHaveURL(`/?bond=${DETAIL_ISIN}&from=list`);
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Example Issuer 001 Limited');
   const detailCalls = traffic.calls.filter((call) => call.endpoint === 'bond');
   expect(detailCalls.map((call) => [call.isin, call.params.toString()])).toEqual([
@@ -209,3 +211,26 @@ for (const width of [360, 1280] as const) {
     }
   });
 }
+
+test('I-WEB-26: Previous and Next fit 360 px with 44 px targets', async ({ page, baseURL }) => {
+  await page.setViewportSize({ width: 360, height: 740 });
+  await openScreener(page, originOf(baseURL), undefined, {
+    path: `/?bond=${DETAIL_ISIN}&from=list`,
+    answer: (call) =>
+      call.endpoint === 'position'
+        ? { body: { ...positionMiddle, isin: DETAIL_ISIN, position: 12345, total: 12345 } }
+        : undefined,
+  });
+  const links = page.locator('.bond-list-nav a');
+  await expect(links).toHaveCount(2);
+  for (let index = 0; index < 2; index += 1) {
+    const box = await links.nth(index).boundingBox();
+    expect(box?.height).toBeGreaterThanOrEqual(44);
+  }
+  const overflow = await page.evaluate(
+    () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+  );
+  expect(overflow).toBeLessThanOrEqual(0);
+  const results = await new AxeBuilder({ page }).analyze();
+  expect(results.violations).toEqual([]);
+});

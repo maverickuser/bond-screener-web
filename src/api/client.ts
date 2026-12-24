@@ -2,19 +2,27 @@
 // same-origin GETs with credentials omitted, answered within 10 seconds, and every failure is an
 // ApiError, except an AbortError from a superseded request and any other unexpected error from
 // fetch, which are rethrown untouched.
-import type { BondDetailView, BondPageView, FacetsView, VolumesView } from '../domain/viewTypes';
+import type {
+  BondDetailView,
+  BondPageView,
+  BondPositionView,
+  FacetsView,
+  VolumesView,
+} from '../domain/viewTypes';
 import { ApiError, errorForStatus, type ApiErrorKind } from './errors';
 import {
   bondDetailUrl,
   bondsUrl,
   facetsUrl,
+  positionUrl,
   volumesUrl,
   type BondDetailRequest,
   type BondsRequest,
   type FacetsRequest,
+  type PositionRequest,
   type VolumesRequest,
 } from './queries';
-import { isBondDetail, isBondPage, isFacets, isVolumes } from './shape';
+import { isBondDetail, isBondPage, isBondPosition, isFacets, isVolumes } from './shape';
 
 /** TIMEOUT_MS is how long a call may take, body included, before it is aborted as a timeout. */
 export const TIMEOUT_MS = 10_000;
@@ -29,6 +37,8 @@ export interface ScreenerClient {
   getBondDetail(request: BondDetailRequest, signal: AbortSignal): Promise<BondDetailView>;
   /** getVolumes returns a bond's or its issuer's volume series, or throws ApiError. */
   getVolumes(request: VolumesRequest, signal: AbortSignal): Promise<VolumesView>;
+  /** getPosition returns a bond's place in the list and its neighbours, or throws ApiError. */
+  getPosition(request: PositionRequest, signal: AbortSignal): Promise<BondPositionView>;
 }
 
 /** FetchFn is the part of fetch the client uses; tests pass a fake. */
@@ -84,6 +94,11 @@ export class HttpScreenerClient implements ScreenerClient {
   /** getVolumes calls GET /v1/screener/bonds/{isin}/volumes with the values that are not defaults. */
   getVolumes(request: VolumesRequest, signal: AbortSignal): Promise<VolumesView> {
     return this.getJson(volumesUrl(request), signal, isVolumes);
+  }
+
+  /** getPosition calls GET /v1/screener/bonds/{isin}/position with the flat list's query. */
+  getPosition(request: PositionRequest, signal: AbortSignal): Promise<BondPositionView> {
+    return this.getJson(positionUrl(request), signal, isBondPosition);
   }
 
   /**

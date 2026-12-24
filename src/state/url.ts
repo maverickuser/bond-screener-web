@@ -29,7 +29,7 @@ import {
   type ScreenerFilters,
 } from '../domain/filters';
 import { DEFAULT_SORT, effectiveOrder, isSortKey, type ScreenerSort } from '../domain/sort';
-import { BOND_PARAM, ISIN_PATTERN } from '../domain/bondPage';
+import { BOND_PARAM, FROM_LIST, FROM_PARAM, ISIN_PATTERN } from '../domain/bondPage';
 
 // The API limits live in domain, so the filter rail refuses the same input this reader drops.
 export {
@@ -176,15 +176,35 @@ export function readFilters(search: string): UrlState {
   return { filters, sort: sortOf(params) };
 }
 
+/** ListContext is the list a bond page was opened from: its filters, sort and canonical query. */
+export interface ListContext extends UrlState {
+  readonly query: string;
+}
+
+/** BondLanding is the bond page a URL opens, with the reader's list when the URL carries it. */
+export interface BondLanding {
+  readonly isin: string;
+  readonly list: ListContext | null;
+}
+
+/** listContext returns the list of a URL with exactly one `from=list` (decision 0018), else null. */
+function listContext(search: string): ListContext | null {
+  if (single(new URLSearchParams(search), FROM_PARAM) !== FROM_LIST) {
+    return null;
+  }
+  const { filters, sort } = readFilters(search);
+  return { filters, sort, query: writeFilters(filters, sort) };
+}
+
 /**
- * readBond returns the ISIN of the bond page a query string opens (`bond=<ISIN>`, decision 0006),
+ * readBond returns the bond page a query string opens (`bond=<ISIN>`, decision 0006), its ISIN
  * upper-cased, or null when there is none, more than one, or one that is not 12 letters or digits.
  */
-export function readBond(search: string): string | null {
+export function readBond(search: string): BondLanding | null {
   const values = new URLSearchParams(search).getAll(BOND_PARAM);
   const [isin] = values;
   return values.length === 1 && isin !== undefined && ISIN_PATTERN.test(isin)
-    ? isin.toUpperCase()
+    ? { isin: isin.toUpperCase(), list: listContext(search) }
     : null;
 }
 

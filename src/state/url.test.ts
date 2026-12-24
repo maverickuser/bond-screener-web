@@ -307,8 +307,8 @@ describe('U-WEB-24 price and credit enhancement in the URL', () => {
 
 describe('readBond (decision 0006)', () => {
   it('reads one 12-letter-or-digit ISIN, upper-cased, and nothing else', () => {
-    expect(readBond('bond=ine831r08076')).toBe('INE831R08076');
-    expect(readBond('?bond=INE831R08076&ratingGrade=AA')).toBe('INE831R08076');
+    expect(readBond('bond=ine831r08076')).toEqual({ isin: 'INE831R08076', list: null });
+    expect(readBond('?bond=INE831R08076&ratingGrade=AA')?.isin).toBe('INE831R08076');
     for (const search of [
       '',
       'bond=',
@@ -319,6 +319,23 @@ describe('readBond (decision 0006)', () => {
       expect(readBond(search), search).toBeNull();
     }
     expect(readBond('bond=INE831R08076&bond=INE831R08076')).toBeNull();
+  });
+});
+
+describe('U-WEB-43: the list context of a bond page URL (decision 0018)', () => {
+  it('has none without exactly one from=list', () => {
+    for (const rest of ['ratingGrade=AA', 'from=other', 'from=list&from=list', 'from=']) {
+      expect(readBond(`bond=INE831R08076&${rest}`)?.list, rest).toBeNull();
+    }
+  });
+
+  it('gives the filters and sort readFilters gives, with their canonical query', () => {
+    const search = 'bond=INE831R08076&from=list&sort=ytm&ratingGrade=AA&utm_source=x&quantity=4';
+    expect(readBond(search)?.list).toEqual({
+      ...readFilters(search),
+      query: 'ratingGrade=AA&sort=ytm',
+    });
+    expect(readBond('bond=INE831R08076&from=list')?.list?.query).toBe('');
   });
 });
 

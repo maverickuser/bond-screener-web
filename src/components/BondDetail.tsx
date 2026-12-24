@@ -30,6 +30,8 @@ export interface HowToBuyLines {
 
 /** BondDetailProps describe the bond whose detail is shown and the id of the detail element. */
 export interface BondDetailProps {
+  /** listQuery is the list's canonical query, carried by "View full details" (decision 0018). */
+  readonly listQuery?: string | undefined;
   readonly bond: BondView;
   readonly id: string;
   /** copyText writes text to the clipboard; without it the card has no Copy button. */
@@ -200,6 +202,7 @@ export function BondDetail({
   howToBuyLines,
   security,
   leadFields = [],
+  listQuery,
 }: BondDetailProps) {
   const lead = bond.rating;
   const notes = defaultNotes(bond);
@@ -322,7 +325,7 @@ export function BondDetail({
       {fields}
       {cashFlow}
       {ratings}
-      <a className="full-details" href={bondHref(bond.isin)}>
+      <a className="full-details" href={bondHref(bond.isin, listQuery)}>
         {FULL_DETAILS_LABEL}
       </a>
     </div>

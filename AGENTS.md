@@ -8,7 +8,7 @@ Only the toolchain, the quality gates, CI, a placeholder app shell, the domain (
 
 A public, read-only single-page app at `https://bonds.kagent.app` that renders the bond screener for Indian corporate bonds and NCDs:
 
-- It is a thin client of data-processing-service's `GET /v1/screener/bonds`, `GET /v1/screener/facets` and, for a bond's own page at `/?bond=<ISIN>` (decision 0006), `GET /v1/screener/bonds/{isin}` with its volume series `GET /v1/screener/bonds/{isin}/volumes` (decision 0007), called same-origin through this repository's CloudFront distribution.
+- It is a thin client of data-processing-service's `GET /v1/screener/bonds`, `GET /v1/screener/facets` and, for a bond's own page at `/?bond=<ISIN>` (decision 0006), `GET /v1/screener/bonds/{isin}` with its volume series `GET /v1/screener/bonds/{isin}/volumes` (decision 0007) and its place in the reader's list with `GET /v1/screener/bonds/{isin}/position` (decision 0018), called same-origin through this repository's CloudFront distribution.
 - Every filter, search, sort, page, group and count comes from the API; the client formats what it returns.
 - It is static: React and Vite build output on S3 behind CloudFront.
 
@@ -18,7 +18,7 @@ It does not filter, sort or count rows itself, compute any money or rate value, 
 
 1. `docs/README.md`: documentation map and authority labels.
 2. `docs/specs/bond-screener-web-lld.md`: the design and source of truth for behaviour. Its sections agree; a contradiction is a defect to fix. `docs/decisions/` explains decisions; each record also updates the LLD.
-3. `docs/plans/implementation-status.md`: verified progress. `docs/plans/active/` holds multi-PR plans in progress (now `docs/plans/active/bond-page-data.md`, `docs/plans/active/yield-price-basis.md` and `docs/plans/active/yield-near-maturity.md`; the completed plans are `docs/plans/completed/bond-screener-webapp.md`, `docs/plans/completed/screener-derived-values.md` and `docs/plans/completed/bond-yield.md`); `docs/plans/tech-debt.md` lists known gaps.
+3. `docs/plans/implementation-status.md`: verified progress. `docs/plans/active/` holds multi-PR plans in progress (now `docs/plans/active/yield-price-basis.md` and `docs/plans/active/yield-near-maturity.md`; the completed plans are `docs/plans/completed/bond-page-data.md`, `docs/plans/completed/bond-screener-webapp.md`, `docs/plans/completed/screener-derived-values.md` and `docs/plans/completed/bond-yield.md`); `docs/plans/tech-debt.md` lists known gaps.
 4. `docs/engineering/testing-strategy.md`: test sizes and the required test-case IDs.
 
 Do not resolve a contradiction between documents by inventing behaviour. Name the conflict and ask one focused question.
@@ -60,12 +60,12 @@ src/
                           statistics text (liquidity.ts), the purchase rows and "In plain words"
                           (plainWords.ts), the empty-state suggestions (suggestions.ts), the
                           glossary terms (glossary.ts), the rating pill's tone (ratingTone.ts),
-                          the How to buy note rule (howToBuy.ts) and the bond page's links,
+                          the How to buy note rule (howToBuy.ts) and the bond page's links, list position text,
                           labels and number check (bondPage.ts), the bond page's data fields and option flag (bondFields.ts),
                           and the yield texts (yield.ts: reasons,
                           compounding labels, the YTM key figure and the yield rows)
   api/                    client.ts (ScreenerClient and HttpScreenerClient, the only fetch caller), queries.ts
-                          (canonical bonds, facets, bond details and volume series paths), shape.ts (response shape checks), errors.ts
+                          (canonical bonds, facets, bond details, volume series and position paths), shape.ts (response shape checks), errors.ts
                           (ApiError kinds), retries.ts (withRetries), contract.test.ts (C-WEB-01: view
                           types equal the generated types)
   api/generated/          readApi.ts, generated from the OpenAPI copy by openapi-typescript; never edit it
@@ -89,7 +89,7 @@ src/
                           that the row's Cash flow section shows; the bond page shows the two apart (PurchaseSummary.tsx)
   app/                    App.tsx (the screener page joining URL, preferences, query lifecycle and
                           components, or the bond page for ?bond=), BondScreen.tsx (the bond
-                          page's details, issuer and volume series calls), RowCashFlowLoader.tsx (the
+                          page's details, issuer, volume series and position calls), RowCashFlowLoader.tsx (the
                           row Cash flow's details calls), VolumeDialog.tsx and useVolumeChart.ts (the chart's calls), hooks.ts (lifecycle state, media queries), deps.ts (injected
                           browser dependencies), mountApp.tsx and the main.tsx entry; styles.css (the
                           site stylesheet: Inter, light and dark palettes, reduced motion, layout,

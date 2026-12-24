@@ -64,6 +64,8 @@ export interface ExpandedGroup {
 export interface ResultsTableProps {
   /** page holds every row loaded so far (bonds, or issuer groups when grouped) and the nextToken. */
   readonly page: BondPageView;
+  /** listQuery is the list's canonical query, for the rows' links to bond pages (decision 0018). */
+  readonly listQuery?: string | undefined;
   readonly columns: readonly ColumnId[];
   /** layout is 'cards' at 700 px or less (AC-19); app decides it from a media query. */
   readonly layout: 'table' | 'cards';
@@ -101,6 +103,7 @@ interface RowContext {
   readonly toggle: (isin: string) => void;
   readonly copyText: ((text: string) => Promise<void>) | undefined;
   readonly renderCashFlow: ((bond: BondView) => ReactNode) | undefined;
+  readonly listQuery: string | undefined;
   readonly onShowVolume: ((bond: BondView, opener: HTMLElement) => void) | undefined;
 }
 
@@ -236,6 +239,7 @@ function BondRow({
       bond={bond}
       id={detailId}
       copyText={ctx.copyText}
+      listQuery={ctx.listQuery}
       cashFlow={ctx.renderCashFlow?.(bond)}
     />
   );
@@ -614,6 +618,7 @@ export function ResultsTable(props: ResultsTableProps) {
     idPrefix,
     copyText: props.copyText,
     renderCashFlow: props.renderCashFlow,
+    listQuery: props.listQuery,
     onShowVolume: props.onShowVolume,
     isOpen: (isin) => openIsins.has(isin),
     toggle: (isin) => {

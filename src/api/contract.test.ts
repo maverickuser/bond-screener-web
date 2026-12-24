@@ -27,6 +27,8 @@ import type {
   VolumesView,
   YouGetBackView,
   BondPageView,
+  BondPositionView,
+  NeighbourView,
   BondYieldView,
   YieldFigureView,
   BondView,
@@ -110,6 +112,12 @@ describe('C-WEB-01: view types and client return types equal the generated types
     expectTypeOf<SharesListed>().toEqualTypeOf<Schemas['ScreenerSharesListed']>();
     expectTypeOf<OptionTermsView>().toEqualTypeOf<Schemas['ScreenerOptionTerms']>();
     expectTypeOf<GuarantorView>().toEqualTypeOf<Schemas['ScreenerGuarantor']>();
+
+    expectTypeOf<NeighbourView>().toEqualTypeOf<Schemas['ScreenerNeighbour']>();
+    expectTypeOf<BondPositionView>().toEqualTypeOf<Schemas['ScreenerBondPosition']>();
+    expectTypeOf<Awaited<ReturnType<ScreenerClient['getPosition']>>>().toEqualTypeOf<
+      Ok200<'getScreenerBondPosition'>
+    >();
 
     expectTypeOf<Awaited<ReturnType<ScreenerClient['listBonds']>>>().toEqualTypeOf<
       Ok200<'listScreenerBonds'>

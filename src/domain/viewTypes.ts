@@ -409,3 +409,21 @@ export interface VolumesView {
   } | null;
   readonly statistics: LiquidityStatisticsView;
 }
+
+/** NeighbourView is the bond before or after a bond in the list (decision 0018). */
+export interface NeighbourView {
+  readonly isin: string;
+  readonly issuerName: string | null;
+}
+
+/** BondPositionView is a bond's place in the list for given filters and sort, as the API sent it. */
+export interface BondPositionView {
+  readonly latestTradeDate: string | null;
+  readonly asOfDate: string;
+  readonly isin: string;
+  /** position is 1-based, or null when the bond does not match the filters. */
+  readonly position: number | null;
+  readonly total: number;
+  readonly previous: NeighbourView | null;
+  readonly next: NeighbourView | null;
+}

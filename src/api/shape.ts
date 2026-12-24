@@ -1,7 +1,13 @@
 // Shape checks of the response bodies (LLD 3.2): every required property of the domain view
 // types is present with its JSON type, so components can render what the client returns. Enum
 // members are checked as strings; W12b checks the view types against the generated types.
-import type { BondDetailView, BondPageView, FacetsView, VolumesView } from '../domain/viewTypes';
+import type {
+  BondDetailView,
+  BondPageView,
+  BondPositionView,
+  FacetsView,
+  VolumesView,
+} from '../domain/viewTypes';
 
 /** Check reports whether a parsed JSON value has a shape. */
 type Check = (value: unknown) => boolean;
@@ -265,6 +271,17 @@ const volumes = shape({
   }),
 });
 
+const neighbour = shape({ isin: text, issuerName: nullable(text) });
+const bondPosition = shape({
+  latestTradeDate: nullable(text),
+  asOfDate: text,
+  isin: text,
+  position: nullable(num),
+  total: num,
+  previous: nullable(neighbour),
+  next: nullable(neighbour),
+});
+
 /** isBondPage reports whether a parsed body has the shape of a bonds page. */
 export function isBondPage(value: unknown): value is BondPageView {
   return bondPage(value);
@@ -283,4 +300,9 @@ export function isBondDetail(value: unknown): value is BondDetailView {
 /** isVolumes reports whether a parsed body has the shape of a volume series. */
 export function isVolumes(value: unknown): value is VolumesView {
   return volumes(value);
+}
+
+/** isBondPosition reports whether a parsed body has the shape of a bond's place in the list. */
+export function isBondPosition(value: unknown): value is BondPositionView {
+  return bondPosition(value);
 }
