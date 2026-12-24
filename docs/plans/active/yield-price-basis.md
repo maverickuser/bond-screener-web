@@ -22,7 +22,7 @@ Mirrored from the lead plan: G1 approved 2026-12-22; G2 approved 2026-12-22; G3 
 
 | Task | Branch | PR | State |
 |---|---|---|---|
-| W-1 | `feat/yield-price-basis-resync` | | committed |
+| W-1 | `feat/yield-price-basis-resync` | [#63](https://github.com/maverickuser/bond-screener-web/pull/63) | in review |
 
 ## Task DAG and merge triggers
 

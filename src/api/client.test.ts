@@ -831,6 +831,8 @@ describe('response shape checks', () => {
       vwapYield: reason,
       calculationVersion: null,
       computedAt: null,
+      priceBasis: null,
+      priceBasisSource: null,
     };
     expect(isBondDetail(detail)).toBe(true);
     expect(isBondDetail({ ...detail, yieldToMaturity: notYet })).toBe(true);
