@@ -22,7 +22,7 @@ Mirrored from the lead plan: G1 approved 2026-12-24; G2 passed 2026-12-24; G3 pa
 
 | Task | Branch | PR | State |
 |---|---|---|---|
-| W-1 | `feat/too-close-to-maturity-text` | | committed |
+| W-1 | `feat/too-close-to-maturity-text` | [#65](https://github.com/maverickuser/bond-screener-web/pull/65) | in review |
 
 ## Task DAG
 
