@@ -150,7 +150,7 @@ wave 13: D-5 (data-processing-service)
 | Task | Branch | PR | State |
 |---|---|---|---|
 | W-1 | `feat/bond-page-data-resync` | [#60](https://github.com/maverickuser/bond-screener-web/pull/60) | in review |
-| W-2a | `feat/bond-page-data-bond-page` | not yet opened | implemented |
+| W-2a | `feat/bond-page-data-bond-page` | [#61](https://github.com/maverickuser/bond-screener-web/pull/61) | in review |
 
 ## Progress log
 
