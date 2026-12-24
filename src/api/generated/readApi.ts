@@ -169,6 +169,26 @@ export interface paths {
         readonly patch?: never;
         readonly trace?: never;
     };
+    readonly "/v1/screener/bonds/{isin}/position": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        /**
+         * Where a bond stands in the flat list for given filters and sort, with its neighbours
+         * @description Since 1.9.0 (decision 0025): for the site's Previous and Next. Takes the list's filters, sort, order and volumePeriod with the list's rules and defaults; groupBy, group, pageToken and any other parameter are 400. total is the list's matching count, equal to the facets' totals.matching for the same filters and copy. A bond outside the list for these filters has a null position and null neighbours. Computed in memory from the serving copy.
+         */
+        readonly get: operations["getScreenerBondPosition"];
+        readonly put?: never;
+        readonly post?: never;
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
     readonly "/v1/screener/facets": {
         readonly parameters: {
             readonly query?: never;
@@ -238,7 +258,7 @@ export interface components {
             readonly field?: string | null;
             /** @description JSONPath for JSON sources. */
             readonly path?: string | null;
-            /** @description Original value before normalization, at most 1,000 characters; omitted when no source value exists. */
+            /** @description Original value before normalization, at most 1,000 characters; omitted when no source value exists or withheld by its contract (since 1.9.0, for the guarantee fields). */
             readonly rawValue?: unknown;
             readonly rawValueTruncated: boolean;
             readonly message: string;
@@ -465,6 +485,59 @@ export interface components {
         readonly ScreenerInterestFrequency: "MONTHLY" | "QUARTERLY" | "HALF_YEARLY" | "YEARLY" | "AT_MATURITY" | "OTHER";
         /** @enum {string} */
         readonly ScreenerStructure: "REGULAR" | "ZERO_COUPON" | "PART_REPAYMENT" | "NOT_KNOWN";
+        /**
+         * @description From the stored tax_free text (since 1.9.0).
+         * @enum {string}
+         */
+        readonly ScreenerTaxTreatment: "TAX_FREE" | "TAXABLE" | "NOT_KNOWN";
+        /**
+         * @description From the issuer's CIN: L is LISTED, U is NOT_LISTED, anything else NOT_KNOWN (since 1.9.0).
+         * @enum {string}
+         */
+        readonly ScreenerSharesListed: "LISTED" | "NOT_LISTED" | "NOT_KNOWN";
+        /** @description A call or put option on record (since 1.9.0): its four texts as stored and the one date its deadline states. */
+        readonly ScreenerOptionTerms: {
+            /**
+             * Format: date
+             * @description The one date the deadline text states; null when it states none or several.
+             */
+            readonly firstDate: string | null;
+            /** @description firstDate is before asOfDate; null without firstDate. */
+            readonly firstDatePassed: boolean | null;
+            readonly dates: string | null;
+            readonly deadline: string | null;
+            readonly notice: string | null;
+            readonly priceBasis: string | null;
+        };
+        /** @description One stored guarantee (since 1.9.0). name, nature and details are sent only for CORPORATE and GOVERNMENT; for PERSONAL and OTHER all three are null, since they may name a person. */
+        readonly ScreenerGuarantor: {
+            /** @enum {string} */
+            readonly kind: "CORPORATE" | "GOVERNMENT" | "PERSONAL" | "OTHER";
+            readonly name: string | null;
+            readonly nature: string | null;
+            readonly percent: number | null;
+            readonly details: string | null;
+        };
+        readonly ScreenerNeighbour: {
+            readonly isin: string;
+            readonly issuerName: string | null;
+        };
+        /** @description A bond's place in the flat list (since 1.9.0, decision 0025). */
+        readonly ScreenerBondPosition: {
+            /** Format: date */
+            readonly latestTradeDate: string | null;
+            /** Format: date */
+            readonly asOfDate: string;
+            readonly isin: string;
+            /** @description 1-based place among the matching bonds; null when the bond does not match. */
+            readonly position: number | null;
+            /** @description The matching bonds: the facets' totals.matching for the same filters. */
+            readonly total: number;
+            /** @description Null at position 1 or without a position. */
+            readonly previous: components["schemas"]["ScreenerNeighbour"] | null;
+            /** @description Null at the last position or without a position. */
+            readonly next: components["schemas"]["ScreenerNeighbour"] | null;
+        };
         /** @enum {string} */
         readonly ScreenerNotch: "AAA" | "AA+" | "AA" | "AA-" | "A+" | "A" | "A-" | "BBB+" | "BBB" | "BBB-" | "BB+" | "BB" | "BB-" | "B+" | "B" | "B-" | "C" | "D";
         /** @description One agency's current rating. As the bond's rating it is the lead rating, chosen by agency preference (CRISIL, ICRA, CARE, INDIA_RATINGS, OTHER) among notched current ratings. */
@@ -518,6 +591,12 @@ export interface components {
             readonly backing: components["schemas"]["ScreenerBacking"];
             readonly repaymentPriority: components["schemas"]["ScreenerRepaymentPriority"];
             readonly issuerType: components["schemas"]["ScreenerIssuerType"];
+            /** @description The latest BSE summary's short name (since 1.9.0). */
+            readonly bseShortName: string | null;
+            /** @description The finest industry level as stored (since 1.9.0). */
+            readonly industry: string | null;
+            readonly taxTreatment: components["schemas"]["ScreenerTaxTreatment"];
+            readonly sharesListed: components["schemas"]["ScreenerSharesListed"];
             /** @description True when any agency's current rating has notch D, whatever the lead rating is. */
             readonly defaultOnRecord: boolean;
             /** @description True when any agency's current rating is marked (CE) or (SO): the rating rests on a guarantee or other credit enhancement (since 1.2.0). */
@@ -637,6 +716,51 @@ export interface components {
             readonly issueDate: string | null;
             /** @description The bond's yield record for its last trade date; never null (since 1.8.0). */
             readonly yieldToMaturity: components["schemas"]["ScreenerBondYield"];
+            /** @description The bond's names (since 1.9.0). */
+            readonly names: {
+                readonly bondName: string | null;
+                readonly bseShortName: string | null;
+                readonly formerIssuerNames: readonly string[];
+            };
+            /** @description The issuer (since 1.9.0); sharesListed is the list row's. */
+            readonly issuer: {
+                readonly cin: string | null;
+                readonly sharesListed: components["schemas"]["ScreenerSharesListed"];
+                readonly nature: string | null;
+                readonly industry: {
+                    readonly macro: string | null;
+                    readonly sector: string | null;
+                    readonly industry: string | null;
+                    readonly basicIndustry: string | null;
+                };
+            };
+            /** @description The issue mode and subscription dates (since 1.9.0). */
+            readonly issue: {
+                readonly mode: string | null;
+                /** Format: date */
+                readonly scheduledOpeningDate: string | null;
+                /** Format: date */
+                readonly scheduledClosingDate: string | null;
+                /** Format: date */
+                readonly actualClosingDate: string | null;
+            };
+            /** @description taxFree follows bond.taxTreatment: true for TAX_FREE, false for TAXABLE, null for NOT_KNOWN (since 1.9.0). */
+            readonly tax: {
+                readonly taxFree: boolean | null;
+                readonly incomeTaxSection: string | null;
+            };
+            /** @description The guarantee status and the guarantors in recording order (since 1.9.0). */
+            readonly guarantee: {
+                readonly status: string | null;
+                readonly guarantors: readonly components["schemas"]["ScreenerGuarantor"][];
+            };
+            /** @description The redemption type and option terms; an option not on record is null (since 1.9.0). */
+            readonly redemption: {
+                readonly type: string | null;
+                readonly defaulted: string | null;
+                readonly callOption: components["schemas"]["ScreenerOptionTerms"] | null;
+                readonly putOption: components["schemas"]["ScreenerOptionTerms"] | null;
+            };
             /** @description The asset cover and what it is measured on; null when not recorded. */
             readonly securityCover: {
                 readonly value: components["schemas"]["Percent"] | null;
@@ -796,12 +920,23 @@ export interface components {
                 readonly seniority: readonly components["schemas"]["ScreenerCount"][];
                 readonly interestFrequency: readonly components["schemas"]["ScreenerCount"][];
                 readonly structure: readonly components["schemas"]["ScreenerCount"][];
+                /** @description Since 1.9.0. */
+                readonly taxTreatment: readonly components["schemas"]["ScreenerCount"][];
+                /** @description Since 1.9.0. */
+                readonly sharesListed: readonly components["schemas"]["ScreenerCount"][];
             };
             /** @description Top 40 issuers by count, plus every selected issuer. */
             readonly issuers: readonly {
                 readonly name: string;
                 readonly count: number;
             }[];
+            /** @description Top 40 finest industry levels by count, plus every selected industry, over every filter except the industry group (since 1.9.0). */
+            readonly industries: readonly {
+                readonly name: string;
+                readonly count: number;
+            }[];
+            /** @description Bonds without an industry over every filter except the industry group (since 1.9.0). */
+            readonly industryNotKnownCount: number;
             readonly couponHistogram: {
                 readonly bins: readonly {
                     readonly from: number;
@@ -884,7 +1019,7 @@ export interface components {
                 readonly "application/problem+json": components["schemas"]["Problem"];
             };
         };
-        /** @description The ISIN is not in the screener's universe (since 1.3.0), or, for an ISSUER volume series, the bond has no issuer name (since 1.4.0). */
+        /** @description The ISIN is not in the screener's universe (since 1.3.0; for a position, not a row of the serving copy, since 1.9.0), or, for an ISSUER volume series, the bond has no issuer name (since 1.4.0). */
         readonly ScreenerNotFound: {
             headers: {
                 readonly "Cache-Control": components["headers"]["ScreenerNoStore"];
@@ -922,7 +1057,7 @@ export interface components {
         readonly Isin: string;
         /** @description Opaque cursor from a previous response's nextToken; may expire. */
         readonly PageToken: string;
-        /** @description Words that must all occur, ignoring case, in the issuer name, ISIN or BSE scrip code. At most 64 characters after trimming, counted in UTF-16 code units. */
+        /** @description Words that must all occur, ignoring case, in the issuer name, ISIN or BSE scrip code, or since 1.9.0 the bond name, the latest BSE short name or a former issuer name. At most 64 characters after trimming, counted in UTF-16 code units. */
         readonly ScreenerQ: string;
         /** @description Exact issuer names; any of them matches. At most 20 distinct names, each 1 to 256 characters, counted in UTF-16 code units. */
         readonly ScreenerIssuer: readonly string[];
@@ -951,6 +1086,14 @@ export interface components {
         readonly ScreenerPriceMax: string;
         /** @description Keeps only credit-enhanced bonds (creditEnhanced true) when true; false does not restrict (since 1.2.0). */
         readonly ScreenerCreditEnhanced: boolean;
+        /** @description Exact finest industry levels; any of them matches, and with industryNotKnown=true so does a bond without one (one filter group, since 1.9.0). At most 20 distinct values, each 1 to 256 characters, counted in UTF-16 code units. */
+        readonly ScreenerIndustry: readonly string[];
+        /** @description Matches bonds without an industry, in the industry group (since 1.9.0). */
+        readonly ScreenerIndustryNotKnown: boolean;
+        /** @description Tax treatments; any of them matches (since 1.9.0). */
+        readonly ScreenerTaxTreatment: readonly components["schemas"]["ScreenerTaxTreatment"][];
+        /** @description Whether the issuer's shares are listed, read from its CIN; any value matches (since 1.9.0). */
+        readonly ScreenerSharesListed: readonly components["schemas"]["ScreenerSharesListed"][];
     };
     requestBodies: never;
     headers: {
@@ -1124,7 +1267,7 @@ export interface operations {
     readonly listScreenerBonds: {
         readonly parameters: {
             readonly query?: {
-                /** @description Words that must all occur, ignoring case, in the issuer name, ISIN or BSE scrip code. At most 64 characters after trimming, counted in UTF-16 code units. */
+                /** @description Words that must all occur, ignoring case, in the issuer name, ISIN or BSE scrip code, or since 1.9.0 the bond name, the latest BSE short name or a former issuer name. At most 64 characters after trimming, counted in UTF-16 code units. */
                 readonly q?: components["parameters"]["ScreenerQ"];
                 /** @description Exact issuer names; any of them matches. At most 20 distinct names, each 1 to 256 characters, counted in UTF-16 code units. */
                 readonly issuer?: components["parameters"]["ScreenerIssuer"];
@@ -1153,6 +1296,14 @@ export interface operations {
                 readonly priceMax?: components["parameters"]["ScreenerPriceMax"];
                 /** @description Keeps only credit-enhanced bonds (creditEnhanced true) when true; false does not restrict (since 1.2.0). */
                 readonly creditEnhanced?: components["parameters"]["ScreenerCreditEnhanced"];
+                /** @description Exact finest industry levels; any of them matches, and with industryNotKnown=true so does a bond without one (one filter group, since 1.9.0). At most 20 distinct values, each 1 to 256 characters, counted in UTF-16 code units. */
+                readonly industry?: components["parameters"]["ScreenerIndustry"];
+                /** @description Matches bonds without an industry, in the industry group (since 1.9.0). */
+                readonly industryNotKnown?: components["parameters"]["ScreenerIndustryNotKnown"];
+                /** @description Tax treatments; any of them matches (since 1.9.0). */
+                readonly taxTreatment?: components["parameters"]["ScreenerTaxTreatment"];
+                /** @description Whether the issuer's shares are listed, read from its CIN; any value matches (since 1.9.0). */
+                readonly sharesListed?: components["parameters"]["ScreenerSharesListed"];
                 readonly sort?: "rating" | "coupon" | "maturity" | "price" | "issuer" | "volume" | "ytm";
                 /** @description Default per sort: rating asc (best first), coupon desc, maturity asc (soonest), price asc, issuer asc, volume desc, ytm desc (highest first; a bond without an available yield is last in both orders, since 1.8.0). */
                 readonly order?: "asc" | "desc";
@@ -1263,10 +1414,10 @@ export interface operations {
             readonly 503: components["responses"]["ScreenerUnavailable"];
         };
     };
-    readonly getScreenerFacets: {
+    readonly getScreenerBondPosition: {
         readonly parameters: {
             readonly query?: {
-                /** @description Words that must all occur, ignoring case, in the issuer name, ISIN or BSE scrip code. At most 64 characters after trimming, counted in UTF-16 code units. */
+                /** @description Words that must all occur, ignoring case, in the issuer name, ISIN or BSE scrip code, or since 1.9.0 the bond name, the latest BSE short name or a former issuer name. At most 64 characters after trimming, counted in UTF-16 code units. */
                 readonly q?: components["parameters"]["ScreenerQ"];
                 /** @description Exact issuer names; any of them matches. At most 20 distinct names, each 1 to 256 characters, counted in UTF-16 code units. */
                 readonly issuer?: components["parameters"]["ScreenerIssuer"];
@@ -1295,6 +1446,86 @@ export interface operations {
                 readonly priceMax?: components["parameters"]["ScreenerPriceMax"];
                 /** @description Keeps only credit-enhanced bonds (creditEnhanced true) when true; false does not restrict (since 1.2.0). */
                 readonly creditEnhanced?: components["parameters"]["ScreenerCreditEnhanced"];
+                /** @description Exact finest industry levels; any of them matches, and with industryNotKnown=true so does a bond without one (one filter group, since 1.9.0). At most 20 distinct values, each 1 to 256 characters, counted in UTF-16 code units. */
+                readonly industry?: components["parameters"]["ScreenerIndustry"];
+                /** @description Matches bonds without an industry, in the industry group (since 1.9.0). */
+                readonly industryNotKnown?: components["parameters"]["ScreenerIndustryNotKnown"];
+                /** @description Tax treatments; any of them matches (since 1.9.0). */
+                readonly taxTreatment?: components["parameters"]["ScreenerTaxTreatment"];
+                /** @description Whether the issuer's shares are listed, read from its CIN; any value matches (since 1.9.0). */
+                readonly sharesListed?: components["parameters"]["ScreenerSharesListed"];
+                readonly sort?: "rating" | "coupon" | "maturity" | "price" | "issuer" | "volume" | "ytm";
+                /** @description Default per sort, as for listScreenerBonds. */
+                readonly order?: "asc" | "desc";
+                /** @description The window the volume sort reads, as for listScreenerBonds. */
+                readonly volumePeriod?: components["schemas"]["ScreenerVolumePeriod"];
+            };
+            readonly header?: never;
+            readonly path: {
+                /** @description 12 letters or digits, either case. */
+                readonly isin: string;
+            };
+            readonly cookie?: never;
+        };
+        readonly requestBody?: never;
+        readonly responses: {
+            /** @description The bond's position, the matching total and its neighbours */
+            readonly 200: {
+                headers: {
+                    readonly "Cache-Control": components["headers"]["ScreenerCacheControl"];
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["ScreenerBondPosition"];
+                };
+            };
+            readonly 400: components["responses"]["ScreenerBadRequest"];
+            readonly 403: components["responses"]["ScreenerForbidden"];
+            readonly 404: components["responses"]["ScreenerNotFound"];
+            readonly 500: components["responses"]["ScreenerServerError"];
+            readonly 503: components["responses"]["ScreenerUnavailable"];
+        };
+    };
+    readonly getScreenerFacets: {
+        readonly parameters: {
+            readonly query?: {
+                /** @description Words that must all occur, ignoring case, in the issuer name, ISIN or BSE scrip code, or since 1.9.0 the bond name, the latest BSE short name or a former issuer name. At most 64 characters after trimming, counted in UTF-16 code units. */
+                readonly q?: components["parameters"]["ScreenerQ"];
+                /** @description Exact issuer names; any of them matches. At most 20 distinct names, each 1 to 256 characters, counted in UTF-16 code units. */
+                readonly issuer?: components["parameters"]["ScreenerIssuer"];
+                readonly ratingGrade?: components["parameters"]["ScreenerRatingGrade"];
+                /** @description Rated by any of these agency groups (any notched current rating), not only the lead rating's. */
+                readonly ratingAgency?: components["parameters"]["ScreenerRatingAgency"];
+                /** @description Percent, 0 to 16 in steps of 0.25. */
+                readonly couponMin?: components["parameters"]["ScreenerCouponMin"];
+                /** @description Percent, 0 to 16 in steps of 0.25; 16 means no upper bound. */
+                readonly couponMax?: components["parameters"]["ScreenerCouponMax"];
+                /** @description Years from today (IST), 0 to 10 in steps of 0.25. */
+                readonly maturityMinYears?: components["parameters"]["ScreenerMaturityMinYears"];
+                /** @description Years from today (IST), 0 to 10 in steps of 0.25; 10 means no upper bound. */
+                readonly maturityMaxYears?: components["parameters"]["ScreenerMaturityMaxYears"];
+                readonly includeMatured?: components["parameters"]["ScreenerIncludeMatured"];
+                readonly issuerType?: components["parameters"]["ScreenerIssuerType"];
+                readonly security?: components["parameters"]["ScreenerSecurity"];
+                readonly seniority?: components["parameters"]["ScreenerSeniority"];
+                readonly interestFrequency?: components["parameters"]["ScreenerInterestFrequency"];
+                readonly structure?: components["parameters"]["ScreenerStructure"];
+                /** @description Leaves out recorded defaults, bonds for which any agency's current rating is D, even when the lead rating is not. */
+                readonly hideDefaults?: components["parameters"]["ScreenerHideDefaults"];
+                /** @description Lowest latest BSE close price of one bond, in rupees, inclusive (since 1.2.0). Bonds without a close price are left out while either price bound is set. */
+                readonly priceMin?: components["parameters"]["ScreenerPriceMin"];
+                /** @description Highest latest BSE close price of one bond, in rupees, inclusive (since 1.2.0). Must not be below priceMin. */
+                readonly priceMax?: components["parameters"]["ScreenerPriceMax"];
+                /** @description Keeps only credit-enhanced bonds (creditEnhanced true) when true; false does not restrict (since 1.2.0). */
+                readonly creditEnhanced?: components["parameters"]["ScreenerCreditEnhanced"];
+                /** @description Exact finest industry levels; any of them matches, and with industryNotKnown=true so does a bond without one (one filter group, since 1.9.0). At most 20 distinct values, each 1 to 256 characters, counted in UTF-16 code units. */
+                readonly industry?: components["parameters"]["ScreenerIndustry"];
+                /** @description Matches bonds without an industry, in the industry group (since 1.9.0). */
+                readonly industryNotKnown?: components["parameters"]["ScreenerIndustryNotKnown"];
+                /** @description Tax treatments; any of them matches (since 1.9.0). */
+                readonly taxTreatment?: components["parameters"]["ScreenerTaxTreatment"];
+                /** @description Whether the issuer's shares are listed, read from its CIN; any value matches (since 1.9.0). */
+                readonly sharesListed?: components["parameters"]["ScreenerSharesListed"];
                 /** @description Limits the issuers list to names containing this text, ignoring case. At most 64 characters, counted in UTF-16 code units. */
                 readonly issuerSearch?: string;
             };

@@ -48,7 +48,11 @@
     "issuerType": "GOVERNMENT_PSU",
     "defaultOnRecord": false,
     "creditEnhanced": false,
-    "ytm": { "value": null, "percent": null, "reason": "OUT_OF_RANGE" }
+    "ytm": { "value": null, "percent": null, "reason": "OUT_OF_RANGE" },
+    "bseShortName": "1EXL28",
+    "industry": "Housing Finance Company",
+    "taxTreatment": "TAXABLE",
+    "sharesListed": "NOT_LISTED"
   },
   "lastTradeAgeDays": 1,
   "priceStale": false,
@@ -176,5 +180,41 @@
       "comparedWithYouPay": "MORE",
       "by": 14460
     }
+  },
+  "names": {
+    "bondName": null,
+    "bseShortName": "1EXL28",
+    "formerIssuerNames": []
+  },
+  "issuer": {
+    "cin": null,
+    "sharesListed": "NOT_LISTED",
+    "nature": null,
+    "industry": {
+      "macro": "Financial Services",
+      "sector": "Financial Services",
+      "industry": "Finance",
+      "basicIndustry": "Housing Finance Company"
+    }
+  },
+  "issue": {
+    "mode": null,
+    "scheduledOpeningDate": null,
+    "scheduledClosingDate": null,
+    "actualClosingDate": null
+  },
+  "tax": {
+    "taxFree": false,
+    "incomeTaxSection": null
+  },
+  "guarantee": {
+    "status": null,
+    "guarantors": []
+  },
+  "redemption": {
+    "type": null,
+    "defaulted": null,
+    "callOption": null,
+    "putOption": null
   }
 }

@@ -48,7 +48,11 @@
     "issuerType": "GOVERNMENT_PSU",
     "defaultOnRecord": false,
     "creditEnhanced": false,
-    "ytm": { "value": null, "percent": null, "reason": "NO_PRICE" }
+    "ytm": { "value": null, "percent": null, "reason": "NO_PRICE" },
+    "bseShortName": "104EXL28",
+    "industry": "Non-Banking Financial Company (NBFC)",
+    "taxTreatment": "TAXABLE",
+    "sharesListed": "NOT_KNOWN"
   },
   "lastTradeAgeDays": 8,
   "priceStale": true,
@@ -140,5 +144,41 @@
     "youReceive": null,
     "youEarn": null,
     "youGetBack": null
+  },
+  "names": {
+    "bondName": null,
+    "bseShortName": "104EXL28",
+    "formerIssuerNames": []
+  },
+  "issuer": {
+    "cin": null,
+    "sharesListed": "NOT_KNOWN",
+    "nature": null,
+    "industry": {
+      "macro": "Financial Services",
+      "sector": "Financial Services",
+      "industry": "Finance",
+      "basicIndustry": "Non-Banking Financial Company (NBFC)"
+    }
+  },
+  "issue": {
+    "mode": null,
+    "scheduledOpeningDate": null,
+    "scheduledClosingDate": null,
+    "actualClosingDate": null
+  },
+  "tax": {
+    "taxFree": false,
+    "incomeTaxSection": null
+  },
+  "guarantee": {
+    "status": null,
+    "guarantors": []
+  },
+  "redemption": {
+    "type": null,
+    "defaulted": null,
+    "callOption": null,
+    "putOption": null
   }
 }

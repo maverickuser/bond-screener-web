@@ -1,0 +1,12 @@
+{
+  "latestTradeDate": "2026-11-27",
+  "asOfDate": "2026-11-28",
+  "isin": "INE001T07001",
+  "position": 1,
+  "total": 60,
+  "previous": null,
+  "next": {
+    "isin": "INE002T07002",
+    "issuerName": "Example Issuer 002 Limited"
+  }
+}

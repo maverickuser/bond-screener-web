@@ -19,7 +19,7 @@ export const FIXTURES_DIR = 'tests/e2e/fixtures';
  * FIXTURE_OPERATIONS map a fixture's file-name prefix to the operation and status it answers:
  * bonds, issuer groups and a group's expansion are listScreenerBonds bodies, facets are
  * getScreenerFacets bodies, and one bond's details (decision 0006) getScreenerBondDetail bodies,
- * all with status 200.
+ * and a bond's place in the list (decision 0018) getScreenerBondPosition bodies, all with status 200.
  */
 export const FIXTURE_OPERATIONS = [
   { prefix: 'bonds-', operationId: 'listScreenerBonds', status: '200' },
@@ -28,6 +28,7 @@ export const FIXTURE_OPERATIONS = [
   { prefix: 'facets', operationId: 'getScreenerFacets', status: '200' },
   { prefix: 'bond-detail', operationId: 'getScreenerBondDetail', status: '200' },
   { prefix: 'volumes', operationId: 'getScreenerVolumes', status: '200' },
+  { prefix: 'position-', operationId: 'getScreenerBondPosition', status: '200' },
 ];
 
 /** SCHEMA_ID is the id under which the OpenAPI document is added to Ajv. */

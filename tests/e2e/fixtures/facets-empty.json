@@ -146,9 +146,21 @@
         "value": "NOT_KNOWN",
         "count": 0
       }
+    ],
+    "taxTreatment": [
+      { "value": "TAX_FREE", "count": 0 },
+      { "value": "TAXABLE", "count": 0 },
+      { "value": "NOT_KNOWN", "count": 0 }
+    ],
+    "sharesListed": [
+      { "value": "LISTED", "count": 0 },
+      { "value": "NOT_LISTED", "count": 0 },
+      { "value": "NOT_KNOWN", "count": 0 }
     ]
   },
   "issuers": [],
+  "industries": [],
+  "industryNotKnownCount": 0,
   "couponHistogram": {
     "bins": [
       {

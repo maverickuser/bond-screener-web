@@ -71,6 +71,10 @@ const bond = shape({
   defaultOnRecord: flag,
   creditEnhanced: flag,
   ytm: yieldFigure,
+  bseShortName: nullable(text),
+  industry: nullable(text),
+  taxTreatment: text,
+  sharesListed: text,
 });
 const gradeNotch = shape({ grade: text, notch: text });
 const group = shape({
@@ -112,8 +116,12 @@ const facets = shape({
     seniority: counts,
     interestFrequency: counts,
     structure: counts,
+    taxTreatment: counts,
+    sharesListed: counts,
   }),
   issuers: listOf(shape({ name: text, count: num })),
+  industries: listOf(shape({ name: text, count: num })),
+  industryNotKnownCount: num,
   couponHistogram: shape({
     bins: listOf(shape({ from: num, to: nullable(num), count: num })),
     unknownCount: num,
@@ -131,6 +139,21 @@ const facets = shape({
 });
 
 const amounts = shape({ interest: nullable(num), principal: nullable(num), total: nullable(num) });
+const optionTerms = shape({
+  firstDate: nullable(text),
+  firstDatePassed: nullable(flag),
+  dates: nullable(text),
+  deadline: nullable(text),
+  notice: nullable(text),
+  priceBasis: nullable(text),
+});
+const guarantor = shape({
+  kind: text,
+  name: nullable(text),
+  nature: nullable(text),
+  percent: nullable(num),
+  details: nullable(text),
+});
 const bondDetail = shape({
   latestTradeDate: nullable(text),
   asOfDate: text,
@@ -157,6 +180,36 @@ const bondDetail = shape({
     vwapYield: yieldFigure,
     calculationVersion: nullable(num),
     computedAt: nullable(text),
+  }),
+  names: shape({
+    bondName: nullable(text),
+    bseShortName: nullable(text),
+    formerIssuerNames: listOf(text),
+  }),
+  issuer: shape({
+    cin: nullable(text),
+    sharesListed: text,
+    nature: nullable(text),
+    industry: shape({
+      macro: nullable(text),
+      sector: nullable(text),
+      industry: nullable(text),
+      basicIndustry: nullable(text),
+    }),
+  }),
+  issue: shape({
+    mode: nullable(text),
+    scheduledOpeningDate: nullable(text),
+    scheduledClosingDate: nullable(text),
+    actualClosingDate: nullable(text),
+  }),
+  tax: shape({ taxFree: nullable(flag), incomeTaxSection: nullable(text) }),
+  guarantee: shape({ status: nullable(text), guarantors: listOf(guarantor) }),
+  redemption: shape({
+    type: nullable(text),
+    defaulted: nullable(text),
+    callOption: nullable(optionTerms),
+    putOption: nullable(optionTerms),
   }),
   securityCover: nullable(shape({ value: nullable(percent), basis: nullable(text) })),
   collateralAssets: listOf(

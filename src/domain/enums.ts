@@ -87,3 +87,11 @@ export type YieldReason = (typeof YIELD_REASONS)[number];
 export const YIELD_COMPOUNDINGS = ['MONTHLY', 'QUARTERLY', 'HALF_YEARLY', 'YEARLY'] as const;
 /** YieldCompounding is one street yield compounding frequency; not the payout frequency. */
 export type YieldCompounding = (typeof YIELD_COMPOUNDINGS)[number];
+
+/** TAX_TREATMENTS is a bond's tax treatment (ScreenerTaxTreatment, decision 0018). */
+export const TAX_TREATMENTS = ['TAX_FREE', 'TAXABLE', 'NOT_KNOWN'] as const;
+export type TaxTreatment = (typeof TAX_TREATMENTS)[number];
+
+/** SHARES_LISTED is whether the issuer's shares are listed (ScreenerSharesListed). */
+export const SHARES_LISTED = ['LISTED', 'NOT_LISTED', 'NOT_KNOWN'] as const;
+export type SharesListed = (typeof SHARES_LISTED)[number];

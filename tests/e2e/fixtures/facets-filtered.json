@@ -146,6 +146,16 @@
         "value": "NOT_KNOWN",
         "count": 0
       }
+    ],
+    "taxTreatment": [
+      { "value": "TAX_FREE", "count": 1 },
+      { "value": "TAXABLE", "count": 7 },
+      { "value": "NOT_KNOWN", "count": 2 }
+    ],
+    "sharesListed": [
+      { "value": "LISTED", "count": 4 },
+      { "value": "NOT_LISTED", "count": 4 },
+      { "value": "NOT_KNOWN", "count": 2 }
     ]
   },
   "issuers": [
@@ -190,6 +200,11 @@
       "count": 1
     }
   ],
+  "industries": [
+    { "name": "Non-Banking Financial Company (NBFC)", "count": 6 },
+    { "name": "Housing Finance Company", "count": 2 }
+  ],
+  "industryNotKnownCount": 2,
   "couponHistogram": {
     "bins": [
       {

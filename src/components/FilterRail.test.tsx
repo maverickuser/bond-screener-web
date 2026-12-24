@@ -42,11 +42,15 @@ const FACETS: FacetsView = {
     seniority: counted(REPAYMENT_PRIORITIES),
     interestFrequency: counted(INTEREST_FREQUENCIES),
     structure: counted(STRUCTURES),
+    taxTreatment: [],
+    sharesListed: [],
   },
   issuers: [
     { name: 'Muthoot Finance Limited', count: 1250 },
     { name: 'Tata Capital Limited', count: 0 },
   ],
+  industries: [],
+  industryNotKnownCount: 0,
   couponHistogram: {
     bins: Array.from({ length: 32 }, (_, i) => ({
       from: i / 2,

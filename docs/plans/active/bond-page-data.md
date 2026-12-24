@@ -149,6 +149,7 @@ wave 13: D-5 (data-processing-service)
 
 | Task | Branch | PR | State |
 |---|---|---|---|
+| W-1 | `feat/bond-page-data-resync` | [#60](https://github.com/maverickuser/bond-screener-web/pull/60) | in review |
 
 ## Progress log
 
@@ -158,3 +159,4 @@ wave 13: D-5 (data-processing-service)
 - 2026-12-22: task DAG written in the lead plan (W-2 split into W-2a and W-2b); G3 pending.
 - 2026-12-22: task DAG revised after G3 critique round 1 (C10, C12; stored-preferences rule added).
 - 2026-12-22: G3 approved by the owner. Rebased onto `main` after web PR #56 (`bs-prefs` v2) merged.
+- 2026-12-24: W-1 implemented. The copy is data-processing-service's `7f96a61` (read OpenAPI 1.9.0), not its current `origin/main`, which has 1.10.0 (the yield-price-basis resync's). Live list, facets, details and position calls through `bonds.kagent.app` answered with the 1.9.0 properties.
