@@ -38,6 +38,7 @@ describe('U-WEB-18 SearchBox', () => {
     const onChange = renderBox(emptyFilters());
 
     expect(input().maxLength).toBe(64);
+    expect(input().placeholder).toBe('Search bond name, issuer, ISIN or BSE code');
     fireEvent.change(input(), { target: { value: 'b'.repeat(MAX_SEARCH_LENGTH) } });
     fireEvent.change(input(), { target: { value: 'b'.repeat(MAX_SEARCH_LENGTH + 1) } });
 
