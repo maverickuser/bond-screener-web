@@ -257,6 +257,36 @@ describe('U-WEB-14 ResultsTable headers', () => {
     expect(cells).toContain('Too close to maturity');
   });
 
+  it('U-WEB-54: a bond with no payment schedule says "Not applicable" with a mark that keeps the row shut', () => {
+    const none = { value: null, percent: null, reason: 'NO_CASH_FLOWS' as const };
+    for (const layout of ['table', 'cards'] as const) {
+      renderTable({ layout, page: page([bond('INE00000000D', { ytm: none })]) });
+      expect(document.body.textContent).toContain('Not applicable');
+      const mark = screen.getByRole('button', { name: /^Not applicable: .*INE00000000D$/ });
+      const row = screen.getByRole('button', { name: /^Issuer INE00000000D/, expanded: false });
+
+      // A native button turns Enter and Space into this click
+      fireEvent.click(mark);
+      const popover = screen.getByRole('dialog', { name: 'Not applicable' });
+      expect(popover.textContent).toContain('NSDL lists no upcoming payment schedule');
+      fireEvent.click(popover.firstElementChild as Element);
+      fireEvent.keyDown(popover, { key: 'Escape' });
+
+      expect(row.getAttribute('aria-expanded')).toBe('false');
+      expect(document.activeElement).toBe(mark);
+      cleanup();
+    }
+  });
+
+  it('U-WEB-54: other reasons have no mark', () => {
+    renderTable({
+      page: page([
+        bond('INE00000000E', { ytm: { value: null, percent: null, reason: 'NO_PRICE' } }),
+      ]),
+    });
+    expect(screen.queryByRole('button', { name: /^Not applicable/ })).toBeNull();
+  });
+
   it('marks only the sorted header with aria-sort, in its true direction', () => {
     const props = renderTable({ sort: { key: 'coupon' } });
 

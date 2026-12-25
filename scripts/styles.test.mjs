@@ -105,6 +105,7 @@ const BACKGROUNDS = {
   '.bond-detail': ['text', 'surface'],
   '.tag-default': ['danger', 'danger-bg'],
   '.notice-warn': ['warn-text', 'warn-bg'],
+  '.info-warn .info-button': ['warn-text', 'warn-bg'],
   '.notice-info': ['text', 'info-bg'],
   '.glossary-backdrop': [null, 'backdrop'],
   '.glossary': ['text', 'bg'],

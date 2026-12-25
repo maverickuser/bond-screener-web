@@ -239,3 +239,65 @@ for (const theme of ['light', 'dark'] as const) {
     expect(results.violations).toEqual([]);
   });
 }
+
+for (const theme of ['light', 'dark'] as const) {
+  test(`I-WEB-31: a bond with no payment schedule says "Not applicable", in the ${theme} theme`, async ({
+    page,
+    baseURL,
+  }) => {
+    await page.emulateMedia({ colorScheme: theme });
+    const items = FIXTURES.bondsTooClose.items.map((item) => ({
+      ...item,
+      ytm: none('NO_CASH_FLOWS'),
+    }));
+    await openScreener(page, originOf(baseURL), undefined, {
+      answer: (call) =>
+        call.endpoint === 'bonds' ? { body: { ...FIXTURES.bondsTooClose, items } } : undefined,
+    });
+    const row = page.locator('.bond-row').last();
+    const mark = row.locator('td.col-ytm .info-button');
+    const popover = row.locator('.info-popover');
+    await expect(row.locator('td.col-ytm .cell-main')).toHaveText('Not applicable');
+
+    await mark.click();
+    await expect(popover).toContainText('NSDL lists no upcoming payment schedule');
+    await expect(popover).toBeInViewport({ ratio: 1 });
+    const results = await new AxeBuilder({ page }).analyze();
+    expect(results.violations).toEqual([]);
+    await page.keyboard.press('Escape');
+    await expect(mark).toBeFocused();
+    await page.keyboard.press('Enter');
+    await expect(popover).toBeVisible();
+    await page.keyboard.press('Escape');
+    await page.keyboard.press('Space');
+    await expect(popover).toBeVisible();
+    await expect(page.locator('.detail-row')).toHaveCount(0);
+  });
+
+  test(`I-WEB-31: the bond page says "Not applicable" with its reason, in the ${theme} theme`, async ({
+    page,
+    baseURL,
+  }) => {
+    await page.emulateMedia({ colorScheme: theme });
+    const body = {
+      ...FIXTURES.bondDetailTooClose,
+      yieldToMaturity: {
+        ...FIXTURES.bondDetailTooClose.yieldToMaturity,
+        reason: 'NO_CASH_FLOWS',
+        xirr: none('NO_CASH_FLOWS'),
+        streetYield: none('NO_CASH_FLOWS'),
+        vwapYield: none('NO_CASH_FLOWS'),
+      },
+    };
+    await openBond(page, originOf(baseURL), body.bond.isin, body);
+    const first = page.locator('.bond-key > div').first();
+    await expect(first.locator('dd')).toContainText('Not applicable');
+    await first.locator('dd .info-button').click();
+    await expect(first.locator('dd .info-popover')).toContainText(
+      "so a yield can't be worked out.",
+    );
+    await expect(first.locator('dd .info-popover')).toBeInViewport({ ratio: 1 });
+    const results = await new AxeBuilder({ page }).analyze();
+    expect(results.violations).toEqual([]);
+  });
+}

@@ -8,7 +8,9 @@ import {
   figureText,
   yieldDetailRows,
   yieldPercentText,
+  reasonMarkName,
   yieldReasonLong,
+  yieldReasonMark,
   yieldReasonShort,
   YIELD_COMPOUNDING_LABELS,
   YIELD_REASON_TEXT,
@@ -169,6 +171,7 @@ describe('U-WEB-37 YTM key figure and details rows', () => {
   it('shows the percent with the price date when the yield is available', () => {
     expect(ytmKeyFigure(detail(AVAILABLE))).toEqual({
       main: '7.69%',
+      mark: null,
       sub: 'Price of 27 Nov 2026',
       emphasised: false,
       explanation: null,
@@ -210,6 +213,7 @@ describe('U-WEB-37 YTM key figure and details rows', () => {
   it('shows the short reason, with no number and the long reason for the popover, when unavailable', () => {
     expect(ytmKeyFigure(detail(UNAVAILABLE))).toEqual({
       main: 'Unusual price',
+      mark: null,
       sub: null,
       emphasised: false,
       explanation: yieldReasonLong('OUT_OF_RANGE'),
@@ -217,7 +221,9 @@ describe('U-WEB-37 YTM key figure and details rows', () => {
     for (const reason of YIELD_REASONS) {
       const key = ytmKeyFigure(detail({ ...UNAVAILABLE, reason }));
       expect(key.main, reason).toBe(YIELD_REASON_TEXT[reason].short);
-      expect(key.explanation, reason).toBe(YIELD_REASON_TEXT[reason].long);
+      // A marked reason's long text is in its mark, and the popover keeps the topic's (decision 0022)
+      const { long } = YIELD_REASON_TEXT[reason];
+      expect(key.mark?.text ?? key.explanation, reason).toBe(long);
       expect(key.main, reason).not.toMatch(/[0-9]/);
     }
   });
@@ -316,5 +322,30 @@ describe('U-WEB-38 thin client for yields', () => {
     expect(ytmKeyFigure(detail(availableWithReason)).main).toBe('Matured');
     const unavailableWithPercent = { ...UNAVAILABLE, xirr: figure(7.69) };
     expect(ytmKeyFigure(detail(unavailableWithPercent)).main).toBe('Unusual price');
+  });
+});
+
+describe('U-WEB-54 Not applicable', () => {
+  const text =
+    "NSDL lists no upcoming payment schedule for this bond, so a yield can't be worked out.";
+
+  it('marks only NO_CASH_FLOWS, with its short text as the title', () => {
+    expect(yieldReasonShort('NO_CASH_FLOWS')).toBe('Not applicable');
+    expect(yieldReasonLong('NO_CASH_FLOWS')).toBe(text);
+    expect(YIELD_REASONS.filter((reason) => yieldReasonMark(reason) !== null)).toEqual([
+      'NO_CASH_FLOWS',
+    ]);
+    expect(yieldReasonMark('NO_CASH_FLOWS')).toEqual({ title: 'Not applicable', text });
+    expect(yieldReasonMark(null)).toBeNull();
+    expect(yieldReasonMark('SOMETHING_NEW')).toBeNull();
+  });
+
+  it('names a mark after its bond', () => {
+    expect(reasonMarkName('Not applicable', { issuerName: 'Acme', isin: 'X' })).toBe(
+      'Not applicable: Acme, X',
+    );
+    expect(reasonMarkName('Not applicable', { issuerName: null, isin: 'X' })).toBe(
+      'Not applicable: X',
+    );
   });
 });

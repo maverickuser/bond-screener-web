@@ -20,6 +20,17 @@ const MINUS_SIGN = '\u2212';
 interface YieldText {
   readonly short: string;
   readonly long: string;
+  /**
+   * marked adds an info mark beside the short text, holding the long text (decision 0022). Set it on
+   * a reason's entry to give that reason one.
+   */
+  readonly marked?: true;
+}
+
+/** ReasonMark is what a marked reason's info mark shows: its title and text. */
+export interface ReasonMark {
+  readonly title: string;
+  readonly text: string;
 }
 
 /**
@@ -36,8 +47,9 @@ export const YIELD_REASON_TEXT: Readonly<Record<YieldReason, YieldText>> = {
     long: 'The bond has matured, so it has no yield.',
   },
   NO_CASH_FLOWS: {
-    short: 'Not yet from NSDL',
-    long: "NSDL has not yet published this bond's payments.",
+    short: 'Not applicable',
+    long: "NSDL lists no upcoming payment schedule for this bond, so a yield can't be worked out.",
+    marked: true,
   },
   MISSING_FUTURE_AMOUNTS: {
     short: 'Not yet published',
@@ -99,6 +111,23 @@ export function yieldReasonLong(reason: string): string | null {
   return textOf(reason)?.long ?? null;
 }
 
+/** yieldReasonMark returns the info mark of a marked reason, or null for any other value. */
+export function yieldReasonMark(reason: string | null): ReasonMark | null {
+  const text = reason === null ? null : textOf(reason);
+  return text?.marked === true ? { title: text.short, text: text.long } : null;
+}
+
+/** ytmMark returns the row's YTM mark: null with a percent, or for an unmarked reason. */
+export function ytmMark(bond: Pick<BondView, 'ytm'>): ReasonMark | null {
+  return bond.ytm.percent === null ? yieldReasonMark(bond.ytm.reason) : null;
+}
+
+/** reasonMarkName names a mark's button after its bond, so the marks in a list are told apart. */
+export function reasonMarkName(title: string, bond: Pick<BondView, 'isin' | 'issuerName'>): string {
+  const name = bond.issuerName === null ? bond.isin : `${bond.issuerName}, ${bond.isin}`;
+  return `${title}: ${name}`;
+}
+
 /** compoundingLabel returns the compounding's own label, or null when the API sent none. */
 export function compoundingLabel(compounding: YieldCompounding | null): string | null {
   return compounding === null ? null : YIELD_COMPOUNDING_LABELS[compounding];
@@ -156,6 +185,8 @@ export interface YtmKeyFigure {
   readonly emphasised: boolean;
   /** explanation is the long reason text for the popover when the yield is unavailable, else null. */
   readonly explanation: string | null;
+  /** mark is a marked reason's info mark beside the figure; the popover then stays the topic's. */
+  readonly mark: ReasonMark | null;
 }
 
 /**
@@ -169,11 +200,10 @@ export function ytmKeyFigure(
 ): YtmKeyFigure {
   const yieldRecord = detail.yieldToMaturity;
   if (yieldRecord.status === 'UNAVAILABLE') {
-    const { main, long } = figureText({
-      percent: null,
-      reason: yieldRecord.reason ?? yieldRecord.xirr.reason,
-    });
-    return { main, sub: null, emphasised: false, explanation: long };
+    const reason = yieldRecord.reason ?? yieldRecord.xirr.reason;
+    const { main, long } = figureText({ percent: null, reason });
+    const mark = yieldReasonMark(reason);
+    return { main, sub: null, emphasised: false, explanation: mark === null ? long : null, mark };
   }
   const { main, long } = figureText(yieldRecord.xirr);
   const stale = detail.priceStale === true;
@@ -188,7 +218,14 @@ export function ytmKeyFigure(
           : `${sub}, ${daysAgoText(yieldRecord.priceAgeDays)}`;
     }
   }
-  return { main, sub, emphasised: stale && sub !== null, explanation: long };
+  const mark = long === null ? null : yieldReasonMark(yieldRecord.xirr.reason);
+  return {
+    main,
+    sub,
+    emphasised: stale && sub !== null,
+    explanation: mark === null ? long : null,
+    mark,
+  };
 }
 
 /** YieldRow is one Bond details row: its label, value and, for a missing figure, the long reason. */

@@ -25,7 +25,7 @@ import { agencyText, ratingText } from '../domain/cells';
 import type { TopicId } from '../domain/explanations';
 import { BACKING_LABELS, INTEREST_FREQUENCY_LABELS } from '../domain/labels';
 import { maturedLine, priceAgeLine, thinTradingLine } from '../domain/priceAge';
-import { yieldDetailRows, ytmKeyFigure } from '../domain/yield';
+import { reasonMarkName, yieldDetailRows, ytmKeyFigure, type ReasonMark } from '../domain/yield';
 import type {
   AmountsView,
   BondDetailView,
@@ -35,6 +35,7 @@ import type {
 } from '../domain/viewTypes';
 import { BondDetail, type HowToBuyLines } from './BondDetail';
 import { InfoButton } from './InfoButton';
+import { InfoMark } from './InfoMark';
 import { PlainWords, PurchaseSummary } from './PurchaseSummary';
 import { QuantityBox } from './QuantityBox';
 import { RatingPill } from './RatingPill';
@@ -325,6 +326,7 @@ function KeyFigure({
   emphasised = false,
   explanation = null,
   flags = [],
+  mark = null,
 }: {
   readonly label: string;
   readonly topic: TopicId;
@@ -336,6 +338,8 @@ function KeyFigure({
   readonly explanation?: string | null;
   /** flags are further lines under the value: the option flags under the YTM. */
   readonly flags?: readonly string[];
+  /** mark is an info mark beside the value, with its button's accessible name. */
+  readonly mark?: (ReasonMark & { readonly label: string }) | null;
 }) {
   return (
     <div>
@@ -344,6 +348,12 @@ function KeyFigure({
       </dt>
       <dd>
         {value}
+        {mark !== null && (
+          <>
+            {' '}
+            <InfoMark label={mark.label} title={mark.title} text={mark.text} placement="panel" />
+          </>
+        )}
         {sub !== null && (
           <small className={emphasised ? 'key-figure-stale' : undefined}>
             {emphasised ? <strong>{sub}</strong> : sub}
@@ -379,6 +389,9 @@ function KeyFigures({ detail }: { readonly detail: BondDetailView }) {
         emphasised={ytm.emphasised}
         explanation={ytm.explanation}
         flags={flags}
+        mark={
+          ytm.mark === null ? null : { ...ytm.mark, label: reasonMarkName(ytm.mark.title, bond) }
+        }
       />
       <KeyFigure
         label="Rating"

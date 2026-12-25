@@ -449,6 +449,45 @@ button[aria-disabled='true'] {
   vertical-align: middle;
 }
 
+/* A mark placed as a panel (decisions 0021, 0022): a larger target, and its popover fixed at the
+   foot of the window, so a scrolling table cannot clip it. */
+.info-mark .info-button {
+  position: relative;
+  width: 1.5rem;
+  height: 1.5rem;
+}
+
+.info .info-popover.info-panel {
+  position: fixed;
+  top: auto;
+  right: auto;
+  bottom: 1rem;
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(22rem, 90vw);
+  min-width: 0;
+  max-height: 50vh;
+  overflow-y: auto;
+  font-size: var(--text-sm);
+  font-weight: 400;
+  text-align: left;
+  white-space: normal;
+}
+
+.info-warn .info-button,
+.info-warn .info-popover {
+  background: var(--warn-bg);
+  color: var(--warn-text);
+}
+
+@media (pointer: coarse) {
+  .info-mark .info-button::after {
+    content: '';
+    position: absolute;
+    inset: -0.625rem;
+  }
+}
+
 .histogram-label {
   position: absolute;
   width: 1px;
