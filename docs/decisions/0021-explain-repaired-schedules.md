@@ -22,5 +22,5 @@ The site's info button takes a fixed topic, and its popover is placed beside the
 ## Consequences
 
 - LLD 3.1, 4.2, 5 and 11; tests U-WEB-50 to U-WEB-53, I-WEB-29 and I-WEB-30, with U-WEB-36, C-WEB-01 and C-WEB-02 extended.
-- Resync to the read OpenAPI version that adds the fields (1.12.0 expected). `scheduleNote` and `repair` are required by the shape checks, so the site ships only after the live API sends them, and before data-processing-service first writes a repair or the new reason.
+- Resync to read OpenAPI 1.13.0, which adds the fields. `scheduleNote` and `repair` are required by the shape checks, so the site ships only after the live API sends them, and before data-processing-service first writes a repair or the new reason.
 - Rollback: the service must not remove the fields until this site's change is reverted; this site's change is not reverted while the service writes the new reason or a repair.

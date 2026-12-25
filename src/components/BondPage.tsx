@@ -29,6 +29,7 @@ import { reasonMarkName, yieldDetailRows, ytmKeyFigure, type ReasonMark } from '
 import type {
   AmountsView,
   BondDetailView,
+  BondView,
   BondPageView,
   BondPositionView,
   NeighbourView,
@@ -36,6 +37,7 @@ import type {
 import { BondDetail, type HowToBuyLines } from './BondDetail';
 import { InfoButton } from './InfoButton';
 import { InfoMark } from './InfoMark';
+import { RepairLabel, ScheduleMark } from './ScheduleRepair';
 import { PlainWords, PurchaseSummary } from './PurchaseSummary';
 import { QuantityBox } from './QuantityBox';
 import { RatingPill } from './RatingPill';
@@ -327,6 +329,7 @@ function KeyFigure({
   explanation = null,
   flags = [],
   mark = null,
+  schedule,
 }: {
   readonly label: string;
   readonly topic: TopicId;
@@ -340,6 +343,8 @@ function KeyFigure({
   readonly flags?: readonly string[];
   /** mark is an info mark beside the value, with its button's accessible name. */
   readonly mark?: (ReasonMark & { readonly label: string }) | null;
+  /** schedule is the bond's schedule note line, under the value's lines. */
+  readonly schedule?: ReactNode;
 }) {
   return (
     <div>
@@ -359,6 +364,7 @@ function KeyFigure({
             {emphasised ? <strong>{sub}</strong> : sub}
           </small>
         )}
+        {schedule}
         {flags.map((flag) => (
           <small key={flag} className="key-figure-flag">
             {flag}
@@ -366,6 +372,15 @@ function KeyFigure({
         ))}
       </dd>
     </div>
+  );
+}
+
+/** ScheduleNoteLine renders the schedule note's title with its mark. */
+function ScheduleNoteLine({ bond }: { readonly bond: BondView }) {
+  return (
+    <>
+      {bond.scheduleNote?.title} <ScheduleMark bond={bond} />
+    </>
   );
 }
 
@@ -389,6 +404,13 @@ function KeyFigures({ detail }: { readonly detail: BondDetailView }) {
         emphasised={ytm.emphasised}
         explanation={ytm.explanation}
         flags={flags}
+        schedule={
+          bond.scheduleNote === null ? null : (
+            <small>
+              <ScheduleNoteLine bond={bond} />
+            </small>
+          )
+        }
         mark={
           ytm.mark === null ? null : { ...ytm.mark, label: reasonMarkName(ytm.mark.title, bond) }
         }
@@ -530,6 +552,11 @@ function CashFlowSection(
         quantityValid={quantityValid}
         onQuantityChange={onQuantityChange}
       />
+      {detail.bond.scheduleNote !== null && (
+        <p className="schedule-note">
+          <ScheduleNoteLine bond={detail.bond} />
+        </p>
+      )}
       {flows.payments.length === 0 ? (
         <p>No future payment on record</p>
       ) : (
@@ -539,6 +566,7 @@ function CashFlowSection(
             <caption>
               Payments due after {formatDate(detail.asOfDate)} for {formatNumber(flows.quantity)}{' '}
               {flows.quantity === 1 ? 'bond' : 'bonds'}, as scheduled with NSDL
+              {detail.bond.scheduleNote?.status === 'REPAIRED' && ', with the repairs marked'}
             </caption>
             <thead>
               <tr>
@@ -553,7 +581,10 @@ function CashFlowSection(
               {flows.payments.map((payment, index) => (
                 <tr key={`${payment.dueDate}-${payment.kind}-${index}`}>
                   <td>{formatDate(payment.dueDate)}</td>
-                  <td>{PAYMENT_KIND_LABELS[payment.kind]}</td>
+                  <td>
+                    {PAYMENT_KIND_LABELS[payment.kind]}
+                    <RepairLabel payment={payment} />
+                  </td>
                   <AmountCells amounts={payment.forQuantity} />
                 </tr>
               ))}

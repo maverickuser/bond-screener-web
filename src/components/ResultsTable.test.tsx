@@ -52,6 +52,7 @@ function bond(isin: string, overrides: Partial<BondView> = {}): BondView {
     issuerType: 'NON_PSU',
     defaultOnRecord: false,
     creditEnhanced: false,
+    scheduleNote: null,
     ytm: { value: 0.0769, percent: 7.69, reason: null },
     bseShortName: null,
     industry: null,
@@ -246,6 +247,7 @@ describe('U-WEB-14 ResultsTable headers', () => {
     renderTable({
       page: page([
         bond('INE00000000C', {
+          scheduleNote: null,
           ytm: { value: 0.31, percent: null, reason: 'TOO_CLOSE_TO_MATURITY' },
         }),
       ]),
@@ -840,4 +842,42 @@ describe('U-WEB-05 ResultsTable paging inside an expanded group (W16c)', () => {
     props.rerender({ groups: groupState(['INE00000000A', 'INE00000000B'], null) });
     expect(document.activeElement).toBe(screen.getByRole('button', { name: /INE00000000B/ }));
   });
+});
+
+describe('U-WEB-52 ResultsTable schedule marks (decision 0021)', () => {
+  const note = { status: 'REPAIRED', title: 'Repaired', text: 'Why it was.' } as const;
+  const bonds = [
+    bond('INE000000001', { scheduleNote: note }),
+    bond('INE000000002', {
+      scheduleNote: { status: 'MISMATCH', title: 'Differs', text: 'Why it differs.' },
+    }),
+    bond('INE000000003'),
+  ];
+  const name = 'Repaired: Issuer INE000000001, INE000000001';
+
+  it.each(['table', 'cards'] as const)('marks noted bonds beside the YTM in %s', (layout) => {
+    renderTable({ page: page(bonds), layout });
+    const marks = screen.getAllByRole('button', { name: /: Issuer/ });
+    expect(marks).toHaveLength(2);
+    expect(marks[1]?.parentElement?.className).toContain('info-warn');
+
+    fireEvent.click(screen.getByRole('button', { name }));
+    fireEvent.click(screen.getByText('Why it was.'));
+
+    expect(screen.getByRole('dialog', { name: 'Repaired' })).toBeTruthy();
+    expect(document.querySelector('[aria-expanded="true"]:not(.info-button)')).toBeNull();
+  });
+
+  it.each(['table', 'cards'] as const)(
+    'puts the mark by the bond, outside its button, with no YTM column in %s',
+    (layout) => {
+      renderTable({
+        page: page(bonds),
+        layout,
+        columns: COLUMN_SET_COLUMNS.essentials.filter((id) => id !== 'ytm'),
+      });
+      const mark = screen.getByRole('button', { name });
+      expect(mark.parentElement?.previousElementSibling?.tagName).toBe('BUTTON');
+    },
+  );
 });

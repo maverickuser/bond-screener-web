@@ -63,6 +63,23 @@ export interface YieldFigureView {
   readonly reason: YieldReason | null;
 }
 
+/** ScheduleNoteView is the service's wording for a repaired or mismatched payment schedule. */
+export interface ScheduleNoteView {
+  readonly status: 'REPAIRED' | 'MISMATCH';
+  readonly title: string;
+  readonly text: string;
+}
+
+/**
+ * PaymentRepairView marks a coupon the schedule repair added or corrected. `publishedInterest` is
+ * NSDL's interest on one bond, whatever the quantity asked; null for `ADDED`.
+ */
+export interface PaymentRepairView {
+  readonly type: 'ADDED' | 'CORRECTED';
+  readonly publishedInterest: number | null;
+  readonly text: string;
+}
+
 /** BondView is one bond row (ScreenerBond). */
 export interface BondView {
   readonly isin: string;
@@ -88,6 +105,8 @@ export interface BondView {
   readonly creditEnhanced: boolean;
   /** ytm is the stored XIRR of the latest summary, never null as a whole (since 1.8.0). */
   readonly ytm: YieldFigureView;
+  /** scheduleNote says what the schedule check did to the payments; null when nothing (1.13.0). */
+  readonly scheduleNote: ScheduleNoteView | null;
   /** bseShortName to sharesListed are the row's bond-page data (decision 0018, since 1.9.0). */
   readonly bseShortName: string | null;
   readonly industry: string | null;
@@ -216,6 +235,8 @@ export interface PaymentView {
   readonly kind: PaymentKind;
   readonly perBond: AmountsView;
   readonly forQuantity: AmountsView;
+  /** repair is set on a repaired coupon; the amounts already use it (since 1.13.0). */
+  readonly repair: PaymentRepairView | null;
 }
 
 /** FaceValueBasis is the rule that gave a bond's outstanding face value (DPS decision 0016). */

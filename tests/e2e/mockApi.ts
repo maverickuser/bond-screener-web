@@ -8,6 +8,9 @@ import bondDetailNoFaceValue from './fixtures/bond-detail-no-face-value.json' wi
 import bondDetailPartialRedemption from './fixtures/bond-detail-partial-redemption.json' with { type: 'json' };
 import bondDetailQuantity4 from './fixtures/bond-detail-quantity-4.json' with { type: 'json' };
 import bondDetailStale from './fixtures/bond-detail-stale.json' with { type: 'json' };
+import bondDetailMismatch from './fixtures/bond-detail-mismatch.json' with { type: 'json' };
+import bondDetailRepaired from './fixtures/bond-detail-repaired.json' with { type: 'json' };
+import bondsSchedule from './fixtures/bonds-schedule.json' with { type: 'json' };
 import bondDetailTooClose from './fixtures/bond-detail-too-close.json' with { type: 'json' };
 import bondDetail from './fixtures/bond-detail.json' with { type: 'json' };
 import volumesIssuer from './fixtures/volumes-issuer-12m-month.json' with { type: 'json' };
@@ -54,6 +57,9 @@ export const FIXTURES = {
   bondDetailStale,
   bondDetailNoFaceValue,
   bondDetailTooClose,
+  bondsSchedule,
+  bondDetailRepaired,
+  bondDetailMismatch,
 } as const;
 
 /** DETAIL_ISIN is the bond whose details the mock answers for 1 and 4 bonds (decision 0006). */

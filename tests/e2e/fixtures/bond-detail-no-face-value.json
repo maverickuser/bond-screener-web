@@ -48,6 +48,7 @@
     "issuerType": "GOVERNMENT_PSU",
     "defaultOnRecord": false,
     "creditEnhanced": false,
+    "scheduleNote": null,
     "ytm": { "value": null, "percent": null, "reason": "NO_PRICE" },
     "bseShortName": "104EXL28",
     "industry": "Non-Banking Financial Company (NBFC)",

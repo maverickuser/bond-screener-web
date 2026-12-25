@@ -56,6 +56,7 @@ const BOND: BondView = {
   issuerType: 'NON_PSU',
   defaultOnRecord: true,
   creditEnhanced: false,
+  scheduleNote: null,
   ytm: { value: 0.0769, percent: 7.69, reason: null },
   bseShortName: null,
   industry: null,

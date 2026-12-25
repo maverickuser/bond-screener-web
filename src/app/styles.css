@@ -488,6 +488,15 @@ button[aria-disabled='true'] {
   }
 }
 
+.repair {
+  display: block;
+}
+
+.repair-published {
+  display: block;
+  font-size: var(--text-sm);
+}
+
 .histogram-label {
   position: absolute;
   width: 1px;

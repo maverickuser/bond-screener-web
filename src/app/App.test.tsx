@@ -169,6 +169,7 @@ function bond(isin: string): BondView {
     issuerType: 'NON_PSU',
     defaultOnRecord: false,
     creditEnhanced: false,
+    scheduleNote: null,
     ytm: { value: 0.0769, percent: 7.69, reason: null },
     bseShortName: null,
     industry: null,
@@ -821,7 +822,13 @@ function detail(
     cashFlows: {
       quantity,
       payments: [
-        { dueDate: '2027-01-01', kind: 'INTEREST', perBond: amounts, forQuantity: amounts },
+        {
+          repair: null,
+          dueDate: '2027-01-01',
+          kind: 'INTEREST',
+          perBond: amounts,
+          forQuantity: amounts,
+        },
       ],
       totalPerBond: amounts,
       totalForQuantity: amounts,

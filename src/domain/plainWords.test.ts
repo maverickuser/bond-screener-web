@@ -22,6 +22,7 @@ const BOND = {
 } as unknown as BondView;
 
 const PAYMENT: PaymentView = {
+  repair: null,
   dueDate: '2028-02-15',
   kind: 'FULL_REDEMPTION',
   perBond: { interest: 90, principal: 1000, total: 1090 },
@@ -172,5 +173,19 @@ describe('U-WEB-28 plainWords', () => {
     expect(plainWords({ ...SOURCE, lastTradeAgeDays: null })[0]).toBe(
       'Today, you pay about ₹4,006 for 4 bonds, at the last traded price of ₹1,001.5 on 27 Nov 2026.',
     );
+  });
+});
+
+describe('U-WEB-50 plainWords on a schedule note (decision 0021)', () => {
+  /** noted returns SOURCE with a schedule note of the given status. */
+  function noted(status: 'REPAIRED' | 'MISMATCH'): PlainWordsSource {
+    return { ...SOURCE, bond: { ...BOND, scheduleNote: { status, title: 't', text: 'x' } } };
+  }
+
+  it('says the payments include the repairs only for a repaired schedule', () => {
+    expect(plainWords(noted('REPAIRED'))[1]).toContain(
+      'in all from the payments still due, including the repairs marked in the schedule.',
+    );
+    expect(plainWords(noted('MISMATCH'))).toContain(RECEIVE);
   });
 });

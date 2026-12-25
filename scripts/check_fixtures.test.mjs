@@ -126,6 +126,7 @@ describe('C-WEB-02: checkFixtures', () => {
         'NO_PRICE',
         'NOT_YET_COMPUTED',
         'TOO_CLOSE_TO_MATURITY',
+        'SCHEDULE_DIFFERS_FROM_TERMS',
       ]),
     );
     expect(records.some((record) => record.streetYield.reason === 'IRREGULAR_SCHEDULE')).toBe(true);
@@ -367,6 +368,18 @@ describe('C-WEB-02: checkFixtures', () => {
     const dir = join(root, 'empty');
     await mkdir(dir);
     expect(checkFixtures(COPY, dir)).toEqual([`${dir} has no fixtures to validate`]);
+  });
+});
+
+describe('schedule repair fixtures (decision 0021)', () => {
+  it('cover a repaired bond with an added and a corrected payment, and a mismatched bond', async () => {
+    const read = async (name) => JSON.parse(await readFile(join(FIXTURES, name), 'utf8'));
+    const statuses = (await read('bonds-schedule.json')).items.map((b) => b.scheduleNote.status);
+    expect(statuses).toEqual(['REPAIRED', 'MISMATCH']);
+    const repaired = await read('bond-detail-repaired.json');
+    expect(repaired.cashFlows.payments.map((p) => p.repair.type)).toEqual(['ADDED', 'CORRECTED']);
+    const mismatch = await read('bond-detail-mismatch.json');
+    expect(mismatch.yieldToMaturity.reason).toBe('SCHEDULE_DIFFERS_FROM_TERMS');
   });
 });
 

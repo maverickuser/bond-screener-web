@@ -87,7 +87,11 @@ function receiveText({ bond, cashFlows }: PlainWordsSource): string {
   }
   const them = cashFlows.quantity === 1 ? 'it' : 'them';
   const until = bond.redemptionDate === null ? 'the last payment' : formatDate(bond.redemptionDate);
-  const text = `If you hold ${them} until ${until}, you receive ${formatRupees(cashFlows.youReceive)} in all from the payments on record that are still due.`;
+  const source =
+    bond.scheduleNote?.status === 'REPAIRED'
+      ? 'from the payments still due, including the repairs marked in the schedule.'
+      : 'from the payments on record that are still due.';
+  const text = `If you hold ${them} until ${until}, you receive ${formatRupees(cashFlows.youReceive)} in all ${source}`;
   const { interest, principal } = cashFlows.totalForQuantity;
   if (interest === null || principal === null) {
     return text;

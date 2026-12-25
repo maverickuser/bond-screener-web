@@ -77,6 +77,7 @@ const bond = shape({
   defaultOnRecord: flag,
   creditEnhanced: flag,
   ytm: yieldFigure,
+  scheduleNote: nullable(shape({ status: text, title: text, text })),
   bseShortName: nullable(text),
   industry: nullable(text),
   taxTreatment: text,
@@ -229,7 +230,15 @@ const bondDetail = shape({
   }),
   cashFlows: shape({
     quantity: num,
-    payments: listOf(shape({ dueDate: text, kind: text, perBond: amounts, forQuantity: amounts })),
+    payments: listOf(
+      shape({
+        dueDate: text,
+        kind: text,
+        perBond: amounts,
+        forQuantity: amounts,
+        repair: nullable(shape({ type: text, publishedInterest: nullable(num), text })),
+      }),
+    ),
     totalPerBond: amounts,
     totalForQuantity: amounts,
     youPay: nullable(num),

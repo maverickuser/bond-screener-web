@@ -48,6 +48,7 @@
     "issuerType": "GOVERNMENT_PSU",
     "defaultOnRecord": false,
     "creditEnhanced": false,
+    "scheduleNote": null,
     "ytm": { "value": null, "percent": null, "reason": "MATURED" },
     "bseShortName": "102EXL28",
     "industry": "Power Generation",
