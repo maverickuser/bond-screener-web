@@ -4,7 +4,7 @@ Lead design and task DAG: [yield-reasons HLD](https://github.com/maverickuser/da
 
 | Task | Scope | Test IDs |
 |---|---|---|
-| T3 | resync the read OpenAPI; "Not applicable" and the reason mark (LLD 4.2) | U-WEB-55, I-WEB-32 |
+| T3 | this design commit; resync the read OpenAPI; "Not applicable" and the reason mark (LLD 3.1, 3.2, 4.2); move this plan to `completed/` and update the status file | U-WEB-55, I-WEB-32 |
 
 It starts after the service's `noYieldReason` is deployed. Merging deploys.
 
