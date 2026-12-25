@@ -199,12 +199,15 @@ function BondCell(props: {
           />
         </>
       )}
-      {props.id === 'ytm' && bond.scheduleNote !== null && (
-        <>
-          {' '}
-          <ScheduleMark bond={bond} />
-        </>
-      )}
+      {props.id === 'ytm' &&
+        bond.scheduleNote !== null &&
+        // Its text is the headline mark's: one mark is enough (decision 0039)
+        bond.ytm.reason !== 'SCHEDULE_DIFFERS_FROM_TERMS' && (
+          <>
+            {' '}
+            <ScheduleMark bond={bond} />
+          </>
+        )}
       {sub !== null && (
         <span className="cell-sub">
           <span className="visually-hidden"> · </span>

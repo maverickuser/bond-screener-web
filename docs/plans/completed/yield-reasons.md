@@ -11,3 +11,4 @@ It starts after the service's `noYieldReason` is deployed. Merging deploys.
 ## Progress log
 
 - 2026-12-25: design written.
+- 2026-12-25: T3 built in one PR (resync to read OpenAPI 1.14.0, the headline and reason mark, U-WEB-55, I-WEB-32); plan closed. Merge only once a live list and details response carry `noYieldReason`.

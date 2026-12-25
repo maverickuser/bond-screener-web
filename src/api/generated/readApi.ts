@@ -617,6 +617,8 @@ export interface components {
             readonly creditEnhanced: boolean;
             /** @description The stored XIRR of the latest BSE summary, 12 decimal places, with its percentage for display; never null as a whole, and a bond without an available yield has a reason, never 0 (since 1.8.0). */
             readonly ytm: components["schemas"]["ScreenerYieldFigure"];
+            /** @description Why the bond has no yield, a sentence worded by the service to show as it is; null exactly when ytm.reason is null. On the details it is worded from the same read as yieldToMaturity (since 1.14.0). */
+            readonly noYieldReason: string | null;
             /** @description What the schedule check did to the bond's payments, worded by the service, amounts per one bond; null when it did nothing (since 1.13.0). */
             readonly scheduleNote: components["schemas"]["ScreenerScheduleNote"] | null;
         };

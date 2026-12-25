@@ -47,6 +47,7 @@ function bondRow(): BondView {
     defaultOnRecord: false,
     creditEnhanced: false,
     scheduleNote: null,
+    noYieldReason: null,
     ytm: { value: 0.0769, percent: 7.69, reason: null },
     bseShortName: null,
     industry: null,
@@ -644,6 +645,16 @@ describe('response shape checks', () => {
     expect(
       isBondDetail(withPayment({ ...payment, repair: withoutKey(repair, 'publishedInterest') })),
     ).toBe(false);
+  });
+
+  it('U-WEB-55: requires noYieldReason, a string or null', () => {
+    const passes = (row: object) => isBondPage({ ...bondPage(), items: [row] });
+    const { noYieldReason, ...without } = bondRow();
+    expect(noYieldReason).toBeNull();
+    expect(passes({ ...without, noYieldReason: null })).toBe(true);
+    expect(passes({ ...without, noYieldReason: 'Why.' })).toBe(true);
+    expect(passes(without)).toBe(false);
+    expect(passes({ ...without, noYieldReason: 1 })).toBe(false);
   });
 
   it('accept bond details with every property, nulls included, and no payment', () => {

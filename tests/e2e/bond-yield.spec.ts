@@ -2,7 +2,7 @@
 // key figures with its price date and, in Bond details, the street and average-price yields, the
 // settlement date, the accrued interest and the price with accrued interest, all as the fixture
 // sent them. Fixtures whose yield is OUT_OF_RANGE, MISSING_FUTURE_AMOUNTS or NOT_YET_COMPUTED show
-// the short text and the long text in the popover, never a number. The stale fixture says its price
+// "Not applicable" with the service's reason in a mark, never a number. The stale fixture says its price
 // is old. axe-core finds no violation in either theme. I-WEB-23 (the list's YTM column) follows the bond page tests.
 // Elements are found by class or id, never by accessible name, on pages axe scans (in Firefox the two
 // together crash the page; LLD 4.2, "Keyboard and semantics").
@@ -16,9 +16,14 @@ function none(reason: string) {
   return { value: null, percent: null, reason };
 }
 
+/** MISSING_TEXT stands for the service's sentence when NSDL's amounts are not all in. */
+const MISSING_TEXT =
+  'NSDL has not published all the future payment amounts, and we do not estimate them.';
+
 /** missingAmounts is the main fixture whose yield is unavailable: NSDL's amounts are not all in. */
 const MISSING_AMOUNTS = {
   ...FIXTURES.bondDetail,
+  bond: { ...FIXTURES.bondDetail.bond, noYieldReason: MISSING_TEXT },
   yieldToMaturity: {
     ...FIXTURES.bondDetail.yieldToMaturity,
     status: 'UNAVAILABLE',
@@ -74,49 +79,32 @@ test('I-WEB-22: an old price is named on the YTM, and a street yield without a p
   await expect(first.locator('dd')).toHaveText('8.12%Price of 1 Jul 2026, 150 days ago');
   await expect(first.locator('dd strong')).toHaveText('Price of 1 Jul 2026, 150 days ago');
   const details = page.locator('#bond-details');
-  await expect(details).toContainText('Street yieldIrregular payments');
-  await expect(details).toContainText('The payments are not at a regular interval');
+  await expect(details).toContainText('Street yieldThe payments are not at a regular interval');
 });
 
-for (const [name, isin, body, short, long] of [
-  [
-    'OUT_OF_RANGE',
-    FIXTURES.bondDetailQuantity4.bond.isin,
-    FIXTURES.bondDetailQuantity4,
-    'Unusual price',
-    'This price gives a yield outside the range shown',
-  ],
-  [
-    'MISSING_FUTURE_AMOUNTS',
-    DETAIL_ISIN,
-    MISSING_AMOUNTS,
-    'Not yet published',
-    'Not yet published by NSDL: some future payment amounts are missing',
-  ],
+for (const [name, isin, body] of [
+  ['OUT_OF_RANGE', FIXTURES.bondDetailQuantity4.bond.isin, FIXTURES.bondDetailQuantity4],
+  ['MISSING_FUTURE_AMOUNTS', DETAIL_ISIN, MISSING_AMOUNTS],
   [
     'NOT_YET_COMPUTED',
     FIXTURES.bondDetailPartialRedemption.bond.isin,
     FIXTURES.bondDetailPartialRedemption,
-    'Not yet worked out',
-    'This yield has not been worked out yet.',
   ],
 ] as const) {
-  test(`I-WEB-22: ${name} shows its short text and a long popover, never a number`, async ({
+  test(`I-WEB-22: ${name} shows "Not applicable" with its reason, never a number`, async ({
     page,
     baseURL,
   }) => {
     await openBond(page, originOf(baseURL), isin, body);
 
     const first = page.locator('.bond-key > div').first();
-    await expect(first.locator('dd')).toHaveText(short);
+    await expect(first.locator('dd')).toContainText('Not applicable');
     await expect(first).not.toContainText('%');
-    await first.locator('.info-button').click();
-    await expect(first.locator('.info-popover')).toContainText(long);
-    await expect(first.locator('.info-popover .info-example')).toHaveCount(0);
-    await page.keyboard.press('Escape');
+    await first.locator('dd .info-button').click();
+    await expect(first.locator('dd .info-popover')).toContainText(body.bond.noYieldReason ?? '?');
     await expect(
       page.locator('#bond-details .detail-field', { hasText: 'Street yield' }),
-    ).toContainText(short);
+    ).toContainText('Not applicable');
   });
 }
 
@@ -139,13 +127,6 @@ for (const theme of ['light', 'dark'] as const) {
   }
 }
 
-/** YTM_TEXTS maps a reason in the list fixture to the short text the column must show. */
-const YTM_TEXTS: Readonly<Record<string, string>> = {
-  OUT_OF_RANGE: 'Unusual price',
-  MISSING_FUTURE_AMOUNTS: 'Not yet published',
-  NOT_YET_COMPUTED: 'Not yet worked out',
-};
-
 test("I-WEB-23: the YTM column shows the fixture's percents and reasons in the API's order, and its header sorts", async ({
   page,
   baseURL,
@@ -154,11 +135,9 @@ test("I-WEB-23: the YTM column shows the fixture's percents and reasons in the A
   await expect(page.locator('.bond-row')).toHaveCount(50);
 
   const expected = FIXTURES.bondsPage1.items.map((item) =>
-    item.ytm.percent === null
-      ? (YTM_TEXTS[item.ytm.reason ?? ''] ?? 'Not on record')
-      : `${item.ytm.percent.toFixed(2)}%`,
+    item.ytm.percent === null ? 'Not applicable' : `${item.ytm.percent.toFixed(2)}%`,
   );
-  const column = page.locator('.bond-row td.col-ytm');
+  const column = page.locator('.bond-row td.col-ytm .cell-main');
   await expect(column).toHaveText(expected);
 
   const header = page.locator('th.col-ytm');
@@ -192,12 +171,11 @@ test('I-WEB-23: a link with sort=ytm opens sorted by YTM, and at 700 px the card
   await expect(first.locator('dd').nth(4)).toHaveText('6.53%');
 });
 
-const TOO_CLOSE_SHORT = 'Too close to maturity';
-const TOO_CLOSE_LONG =
-  'This bond matures within about 3 months of this price, so even a tiny price difference swings the yearly yield widely; no yield is shown.';
+/** TOO_CLOSE_LAST is the list fixture's own sentence for its last row. */
+const TOO_CLOSE_LAST = FIXTURES.bondsTooClose.items.at(-1)?.noYieldReason ?? '?';
 
 for (const theme of ['light', 'dark'] as const) {
-  test(`I-WEB-28: the list says "Too close to maturity" in the API's order, in the ${theme} theme`, async ({
+  test(`I-WEB-28: the list keeps a bond too close to maturity in the API's order, in the ${theme} theme`, async ({
     page,
     baseURL,
   }) => {
@@ -206,16 +184,16 @@ for (const theme of ['light', 'dark'] as const) {
       answer: (call) => (call.endpoint === 'bonds' ? { body: FIXTURES.bondsTooClose } : undefined),
     });
 
-    await expect(page.locator('.bond-row td.col-ytm')).toHaveText([
+    await expect(page.locator('.bond-row td.col-ytm .cell-main')).toHaveText([
       '6.66%',
       '6.53%',
-      TOO_CLOSE_SHORT,
+      'Not applicable',
     ]);
     const results = await new AxeBuilder({ page }).analyze();
     expect(results.violations).toEqual([]);
   });
 
-  test(`I-WEB-28: the bond page shows the short and long text and no number, in the ${theme} theme`, async ({
+  test(`I-WEB-28: the bond page of a bond too close to maturity shows no number, in the ${theme} theme`, async ({
     page,
     baseURL,
   }) => {
@@ -224,15 +202,11 @@ for (const theme of ['light', 'dark'] as const) {
     await openBond(page, originOf(baseURL), body.bond.isin, body);
 
     const first = page.locator('.bond-key > div').first();
-    await expect(first.locator('dd')).toHaveText(TOO_CLOSE_SHORT);
+    await expect(first.locator('dd')).toContainText('Not applicable');
     await expect(first).not.toContainText('%');
-    await first.locator('.info-button').click();
-    await expect(first.locator('.info-popover')).toContainText(TOO_CLOSE_LONG);
-    await page.keyboard.press('Escape');
     for (const label of ['Street yield', "Yield on the day's average price"]) {
       const field = page.locator('#bond-details .detail-field', { hasText: label });
-      await expect(field).toContainText(TOO_CLOSE_SHORT);
-      await expect(field).toContainText(TOO_CLOSE_LONG);
+      await expect(field).toContainText('Not applicable');
       await expect(field).not.toContainText('%');
     }
     const results = await new AxeBuilder({ page }).analyze();
@@ -240,64 +214,60 @@ for (const theme of ['light', 'dark'] as const) {
   });
 }
 
-for (const theme of ['light', 'dark'] as const) {
-  test(`I-WEB-31: a bond with no payment schedule says "Not applicable", in the ${theme} theme`, async ({
-    page,
-    baseURL,
-  }) => {
-    await page.emulateMedia({ colorScheme: theme });
-    const items = FIXTURES.bondsTooClose.items.map((item) => ({
-      ...item,
-      ytm: none('NO_CASH_FLOWS'),
-    }));
-    await openScreener(page, originOf(baseURL), undefined, {
-      answer: (call) =>
-        call.endpoint === 'bonds' ? { body: { ...FIXTURES.bondsTooClose, items } } : undefined,
+// I-WEB-32 (decision 0039): the service's reason behind "Not applicable", on the list and bond page.
+test.describe('I-WEB-32', () => {
+  test.use({ hasTouch: true, viewport: { width: 360, height: 740 } });
+
+  for (const theme of ['light', 'dark'] as const) {
+    test(`I-WEB-32: the list's reason opens by mouse, keyboard and tap, in the ${theme} theme`, async ({
+      page,
+      baseURL,
+    }) => {
+      await page.emulateMedia({ colorScheme: theme });
+      await openScreener(page, originOf(baseURL), undefined, {
+        answer: (call) =>
+          call.endpoint === 'bonds' ? { body: FIXTURES.bondsTooClose } : undefined,
+      });
+      const card = page.locator('.bond-card').last();
+      const mark = card.locator('.info-mark .info-button');
+      const popover = card.locator('.info-popover');
+
+      await mark.click();
+      await expect(popover).toContainText(TOO_CLOSE_LAST);
+      await expect(popover).toBeInViewport({ ratio: 1 });
+      await page.keyboard.press('Escape');
+      await expect(mark).toBeFocused();
+      await page.keyboard.press('Enter');
+      await expect(popover).toBeVisible();
+      await page.keyboard.press('Escape');
+      await mark.tap();
+      await expect(popover).toBeVisible();
+      await expect(card.locator(':scope > button')).toHaveAttribute('aria-expanded', 'false');
+      expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
     });
-    const row = page.locator('.bond-row').last();
-    const mark = row.locator('td.col-ytm .info-button');
-    const popover = row.locator('.info-popover');
-    await expect(row.locator('td.col-ytm .cell-main')).toHaveText('Not applicable');
 
-    await mark.click();
-    await expect(popover).toContainText('NSDL lists no upcoming payment schedule');
-    await expect(popover).toBeInViewport({ ratio: 1 });
-    const results = await new AxeBuilder({ page }).analyze();
-    expect(results.violations).toEqual([]);
-    await page.keyboard.press('Escape');
-    await expect(mark).toBeFocused();
-    await page.keyboard.press('Enter');
-    await expect(popover).toBeVisible();
-    await page.keyboard.press('Escape');
-    await page.keyboard.press('Space');
-    await expect(popover).toBeVisible();
-    await expect(page.locator('.detail-row')).toHaveCount(0);
-  });
+    test(`I-WEB-32: the bond page's reason opens by mouse, keyboard and tap, in the ${theme} theme`, async ({
+      page,
+      baseURL,
+    }) => {
+      await page.emulateMedia({ colorScheme: theme });
+      const body = FIXTURES.bondDetailTooClose;
+      await openBond(page, originOf(baseURL), body.bond.isin, body);
+      const first = page.locator('.bond-key > div').first();
+      const mark = first.locator('dd .info-button');
+      const popover = first.locator('dd .info-popover');
 
-  test(`I-WEB-31: the bond page says "Not applicable" with its reason, in the ${theme} theme`, async ({
-    page,
-    baseURL,
-  }) => {
-    await page.emulateMedia({ colorScheme: theme });
-    const body = {
-      ...FIXTURES.bondDetailTooClose,
-      yieldToMaturity: {
-        ...FIXTURES.bondDetailTooClose.yieldToMaturity,
-        reason: 'NO_CASH_FLOWS',
-        xirr: none('NO_CASH_FLOWS'),
-        streetYield: none('NO_CASH_FLOWS'),
-        vwapYield: none('NO_CASH_FLOWS'),
-      },
-    };
-    await openBond(page, originOf(baseURL), body.bond.isin, body);
-    const first = page.locator('.bond-key > div').first();
-    await expect(first.locator('dd')).toContainText('Not applicable');
-    await first.locator('dd .info-button').click();
-    await expect(first.locator('dd .info-popover')).toContainText(
-      "so a yield can't be worked out.",
-    );
-    await expect(first.locator('dd .info-popover')).toBeInViewport({ ratio: 1 });
-    const results = await new AxeBuilder({ page }).analyze();
-    expect(results.violations).toEqual([]);
-  });
-}
+      await mark.click();
+      await expect(popover).toContainText(body.bond.noYieldReason);
+      await expect(popover).toBeInViewport({ ratio: 1 });
+      expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+      await page.keyboard.press('Escape');
+      await expect(mark).toBeFocused();
+      await page.keyboard.press('Space');
+      await expect(popover).toBeVisible();
+      await page.keyboard.press('Escape');
+      await mark.tap();
+      await expect(popover).toBeVisible();
+    });
+  }
+});

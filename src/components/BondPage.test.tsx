@@ -5,6 +5,7 @@
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { YieldReason } from '../domain/enums';
+import { YIELD_REASONS } from '../domain/enums';
 import type { BondDetailView, BondPageView, BondView } from '../domain/viewTypes';
 import { BondPage, SECTIONS, type BondPageProps } from './BondPage';
 import { QUANTITY_HINT } from './QuantityBox';
@@ -35,6 +36,7 @@ const BOND: BondView = {
   defaultOnRecord: false,
   creditEnhanced: false,
   scheduleNote: null,
+  noYieldReason: null,
   ytm: { value: 0.0769, percent: 7.69, reason: null },
   bseShortName: null,
   industry: null,
@@ -493,11 +495,15 @@ describe('U-WEB-25: the bond page (decision 0006)', () => {
   });
 });
 
+/** SENTENCE stands for the API's `noYieldReason`. */
+const SENTENCE = 'The sentence the service worded.';
+
 /** unavailable returns DETAIL with the yield unavailable for `reason`, as the API sends it. */
 function unavailable(reason: YieldReason): BondDetailView {
   const none = { value: null, percent: null, reason };
   return {
     ...DETAIL,
+    bond: { ...DETAIL.bond, noYieldReason: SENTENCE },
     yieldToMaturity: {
       ...DETAIL.yieldToMaturity,
       status: 'UNAVAILABLE',
@@ -546,50 +552,40 @@ describe('U-WEB-37: the YTM key figure and the yield rows on the bond page (deci
     expect(line?.querySelector('strong')).not.toBeNull();
   });
 
-  it('shows the short reason and no number, with the long reason in the popover, when unavailable', () => {
-    renderPage({ detail: unavailable('OUT_OF_RANGE') });
-    const cell = firstFigure();
-    expect(cell.querySelector('dd')?.textContent).toBe('Unusual price');
-    expect(cell.textContent).not.toMatch(/[0-9]%/);
-    fireEvent.click(within(cell).getByRole('button', { name: 'About Yield to maturity (YTM)' }));
-    const popover = screen.getByRole('dialog', { name: 'Yield to maturity (YTM)' });
-    expect(popover.textContent).toContain(
-      'This price gives a yield outside the range shown, which usually means an unusual trade, so it is not shown.',
-    );
-    expect(popover.textContent).not.toContain('Example');
-    expect(popover.getAttribute('aria-describedby')?.split(' ')).toHaveLength(1);
+  it('U-WEB-55: says "Not applicable" with the API’s sentence in a mark, the popover staying the topic’s', () => {
+    for (const reason of YIELD_REASONS) {
+      renderPage({ detail: unavailable(reason) });
+      const cell = within(firstFigure());
+      expect(firstFigure().querySelector('dd')?.textContent, reason).toBe('Not applicable i');
+      expect(firstFigure().textContent).not.toMatch(/[0-9]%/);
+      fireEvent.click(cell.getByRole('button', { name: /^Not applicable: / }));
+      expect(screen.getByRole('dialog', { name: 'Not applicable' }).textContent).toBe(
+        `Not applicable${SENTENCE}`,
+      );
+      fireEvent.click(cell.getByRole('button', { name: 'About Yield to maturity (YTM)' }));
+      expect(screen.getByRole('dialog').textContent).toContain('It is worked out as XIRR');
+      expect(section('Bond details').textContent).toContain('Street yieldNot applicable');
+      cleanup();
+    }
   });
 
-  it('U-WEB-49: says "Too close to maturity" on the key figure, popover and details', () => {
-    renderPage({ detail: unavailable('TOO_CLOSE_TO_MATURITY') });
-    const cell = firstFigure();
-    expect(cell.querySelector('dd')?.textContent).toBe('Too close to maturity');
-    expect(cell.textContent).not.toMatch(/[0-9]%/);
-    fireEvent.click(within(cell).getByRole('button', { name: 'About Yield to maturity (YTM)' }));
-    const long = 'This bond matures within about 3 months of this price';
-    expect(screen.getByRole('dialog', { name: 'Yield to maturity (YTM)' }).textContent).toContain(
-      long,
+  it('keeps a figure’s own text in its row when the headline has a yield', () => {
+    renderPage({
+      detail: {
+        ...DETAIL,
+        yieldToMaturity: {
+          ...DETAIL.yieldToMaturity,
+          streetYield: { value: null, percent: null, reason: 'IRREGULAR_SCHEDULE' },
+        },
+      },
+    });
+    expect(section('Bond details').textContent).toContain(
+      'The payments are not at a regular interval, so there is no street yield.',
     );
-    const rows = section('Bond details').textContent;
-    expect(rows).toContain('Street yieldToo close to maturity');
-    expect(rows).toContain("Yield on the day's average priceToo close to maturity");
-    expect(rows).toContain(long);
+    expect(screen.queryByRole('button', { name: /^Not applicable/ })).toBeNull();
   });
 
-  it('U-WEB-54: says "Not applicable" with a mark, leaving the YTM popover to the topic', () => {
-    renderPage({ detail: unavailable('NO_CASH_FLOWS') });
-    const cell = within(firstFigure());
-    expect(firstFigure().querySelector('dd')?.textContent).toBe('Not applicable i');
-    fireEvent.click(cell.getByRole('button', { name: /^Not applicable: / }));
-    expect(screen.getByRole('dialog', { name: 'Not applicable' }).textContent).toContain(
-      "so a yield can't be worked out.",
-    );
-    fireEvent.click(cell.getByRole('button', { name: 'About Yield to maturity (YTM)' }));
-    expect(screen.getByRole('dialog').textContent).toContain('It is worked out as XIRR');
-    expect(section('Bond details').textContent).toContain('Street yieldNot applicable');
-  });
-
-  it('adds the yield rows to Bond details, with the long reason under a missing figure', () => {
+  it('adds the yield rows to Bond details, with "Not applicable" for a missing headline', () => {
     renderPage();
     const text = section('Bond details').textContent;
     expect(text).toContain('Street yield (yearly compounding)7.51%');
@@ -600,9 +596,8 @@ describe('U-WEB-37: the YTM key figure and the yield rows on the bond page (deci
     cleanup();
     renderPage({ detail: unavailable('MISSING_FUTURE_AMOUNTS') });
     const rows = section('Bond details').textContent;
-    expect(rows).toContain('Street yieldNot yet published');
-    expect(rows).toContain('Settlement dateNot yet published');
-    expect(rows).toContain('Not yet published by NSDL: some future payment amounts are missing');
+    expect(rows).toContain('Street yieldNot applicable');
+    expect(rows).toContain('Settlement dateNot applicable');
     expect(rows).not.toMatch(/Accrued interest₹/);
   });
 });

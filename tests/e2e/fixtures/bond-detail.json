@@ -50,6 +50,7 @@
     "creditEnhanced": false,
     "scheduleNote": null,
     "ytm": { "value": 0.0769, "percent": 7.69, "reason": null },
+    "noYieldReason": null,
     "bseShortName": "1EXL28",
     "industry": "Housing Finance Company",
     "taxTreatment": "TAXABLE",

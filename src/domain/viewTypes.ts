@@ -105,6 +105,8 @@ export interface BondView {
   readonly creditEnhanced: boolean;
   /** ytm is the stored XIRR of the latest summary, never null as a whole (since 1.8.0). */
   readonly ytm: YieldFigureView;
+  /** noYieldReason is the service's sentence for why there is no yield; null with one (1.14.0). */
+  readonly noYieldReason: string | null;
   /** scheduleNote says what the schedule check did to the payments; null when nothing (1.13.0). */
   readonly scheduleNote: ScheduleNoteView | null;
   /** bseShortName to sharesListed are the row's bond-page data (decision 0018, since 1.9.0). */

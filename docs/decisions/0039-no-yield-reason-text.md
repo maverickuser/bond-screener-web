@@ -1,7 +1,7 @@
 # 0039 — "Not applicable" with the service's reason for every bond without a yield
 
 Date: 2026-12-25
-Status: proposed (lead design: [yield-reasons HLD](https://github.com/maverickuser/data-processing-service/blob/main/docs/specs/yield-reasons-hld.md), data-processing-service decision 0039). Extends 0022.
+Status: accepted (lead design: [yield-reasons HLD](https://github.com/maverickuser/data-processing-service/blob/main/docs/specs/yield-reasons-hld.md), data-processing-service decision 0039). Extends 0022.
 
 ## Context
 

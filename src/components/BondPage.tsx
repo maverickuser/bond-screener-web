@@ -327,7 +327,6 @@ function KeyFigure({
   value,
   sub,
   emphasised = false,
-  explanation = null,
   flags = [],
   mark = null,
   schedule,
@@ -338,8 +337,6 @@ function KeyFigure({
   readonly sub: string | null;
   /** emphasised shows the line under the value in the warning style (an old price). */
   readonly emphasised?: boolean;
-  /** explanation replaces the info popover's text, as the YTM figure's reason does. */
-  readonly explanation?: string | null;
   /** flags are further lines under the value: the option flags under the YTM. */
   readonly flags?: readonly string[];
   /** mark is an info mark beside the value, with its button's accessible name. */
@@ -350,7 +347,7 @@ function KeyFigure({
   return (
     <div>
       <dt>
-        {label} <InfoButton topic={topic} text={explanation} />
+        {label} <InfoButton topic={topic} />
       </dt>
       <dd>
         {value}
@@ -403,7 +400,6 @@ function KeyFigures({ detail }: { readonly detail: BondDetailView }) {
         value={ytm.main}
         sub={ytm.sub}
         emphasised={ytm.emphasised}
-        explanation={ytm.explanation}
         flags={flags}
         schedule={
           bond.scheduleNote === null ? null : (
