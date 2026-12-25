@@ -18,7 +18,7 @@ It does not filter, sort or count rows itself, compute any money or rate value, 
 
 1. `docs/README.md`: documentation map and authority labels.
 2. `docs/specs/bond-screener-web-lld.md`: the design and source of truth for behaviour. Its sections agree; a contradiction is a defect to fix. `docs/decisions/` explains decisions; each record also updates the LLD.
-3. `docs/plans/implementation-status.md`: verified progress. `docs/plans/active/` holds multi-PR plans in progress (now `docs/plans/active/yield-price-basis.md` and `docs/plans/active/yield-near-maturity.md`; the completed plans are `docs/plans/completed/bond-page-data.md`, `docs/plans/completed/bond-screener-webapp.md`, `docs/plans/completed/screener-derived-values.md`, `docs/plans/completed/bond-yield.md` and `docs/plans/completed/schedule-repair.md`); `docs/plans/tech-debt.md` lists known gaps.
+3. `docs/plans/implementation-status.md`: verified progress. `docs/plans/active/` holds multi-PR plans in progress (now `docs/plans/active/yield-price-basis.md` and `docs/plans/active/yield-near-maturity.md`; the completed plans are `docs/plans/completed/bond-page-data.md`, `docs/plans/completed/bond-screener-webapp.md`, `docs/plans/completed/screener-derived-values.md`, `docs/plans/completed/bond-yield.md`, `docs/plans/completed/schedule-repair.md` and `docs/plans/completed/yield-reasons.md`); `docs/plans/tech-debt.md` lists known gaps.
 4. `docs/engineering/testing-strategy.md`: test sizes and the required test-case IDs.
 
 Do not resolve a contradiction between documents by inventing behaviour. Name the conflict and ask one focused question.
@@ -62,7 +62,7 @@ src/
                           glossary terms (glossary.ts), the rating pill's tone (ratingTone.ts),
                           the How to buy note rule (howToBuy.ts) and the bond page's links, list position text,
                           labels and number check (bondPage.ts), the bond page's data fields and option flag (bondFields.ts),
-                          the schedule repair words (scheduleRepair.ts), and the yield texts (yield.ts: reasons,
+                          the schedule repair words (scheduleRepair.ts), and the yield texts (yield.ts: "Not applicable" and its mark, the detail rows' reasons,
                           compounding labels, the YTM key figure and the yield rows)
   api/                    client.ts (ScreenerClient and HttpScreenerClient, the only fetch caller), queries.ts
                           (canonical bonds, facets, bond details, volume series and position paths), shape.ts (response shape checks), errors.ts

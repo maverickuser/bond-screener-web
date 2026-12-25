@@ -57,6 +57,7 @@ const BOND: BondView = {
   defaultOnRecord: true,
   creditEnhanced: false,
   scheduleNote: null,
+  noYieldReason: null,
   ytm: { value: 0.0769, percent: 7.69, reason: null },
   bseShortName: null,
   industry: null,
@@ -95,13 +96,11 @@ describe('U-WEB-14 cell text', () => {
     ]);
   });
 
-  it('U-WEB-39: the YTM column is the percent as sent, or the short reason when there is none', () => {
+  it('U-WEB-39: the YTM column is the percent as sent, or "Not applicable" for a reason', () => {
     const none = (reason: 'NOT_YET_COMPUTED' | null) => ({ value: null, percent: null, reason });
 
     expect(bondCellText('ytm', BOND)).toBe('7.69%');
-    expect(bondCellText('ytm', { ...BOND, ytm: none('NOT_YET_COMPUTED') })).toBe(
-      'Not yet worked out',
-    );
+    expect(bondCellText('ytm', { ...BOND, ytm: none('NOT_YET_COMPUTED') })).toBe('Not applicable');
     expect(bondCellText('ytm', { ...BOND, ytm: none(null) })).toBe('Not on record');
     expect(groupCellText('ytm', GROUP)).toBe('');
   });

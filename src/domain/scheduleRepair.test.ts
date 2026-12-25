@@ -1,7 +1,7 @@
 // U-WEB-50 (decision 0021): the site's own words around a repaired payment schedule.
 import { describe, expect, it } from 'vitest';
 import { publishedInterestText, repairTag, scheduleMarkName } from './scheduleRepair';
-import { yieldReasonLong, yieldReasonShort } from './yield';
+import { yieldReasonText } from './yield';
 
 describe('U-WEB-50 schedule repair text', () => {
   it('tags a row by its repair type', () => {
@@ -23,9 +23,8 @@ describe('U-WEB-50 schedule repair text', () => {
     expect(scheduleMarkName('T', { isin, issuerName: null })).toBe(`T: ${isin}`);
   });
 
-  it('has the short and long text of the schedule reason', () => {
-    expect(yieldReasonShort('SCHEDULE_DIFFERS_FROM_TERMS')).toBe('Schedule differs');
-    expect(yieldReasonLong('SCHEDULE_DIFFERS_FROM_TERMS')).toBe(
+  it('has the text of the schedule reason', () => {
+    expect(yieldReasonText('SCHEDULE_DIFFERS_FROM_TERMS')).toBe(
       "NSDL's payment schedule does not match this bond's terms, so no yield is shown.",
     );
   });

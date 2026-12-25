@@ -47,6 +47,7 @@
     "creditEnhanced": false,
     "scheduleNote": null,
     "ytm": { "value": 0.0812, "percent": 8.12, "reason": null },
+    "noYieldReason": null,
     "bseShortName": "103EXL28",
     "industry": null,
     "taxTreatment": "NOT_KNOWN",

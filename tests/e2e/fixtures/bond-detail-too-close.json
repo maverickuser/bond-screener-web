@@ -57,6 +57,7 @@
       "percent": null,
       "reason": "TOO_CLOSE_TO_MATURITY"
     },
+    "noYieldReason": "This bond matures within about 3 months of the last trade, so a small price difference swings the yearly yield widely; no yield is shown.",
     "bseShortName": "1EXL28",
     "industry": "Housing Finance Company",
     "taxTreatment": "TAXABLE",

@@ -50,6 +50,7 @@
     "creditEnhanced": false,
     "scheduleNote": null,
     "ytm": { "value": null, "percent": null, "reason": "MATURED" },
+    "noYieldReason": "This bond has no payment left for a new buyer to receive.",
     "bseShortName": "102EXL28",
     "industry": "Power Generation",
     "taxTreatment": "TAX_FREE",

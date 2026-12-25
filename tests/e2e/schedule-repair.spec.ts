@@ -33,7 +33,9 @@ for (const theme of ['light', 'dark'] as const) {
     await page.emulateMedia({ colorScheme: theme });
     await open(page, originOf(baseURL));
     const rows = page.locator('.bond-row');
-    await expect(rows.nth(1).locator('td.col-ytm .cell-main')).toHaveText('Schedule differs');
+    await expect(rows.nth(1).locator('td.col-ytm .cell-main')).toHaveText('Not applicable');
+    // One mark, though the schedule note has the same text (decision 0039)
+    await expect(rows.nth(1).locator('td.col-ytm .info-button')).toHaveCount(1);
     const mark = rows.last().locator('td.col-ytm .info-button');
     const popover = rows.last().locator('.info-popover');
 
