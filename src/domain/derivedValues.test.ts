@@ -178,6 +178,7 @@ describe('U-WEB-32 the domain modules of decision 0012 import nothing that reads
       './liquidity.ts',
       './plainWords.ts',
       './priceAge.ts',
+      './scheduleRepair.ts',
       './viewTypes.ts',
       './volumePeriod.ts',
     ]);

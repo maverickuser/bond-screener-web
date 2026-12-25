@@ -2,6 +2,7 @@
 // the name, the key figures and "In plain words", then cards and accordions: How to buy, the cash
 // flows for a number of bonds, ratings, security and collateral, bond details, trading and the
 // issuer's bonds. Every amount, sum and product comes from the API; the page formats them.
+import { hasRepairs } from '../domain/scheduleRepair';
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { bondFieldRows, optionFlag } from '../domain/bondFields';
 import {
@@ -566,7 +567,9 @@ function CashFlowSection(
             <caption>
               Payments due after {formatDate(detail.asOfDate)} for {formatNumber(flows.quantity)}{' '}
               {flows.quantity === 1 ? 'bond' : 'bonds'}, as scheduled with NSDL
-              {detail.bond.scheduleNote?.status === 'REPAIRED' && ', with the repairs marked'}
+              {hasRepairs(flows.payments) && ', with the repairs marked'}
+              {detail.bond.scheduleNote?.status === 'MISMATCH' &&
+                ", which does not match the bond's terms"}
             </caption>
             <thead>
               <tr>

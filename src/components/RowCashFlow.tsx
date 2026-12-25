@@ -3,6 +3,7 @@
 // payments once opened, with a number-of-bonds box between − and + buttons, then the purchase rows
 // and "In plain words" (decision 0012). Every amount and total is the API's, for the number of
 // bonds asked; nothing is computed here.
+import { hasRepairs } from '../domain/scheduleRepair';
 import { formatDate, formatNumber, formatRupees } from '../domain/format';
 import type { AmountsView, BondDetailView } from '../domain/viewTypes';
 import { PurchaseSummary } from './PurchaseSummary';
@@ -48,7 +49,9 @@ function Payments({ detail, busy }: { readonly detail: BondDetailView; readonly 
         <caption className="visually-hidden">
           Payments due after {formatDate(detail.asOfDate)} for {formatNumber(flows.quantity)}{' '}
           {flows.quantity === 1 ? 'bond' : 'bonds'}
-          {detail.bond.scheduleNote?.status === 'REPAIRED' && ', with the repairs marked'}
+          {hasRepairs(flows.payments) && ', with the repairs marked'}
+          {detail.bond.scheduleNote?.status === 'MISMATCH' &&
+            ", from a schedule that does not match the bond's terms"}
         </caption>
         <thead>
           <tr>

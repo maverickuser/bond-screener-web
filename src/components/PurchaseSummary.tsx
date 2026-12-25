@@ -4,6 +4,7 @@
 // `domain/plainWords.ts`, filled with the API's values as sent; nothing is computed here.
 import { useId } from 'react';
 import { plainWords, purchaseListLabel, purchaseRows } from '../domain/plainWords';
+import { MISMATCH_CAVEAT } from '../domain/scheduleRepair';
 import type { BondDetailView } from '../domain/viewTypes';
 
 /** PurchaseSummaryProps hold the details answer whose purchase sums are shown. */
@@ -51,6 +52,9 @@ export function PurchaseSummary({ detail, heading: Heading, words = true }: Purc
           </div>
         ))}
       </dl>
+      {detail.bond.scheduleNote?.status === 'MISMATCH' && detail.cashFlows.youReceive !== null && (
+        <p className="schedule-caveat">{MISMATCH_CAVEAT}</p>
+      )}
       {words && <PlainWords detail={detail} heading={Heading} />}
     </div>
   );

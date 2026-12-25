@@ -17,6 +17,7 @@ The site's info button takes a fixed topic, and its popover is placed beside the
 - **List.** A row or card whose `scheduleNote` is not `null` has a mark next to its YTM; when the YTM column is hidden, the mark is in the Bond cell instead, outside the row's disclosure button. A click or key event from a mark or its popover never opens or closes the row.
 - **Bond page.** The YTM key figure shows `scheduleNote.title` with the mark, beside the existing "About Yield to maturity (YTM)" button. The Cash flows section shows the same above the payments.
 - **Rows.** A payment whose `repair` is not `null` has the visible tag "Added" or "Corrected", chosen by `repair.type`, and a mark with `repair.text`. A `CORRECTED` row with a `publishedInterest` also shows "NSDL lists ₹{publishedInterest} per bond". This applies to the bond page's table and the row's Cash flow table. Every amount, total included, is shown as sent.
+- **Repairs and mismatch.** The words about marked repairs are chosen by whether any payment sent has a `repair`, not by the note's `status`. A `MISMATCH` schedule adds a short caveat to the table captions, the purchase rows and the receive and compare sentences (LLD 4.2).
 - **Wording.** Title and text are the API's. The site's own words are the two tags, the published-interest line, the reason's short and long text, the Cash flows caption of a repaired bond and one sentence of "In plain words" (LLD 4.2 "Schedule repair"), each chosen by an enum or a `null`.
 
 ## Consequences

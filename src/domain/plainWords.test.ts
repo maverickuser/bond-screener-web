@@ -177,15 +177,28 @@ describe('U-WEB-28 plainWords', () => {
 });
 
 describe('U-WEB-50 plainWords on a schedule note (decision 0021)', () => {
-  /** noted returns SOURCE with a schedule note of the given status. */
-  function noted(status: 'REPAIRED' | 'MISMATCH'): PlainWordsSource {
-    return { ...SOURCE, bond: { ...BOND, scheduleNote: { status, title: 't', text: 'x' } } };
+  const REPAIRS = 'including the repairs marked in the schedule.';
+  const CAVEAT = "This comes from a schedule that does not match the bond's terms.";
+
+  /** noted returns SOURCE with a note of the given status and the given payments. */
+  function noted(
+    status: 'REPAIRED' | 'MISMATCH',
+    payments: readonly PaymentView[] = [PAYMENT],
+  ): PlainWordsSource {
+    const source = withFlows({ payments });
+    return { ...source, bond: { ...BOND, scheduleNote: { status, title: 't', text: 'x' } } };
   }
 
-  it('says the payments include the repairs only for a repaired schedule', () => {
-    expect(plainWords(noted('REPAIRED'))[1]).toContain(
-      'in all from the payments still due, including the repairs marked in the schedule.',
-    );
-    expect(plainWords(noted('MISMATCH'))).toContain(RECEIVE);
+  it('names the repairs only when a sent payment is marked, not for the note alone', () => {
+    const repair = { type: 'ADDED', publishedInterest: null, text: 'x' } as const;
+    expect(plainWords(noted('REPAIRED', [{ ...PAYMENT, repair }]))[1]).toContain(REPAIRS);
+    expect(plainWords(noted('REPAIRED'))).toContain(RECEIVE);
+  });
+
+  it('adds the caveat to what is received and compared on a mismatched schedule only', () => {
+    const [, receive, compare] = plainWords(noted('MISMATCH'));
+    expect(receive).toBe(`${RECEIVE} ${CAVEAT}`);
+    expect(compare?.endsWith(CAVEAT)).toBe(true);
+    expect(plainWords(noted('REPAIRED')).join(' ')).not.toContain(CAVEAT);
   });
 });
