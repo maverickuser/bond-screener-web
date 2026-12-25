@@ -573,6 +573,19 @@ describe('U-WEB-37: the YTM key figure and the yield rows on the bond page (deci
     expect(rows).toContain(long);
   });
 
+  it('U-WEB-54: says "Not applicable" with a mark, leaving the YTM popover to the topic', () => {
+    renderPage({ detail: unavailable('NO_CASH_FLOWS') });
+    const cell = within(firstFigure());
+    expect(firstFigure().querySelector('dd')?.textContent).toBe('Not applicable i');
+    fireEvent.click(cell.getByRole('button', { name: /^Not applicable: / }));
+    expect(screen.getByRole('dialog', { name: 'Not applicable' }).textContent).toContain(
+      "so a yield can't be worked out.",
+    );
+    fireEvent.click(cell.getByRole('button', { name: 'About Yield to maturity (YTM)' }));
+    expect(screen.getByRole('dialog').textContent).toContain('It is worked out as XIRR');
+    expect(section('Bond details').textContent).toContain('Street yieldNot applicable');
+  });
+
   it('adds the yield rows to Bond details, with the long reason under a missing figure', () => {
     renderPage();
     const text = section('Bond details').textContent;

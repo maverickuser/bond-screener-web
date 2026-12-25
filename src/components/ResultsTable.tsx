@@ -21,7 +21,9 @@ import {
   volumePeriodLabel,
   type VolumePeriod,
 } from '../domain/volumePeriod';
+import { reasonMarkName, ytmMark } from '../domain/yield';
 import { BondDetail } from './BondDetail';
+import { InfoMark } from './InfoMark';
 import { RatingPill } from './RatingPill';
 import { BUSY_RETRYING } from './ResultStates';
 
@@ -165,6 +167,7 @@ function BondCell(props: {
   }
   const { main, sub } = bondCellParts(props.id, props.bond);
   const { bond, onShowVolume } = props;
+  const mark = props.id === 'ytm' ? ytmMark(bond) : null;
   if (props.id === 'volume' && onShowVolume !== undefined) {
     return (
       <button
@@ -184,6 +187,17 @@ function BondCell(props: {
   return (
     <>
       <span className="cell-main">{main}</span>
+      {mark !== null && (
+        <>
+          {' '}
+          <InfoMark
+            label={reasonMarkName(mark.title, bond)}
+            title={mark.title}
+            text={mark.text}
+            placement="panel"
+          />
+        </>
+      )}
       {sub !== null && (
         <span className="cell-sub">
           <span className="visually-hidden"> · </span>
@@ -271,7 +285,16 @@ function BondRow({
   }
   return (
     <>
-      <tr className={open ? 'bond-row expanded' : 'bond-row'} onClick={toggle}>
+      <tr
+        className={open ? 'bond-row expanded' : 'bond-row'}
+        onClick={(event) => {
+          // A mark and its popover never open or close the row. The click is not stopped, so another
+          // open popover still sees it as an outside click and closes
+          if (!(event.target instanceof Element && event.target.closest('.info') !== null)) {
+            toggle();
+          }
+        }}
+      >
         {ctx.columns.map((id) => (
           <td key={id} className={`col-${id}`}>
             {id === 'bond' ? (
