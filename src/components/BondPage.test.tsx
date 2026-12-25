@@ -34,6 +34,7 @@ const BOND: BondView = {
   issuerType: 'NON_PSU',
   defaultOnRecord: false,
   creditEnhanced: false,
+  scheduleNote: null,
   ytm: { value: 0.0769, percent: 7.69, reason: null },
   bseShortName: null,
   industry: null,
@@ -103,12 +104,14 @@ const DETAIL: BondDetailView = {
     quantity: 3,
     payments: [
       {
+        repair: null,
         dueDate: '2027-06-08',
         kind: 'INTEREST',
         perBond: { interest: 89.4, principal: 0, total: 89.4 },
         forQuantity: { interest: 268.2, principal: 0, total: 268.2 },
       },
       {
+        repair: null,
         dueDate: '2029-06-08',
         kind: 'FULL_REDEMPTION',
         perBond: { interest: null, principal: null, total: 1089.4 },
@@ -659,5 +662,63 @@ describe('BondPage data fields', () => {
     expect(container.querySelector('.key-figure-flag')).toBeNull();
     expect(container.querySelector('.bond-name')).toBeNull();
     expect(container.querySelector('#bond-details')?.textContent).not.toContain('Call option');
+  });
+});
+
+describe('U-WEB-53 the bond page with a repaired or mismatched schedule (decision 0021)', () => {
+  const repaired: BondDetailView = {
+    ...DETAIL,
+    bond: {
+      ...BOND,
+      scheduleNote: { status: 'REPAIRED', title: 'Schedule repaired', text: 'Why.' },
+    },
+    cashFlows: {
+      ...DETAIL.cashFlows,
+      payments: DETAIL.cashFlows.payments.map((payment, index) => ({
+        ...payment,
+        repair:
+          index === 0
+            ? { type: 'ADDED', publishedInterest: null, text: 'Added why.' }
+            : { type: 'CORRECTED', publishedInterest: 80, text: 'Corrected why.' },
+      })),
+    },
+  };
+
+  it('marks the note under the YTM and in Cash flows, and labels each repaired row', () => {
+    renderPage({ detail: repaired });
+
+    expect(screen.getAllByRole('button', { name: /^Schedule repaired: ACME/ })).toHaveLength(2);
+    expect(firstFigure().textContent).toContain('Schedule repaired');
+    const flows = section('Cash flows');
+    expect(flows.textContent).toContain('as scheduled with NSDL, with the repairs marked');
+    expect(flows.textContent).toContain('NSDL lists ₹80 per bond');
+    expect(flows.textContent).toContain('₹3,536.4');
+    fireEvent.click(screen.getByRole('button', { name: 'Added payment of 8 Jun 2027: why' }));
+    expect(screen.getByRole('dialog', { name: 'Added' }).textContent).toContain('Added why.');
+    expect(
+      screen.getByRole('button', { name: 'Corrected payment of 8 Jun 2029: why' }),
+    ).toBeTruthy();
+  });
+
+  it('names no repairs for a REPAIRED note without a marked row', () => {
+    renderPage({ detail: { ...DETAIL, bond: repaired.bond } });
+    expect(section('Cash flows').textContent).not.toContain('repairs marked');
+    expect(document.body.textContent).not.toContain('including the repairs');
+  });
+
+  it('keeps the note without payments, and warns by the totals of a mismatch', () => {
+    const bond = {
+      ...BOND,
+      scheduleNote: { status: 'MISMATCH', title: 'Differs', text: 'Why.' } as const,
+    };
+    renderPage({ detail: { ...DETAIL, bond, cashFlows: { ...DETAIL.cashFlows, payments: [] } } });
+    expect(section('Cash flows').textContent).toContain('Differs');
+
+    cleanup();
+    renderPage({ detail: { ...DETAIL, bond } });
+    const flows = section('Cash flows').textContent;
+    expect(flows).toContain("as scheduled with NSDL, which does not match the bond's terms");
+    expect(flows).toContain("This comes from a schedule that does not match the bond's terms.");
+    expect(flows).not.toContain('repairs marked');
   });
 });

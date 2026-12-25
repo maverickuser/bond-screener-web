@@ -24,6 +24,7 @@ import {
 import { reasonMarkName, ytmMark } from '../domain/yield';
 import { BondDetail } from './BondDetail';
 import { InfoMark } from './InfoMark';
+import { ScheduleMark } from './ScheduleRepair';
 import { RatingPill } from './RatingPill';
 import { BUSY_RETRYING } from './ResultStates';
 
@@ -198,6 +199,12 @@ function BondCell(props: {
           />
         </>
       )}
+      {props.id === 'ytm' && bond.scheduleNote !== null && (
+        <>
+          {' '}
+          <ScheduleMark bond={bond} />
+        </>
+      )}
       {sub !== null && (
         <span className="cell-sub">
           <span className="visually-hidden"> · </span>
@@ -257,6 +264,8 @@ function BondRow({
       cashFlow={ctx.renderCashFlow?.(bond)}
     />
   );
+  // With the YTM column hidden the mark moves to the bond's own cell, outside its button
+  const bondMark = ctx.columns.includes('ytm') ? null : <ScheduleMark bond={bond} />;
   if (ctx.cards) {
     return (
       <li className="bond-card">
@@ -269,6 +278,7 @@ function BondRow({
         >
           <BondName bond={bond} />
         </button>
+        {bondMark}
         <dl>
           {ctx.columns.slice(1).map((id) => (
             <div key={id}>
@@ -298,9 +308,16 @@ function BondRow({
         {ctx.columns.map((id) => (
           <td key={id} className={`col-${id}`}>
             {id === 'bond' ? (
-              <RowToggle expanded={open} controls={open ? detailId : undefined} focusRef={focusRef}>
-                <BondName bond={bond} />
-              </RowToggle>
+              <>
+                <RowToggle
+                  expanded={open}
+                  controls={open ? detailId : undefined}
+                  focusRef={focusRef}
+                >
+                  <BondName bond={bond} />
+                </RowToggle>
+                {bondMark}
+              </>
             ) : (
               <BondCell id={id} bond={bond} onShowVolume={ctx.onShowVolume} />
             )}

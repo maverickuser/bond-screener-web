@@ -3,6 +3,7 @@
 // as sent. Each template is chosen by a null, a boolean, an enum or an empty list; a smaller return
 // is shown from `youGetBack` (LESS and by), never by negating `youEarn`. Nothing here adds,
 // subtracts, compares two API values or reads the clock.
+import { hasRepairs, MISMATCH_CAVEAT } from './scheduleRepair';
 import { formatDate, formatNumber, formatRupees, NOT_ON_RECORD } from './format';
 import { daysAgoText, maturedLine } from './priceAge';
 import type { BondDetailView } from './viewTypes';
@@ -87,12 +88,23 @@ function receiveText({ bond, cashFlows }: PlainWordsSource): string {
   }
   const them = cashFlows.quantity === 1 ? 'it' : 'them';
   const until = bond.redemptionDate === null ? 'the last payment' : formatDate(bond.redemptionDate);
-  const text = `If you hold ${them} until ${until}, you receive ${formatRupees(cashFlows.youReceive)} in all from the payments on record that are still due.`;
+  const source = hasRepairs(cashFlows.payments)
+    ? 'from the payments still due, including the repairs marked in the schedule.'
+    : 'from the payments on record that are still due.';
+  const text = `If you hold ${them} until ${until}, you receive ${formatRupees(cashFlows.youReceive)} in all ${source}`;
   const { interest, principal } = cashFlows.totalForQuantity;
   if (interest === null || principal === null) {
-    return text;
+    return withCaveat(text, bond);
   }
-  return `${text} Of that, ${formatRupees(interest)} is interest and ${formatRupees(principal)} is face value paid back.`;
+  return withCaveat(
+    `${text} Of that, ${formatRupees(interest)} is interest and ${formatRupees(principal)} is face value paid back.`,
+    bond,
+  );
+}
+
+/** withCaveat adds the mismatch caveat to a sentence worked out from a schedule that differs. */
+function withCaveat(sentence: string, bond: PlainWordsSource['bond']): string {
+  return bond.scheduleNote?.status === 'MISMATCH' ? `${sentence} ${MISMATCH_CAVEAT}` : sentence;
 }
 
 /** getBackText is sentence 3, chosen by `youGetBack`'s enum, or null without it. */
@@ -120,11 +132,12 @@ export const PLAIN_WORDS_CAVEAT =
  * caveat when `youPay` was sent. Sentences that do not apply are left out.
  */
 export function plainWords(detail: PlainWordsSource): readonly string[] {
+  const getBack = getBackText(detail.cashFlows.youGetBack);
   const sentences = [
     maturedLine(detail.bond),
     payText(detail),
     receiveText(detail),
-    getBackText(detail.cashFlows.youGetBack),
+    getBack === null ? null : withCaveat(getBack, detail.bond),
     detail.cashFlows.youPay === null ? null : PLAIN_WORDS_CAVEAT,
   ];
   return sentences.filter((sentence): sentence is string => sentence !== null);

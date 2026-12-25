@@ -29,7 +29,12 @@ export default defineConfig({
     {
       name: 'webkit-iphone',
       use: { ...devices['iPhone 15'] },
-      testMatch: ['responsive.spec.ts', 'bond-page.spec.ts', 'liquidity.spec.ts'],
+      testMatch: [
+        'responsive.spec.ts',
+        'bond-page.spec.ts',
+        'liquidity.spec.ts',
+        'schedule-repair.spec.ts',
+      ],
     },
   ],
 });

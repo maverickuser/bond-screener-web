@@ -3,10 +3,12 @@
 // payments once opened, with a number-of-bonds box between − and + buttons, then the purchase rows
 // and "In plain words" (decision 0012). Every amount and total is the API's, for the number of
 // bonds asked; nothing is computed here.
+import { hasRepairs } from '../domain/scheduleRepair';
 import { formatDate, formatNumber, formatRupees } from '../domain/format';
 import type { AmountsView, BondDetailView } from '../domain/viewTypes';
 import { PurchaseSummary } from './PurchaseSummary';
 import { QuantityBox } from './QuantityBox';
+import { RepairLabel } from './ScheduleRepair';
 
 /** RowCashFlowStatus is the payments call's state: not asked yet, loading, loaded or failed. */
 export type RowCashFlowStatus = 'idle' | 'loading' | 'loaded' | 'error';
@@ -47,6 +49,9 @@ function Payments({ detail, busy }: { readonly detail: BondDetailView; readonly 
         <caption className="visually-hidden">
           Payments due after {formatDate(detail.asOfDate)} for {formatNumber(flows.quantity)}{' '}
           {flows.quantity === 1 ? 'bond' : 'bonds'}
+          {hasRepairs(flows.payments) && ', with the repairs marked'}
+          {detail.bond.scheduleNote?.status === 'MISMATCH' &&
+            ", from a schedule that does not match the bond's terms"}
         </caption>
         <thead>
           <tr>
@@ -59,7 +64,10 @@ function Payments({ detail, busy }: { readonly detail: BondDetailView; readonly 
         <tbody>
           {flows.payments.map((payment, index) => (
             <tr key={`${payment.dueDate}-${payment.kind}-${index}`}>
-              <td>{formatDate(payment.dueDate)}</td>
+              <td>
+                {formatDate(payment.dueDate)}
+                <RepairLabel payment={payment} />
+              </td>
               <Amounts amounts={payment.forQuantity} />
             </tr>
           ))}

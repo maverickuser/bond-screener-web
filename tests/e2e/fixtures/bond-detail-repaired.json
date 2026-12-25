@@ -1,0 +1,244 @@
+{
+  "latestTradeDate": "2026-11-27",
+  "asOfDate": "2026-11-28",
+  "volumePeriod": "1M",
+  "bond": {
+    "isin": "INE001T07001",
+    "issuerName": "Example Issuer 001 Limited",
+    "bseScripCode": "950001",
+    "rating": {
+      "grade": "AA",
+      "notch": "AA+",
+      "text": null,
+      "agency": "ICRA",
+      "agencyName": "ICRA",
+      "ratingDate": "2026-06-08",
+      "outlook": "Stable"
+    },
+    "ratings": [
+      {
+        "grade": "AA",
+        "notch": "AA+",
+        "text": null,
+        "agency": "ICRA",
+        "agencyName": "ICRA",
+        "ratingDate": "2026-06-08",
+        "outlook": "Stable"
+      }
+    ],
+    "couponRate": {
+      "value": 7.25,
+      "unit": "PERCENT"
+    },
+    "incomePerLakhFaceValuePerYear": 7250,
+    "interestFrequency": "QUARTERLY",
+    "structure": "REGULAR",
+    "redemptionDate": "2028-02-15",
+    "matured": false,
+    "timeToMaturity": {
+      "value": 1.2,
+      "unit": "YEARS"
+    },
+    "lastTrade": {
+      "tradeDate": "2026-11-27",
+      "closePrice": 100010,
+      "faceValue": 100000,
+      "tradedVolume": 2
+    },
+    "tradedVolume": 199,
+    "backing": "SECURED",
+    "repaymentPriority": "SENIOR",
+    "issuerType": "GOVERNMENT_PSU",
+    "defaultOnRecord": false,
+    "creditEnhanced": false,
+    "scheduleNote": {
+      "status": "REPAIRED",
+      "title": "Schedule repaired",
+      "text": "NSDL missed one coupon and listed another short; both follow the bond terms."
+    },
+    "ytm": {
+      "value": 0.0653,
+      "percent": 6.53,
+      "reason": null
+    },
+    "bseShortName": "1EXL28",
+    "industry": "Housing Finance Company",
+    "taxTreatment": "TAXABLE",
+    "sharesListed": "NOT_LISTED"
+  },
+  "lastTradeAgeDays": 1,
+  "priceStale": false,
+  "thinlyTraded": false,
+  "outstandingFaceValue": {
+    "value": 100000,
+    "basis": "ORIGINAL_FACE_VALUE",
+    "changedOn": null
+  },
+  "issueDate": "2021-06-10",
+  "yieldToMaturity": {
+    "status": "AVAILABLE",
+    "reason": null,
+    "priceDate": "2026-11-27",
+    "priceAgeDays": 1,
+    "settlementDate": "2026-11-30",
+    "cleanPrice": 100010,
+    "accruedInterest": 1812.5,
+    "dirtyPrice": 101822.5,
+    "vwapPrice": 100005.25,
+    "streetYieldCompounding": "QUARTERLY",
+    "priceBasis": "CLEAN",
+    "priceBasisSource": "SOURCE",
+    "xirr": {
+      "value": 0.0769,
+      "percent": 7.69,
+      "reason": null
+    },
+    "streetYield": {
+      "value": 0.0751,
+      "percent": 7.51,
+      "reason": null
+    },
+    "vwapYield": {
+      "value": 0.0762,
+      "percent": 7.62,
+      "reason": null
+    },
+    "calculationVersion": 2,
+    "computedAt": "2026-12-21T06:00:00Z"
+  },
+  "securityCover": {
+    "value": {
+      "value": 110,
+      "unit": "PERCENT"
+    },
+    "basis": "principal and interest"
+  },
+  "collateralAssets": [
+    {
+      "assetType": "Receivables",
+      "description": "Book debts of the company",
+      "remarks": "First pari passu charge"
+    }
+  ],
+  "trading": {
+    "issuerBondCount": 2,
+    "periods": [
+      {
+        "period": "1W",
+        "bond": 0,
+        "issuer": 5
+      },
+      {
+        "period": "1M",
+        "bond": 12,
+        "issuer": 40
+      },
+      {
+        "period": "3M",
+        "bond": 30,
+        "issuer": 95
+      },
+      {
+        "period": "6M",
+        "bond": 61,
+        "issuer": 180
+      }
+    ]
+  },
+  "cashFlows": {
+    "quantity": 1,
+    "payments": [
+      {
+        "repair": {
+          "type": "ADDED",
+          "publishedInterest": null,
+          "text": "NSDL lists no coupon on this date; the bond terms give one."
+        },
+        "dueDate": "2027-11-15",
+        "kind": "INTEREST",
+        "perBond": {
+          "interest": 1812.5,
+          "principal": 0,
+          "total": 1812.5
+        },
+        "forQuantity": {
+          "interest": 1812.5,
+          "principal": 0,
+          "total": 1812.5
+        }
+      },
+      {
+        "repair": {
+          "type": "CORRECTED",
+          "publishedInterest": 1500,
+          "text": "NSDL lists less interest than the bond terms give."
+        },
+        "dueDate": "2028-02-15",
+        "kind": "FULL_REDEMPTION",
+        "perBond": {
+          "interest": 1812.5,
+          "principal": 100000,
+          "total": 101812.5
+        },
+        "forQuantity": {
+          "interest": 1812.5,
+          "principal": 100000,
+          "total": 101812.5
+        }
+      }
+    ],
+    "totalPerBond": {
+      "interest": 3625,
+      "principal": 100000,
+      "total": 103625
+    },
+    "totalForQuantity": {
+      "interest": 3625,
+      "principal": 100000,
+      "total": 103625
+    },
+    "youPay": 100010,
+    "youReceive": 103625,
+    "youEarn": 3615,
+    "youGetBack": {
+      "comparedWithYouPay": "MORE",
+      "by": 3615
+    }
+  },
+  "names": {
+    "bondName": null,
+    "bseShortName": "1EXL28",
+    "formerIssuerNames": []
+  },
+  "issuer": {
+    "cin": null,
+    "sharesListed": "NOT_LISTED",
+    "nature": null,
+    "industry": {
+      "macro": "Financial Services",
+      "sector": "Financial Services",
+      "industry": "Finance",
+      "basicIndustry": "Housing Finance Company"
+    }
+  },
+  "issue": {
+    "mode": null,
+    "scheduledOpeningDate": null,
+    "scheduledClosingDate": null,
+    "actualClosingDate": null
+  },
+  "tax": {
+    "taxFree": false,
+    "incomeTaxSection": null
+  },
+  "guarantee": {
+    "status": null,
+    "guarantors": []
+  },
+  "redemption": {
+    "type": null,
+    "defaulted": null,
+    "callOption": null,
+    "putOption": null
+  }
+}

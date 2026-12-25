@@ -1,0 +1,236 @@
+{
+  "latestTradeDate": "2026-11-27",
+  "asOfDate": "2026-11-28",
+  "volumePeriod": "1M",
+  "bond": {
+    "isin": "INE002T07002",
+    "issuerName": "Example Issuer 002 Limited",
+    "bseScripCode": "950002",
+    "rating": {
+      "grade": "AA",
+      "notch": "AA",
+      "text": null,
+      "agency": "CARE",
+      "agencyName": "CARE",
+      "ratingDate": "2026-06-08",
+      "outlook": "Stable"
+    },
+    "ratings": [
+      {
+        "grade": "AA",
+        "notch": "AA",
+        "text": null,
+        "agency": "CARE",
+        "agencyName": "CARE",
+        "ratingDate": "2026-06-08",
+        "outlook": "Stable"
+      }
+    ],
+    "couponRate": {
+      "value": 7.5,
+      "unit": "PERCENT"
+    },
+    "incomePerLakhFaceValuePerYear": 7500,
+    "interestFrequency": "YEARLY",
+    "structure": "REGULAR",
+    "redemptionDate": "2029-03-15",
+    "matured": false,
+    "timeToMaturity": {
+      "value": 2.3,
+      "unit": "YEARS"
+    },
+    "lastTrade": {
+      "tradeDate": "2026-11-27",
+      "closePrice": 100020,
+      "faceValue": 100000,
+      "tradedVolume": 3
+    },
+    "tradedVolume": 198,
+    "backing": "SECURED",
+    "repaymentPriority": "SENIOR",
+    "issuerType": "NON_PSU",
+    "defaultOnRecord": false,
+    "creditEnhanced": false,
+    "scheduleNote": {
+      "status": "MISMATCH",
+      "title": "Schedule differs from terms",
+      "text": "NSDL's last coupon does not match the bond's terms, so no yield is shown."
+    },
+    "ytm": {
+      "value": null,
+      "percent": null,
+      "reason": "SCHEDULE_DIFFERS_FROM_TERMS"
+    },
+    "bseShortName": "2EXL28",
+    "industry": "Power Generation",
+    "taxTreatment": "TAX_FREE",
+    "sharesListed": "NOT_KNOWN"
+  },
+  "lastTradeAgeDays": 1,
+  "priceStale": false,
+  "thinlyTraded": false,
+  "outstandingFaceValue": {
+    "value": 100000,
+    "basis": "ORIGINAL_FACE_VALUE",
+    "changedOn": null
+  },
+  "issueDate": "2021-06-10",
+  "yieldToMaturity": {
+    "status": "UNAVAILABLE",
+    "reason": "SCHEDULE_DIFFERS_FROM_TERMS",
+    "priceDate": "2026-11-27",
+    "priceAgeDays": 1,
+    "settlementDate": null,
+    "cleanPrice": 100010,
+    "accruedInterest": null,
+    "dirtyPrice": null,
+    "vwapPrice": null,
+    "streetYieldCompounding": null,
+    "priceBasis": null,
+    "priceBasisSource": null,
+    "xirr": {
+      "value": null,
+      "percent": null,
+      "reason": "SCHEDULE_DIFFERS_FROM_TERMS"
+    },
+    "streetYield": {
+      "value": null,
+      "percent": null,
+      "reason": "SCHEDULE_DIFFERS_FROM_TERMS"
+    },
+    "vwapYield": {
+      "value": null,
+      "percent": null,
+      "reason": "SCHEDULE_DIFFERS_FROM_TERMS"
+    },
+    "calculationVersion": 2,
+    "computedAt": "2026-12-21T06:00:00Z"
+  },
+  "securityCover": {
+    "value": {
+      "value": 110,
+      "unit": "PERCENT"
+    },
+    "basis": "principal and interest"
+  },
+  "collateralAssets": [
+    {
+      "assetType": "Receivables",
+      "description": "Book debts of the company",
+      "remarks": "First pari passu charge"
+    }
+  ],
+  "trading": {
+    "issuerBondCount": 2,
+    "periods": [
+      {
+        "period": "1W",
+        "bond": 0,
+        "issuer": 5
+      },
+      {
+        "period": "1M",
+        "bond": 12,
+        "issuer": 40
+      },
+      {
+        "period": "3M",
+        "bond": 30,
+        "issuer": 95
+      },
+      {
+        "period": "6M",
+        "bond": 61,
+        "issuer": 180
+      }
+    ]
+  },
+  "cashFlows": {
+    "quantity": 1,
+    "payments": [
+      {
+        "repair": null,
+        "dueDate": "2027-11-15",
+        "kind": "INTEREST",
+        "perBond": {
+          "interest": 1812.5,
+          "principal": 0,
+          "total": 1812.5
+        },
+        "forQuantity": {
+          "interest": 1812.5,
+          "principal": 0,
+          "total": 1812.5
+        }
+      },
+      {
+        "repair": null,
+        "dueDate": "2028-02-15",
+        "kind": "FULL_REDEMPTION",
+        "perBond": {
+          "interest": 1812.5,
+          "principal": 100000,
+          "total": 101812.5
+        },
+        "forQuantity": {
+          "interest": 1812.5,
+          "principal": 100000,
+          "total": 101812.5
+        }
+      }
+    ],
+    "totalPerBond": {
+      "interest": 3625,
+      "principal": 100000,
+      "total": 103625
+    },
+    "totalForQuantity": {
+      "interest": 3625,
+      "principal": 100000,
+      "total": 103625
+    },
+    "youPay": 100010,
+    "youReceive": 103625,
+    "youEarn": 3615,
+    "youGetBack": {
+      "comparedWithYouPay": "MORE",
+      "by": 3615
+    }
+  },
+  "names": {
+    "bondName": null,
+    "bseShortName": "1EXL28",
+    "formerIssuerNames": []
+  },
+  "issuer": {
+    "cin": null,
+    "sharesListed": "NOT_LISTED",
+    "nature": null,
+    "industry": {
+      "macro": "Financial Services",
+      "sector": "Financial Services",
+      "industry": "Finance",
+      "basicIndustry": "Housing Finance Company"
+    }
+  },
+  "issue": {
+    "mode": null,
+    "scheduledOpeningDate": null,
+    "scheduledClosingDate": null,
+    "actualClosingDate": null
+  },
+  "tax": {
+    "taxFree": false,
+    "incomeTaxSection": null
+  },
+  "guarantee": {
+    "status": null,
+    "guarantors": []
+  },
+  "redemption": {
+    "type": null,
+    "defaulted": null,
+    "callOption": null,
+    "putOption": null
+  }
+}

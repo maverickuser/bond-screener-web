@@ -118,7 +118,7 @@ export interface paths {
         };
         /**
          * Screener rows, 50 per page, or one row per issuer
-         * @description Served to browsers through the bond screener's CloudFront distribution (bonds.kagent.app), which adds the origin header the service requires; a request without it is 403. Computed in memory from a copy of the stored securities data that is at most 60 minutes old (and may be cached by CloudFront for 60 seconds more). The universe is every security with a BSE daily market summary in the 12 months before the latest BSE trade date. Matured bonds are left out unless includeMatured is true. Repeated values of one filter match any of them; different filters must all match. Unknown values sort last in both orders. Responses may be reused for 60 seconds.
+         * @description Served to browsers through the bond screener's CloudFront distribution (bonds.kagent.app), which adds the origin header the service requires; a request without it is 403. Computed in memory from a copy of the stored securities data that is at most 60 minutes old (and may be cached by CloudFront for 60 seconds more). The universe is every security with a BSE daily market summary in the 12 months before the latest BSE trade date. Matured bonds are left out unless includeMatured is true. Since 1.12.0 (decision 0036) a bond whose ytm.reason is TOO_CLOSE_TO_MATURITY is never listed, includeMatured or not; the facets and the position leave it out too, and its details stay readable. Repeated values of one filter match any of them; different filters must all match. Unknown values sort last in both orders. Responses may be reused for 60 seconds.
          */
         readonly get: operations["listScreenerBonds"];
         readonly put?: never;
@@ -425,10 +425,10 @@ export interface components {
         /** @enum {string} */
         readonly ScreenerIssuerType: "GOVERNMENT_PSU" | "NON_PSU" | "NOT_KNOWN";
         /**
-         * @description Why a yield figure has no value (since 1.8.0). TOO_CLOSE_TO_MATURITY (since 1.11.0, decision 0032) when the price settles fewer than 91 days before the bond's final redemption.
+         * @description Why a yield figure has no value (since 1.8.0). TOO_CLOSE_TO_MATURITY (since 1.11.0, decision 0032) when the price settles fewer than 91 days before the bond's final redemption. SCHEDULE_DIFFERS_FROM_TERMS (since 1.13.0, decision 0038) when NSDL's payments contradict the bond's terms and cannot be repaired.
          * @enum {string}
          */
-        readonly ScreenerYieldReason: "NO_PRICE" | "MATURED" | "NO_CASH_FLOWS" | "MISSING_FUTURE_AMOUNTS" | "INCONSISTENT_SCHEDULE" | "IRREGULAR_SCHEDULE" | "NOT_CONVERGED" | "OUT_OF_RANGE" | "TOO_CLOSE_TO_MATURITY" | "CALCULATION_ERROR" | "NOT_YET_COMPUTED";
+        readonly ScreenerYieldReason: "NO_PRICE" | "MATURED" | "NO_CASH_FLOWS" | "MISSING_FUTURE_AMOUNTS" | "INCONSISTENT_SCHEDULE" | "IRREGULAR_SCHEDULE" | "NOT_CONVERGED" | "OUT_OF_RANGE" | "TOO_CLOSE_TO_MATURITY" | "SCHEDULE_DIFFERS_FROM_TERMS" | "CALCULATION_ERROR" | "NOT_YET_COMPUTED";
         /**
          * @description How often the street yield compounds; not the payout frequency (since 1.8.0).
          * @enum {string}
@@ -617,6 +617,21 @@ export interface components {
             readonly creditEnhanced: boolean;
             /** @description The stored XIRR of the latest BSE summary, 12 decimal places, with its percentage for display; never null as a whole, and a bond without an available yield has a reason, never 0 (since 1.8.0). */
             readonly ytm: components["schemas"]["ScreenerYieldFigure"];
+            /** @description What the schedule check did to the bond's payments, worded by the service, amounts per one bond; null when it did nothing (since 1.13.0). */
+            readonly scheduleNote: components["schemas"]["ScreenerScheduleNote"] | null;
+        };
+        readonly ScreenerScheduleNote: {
+            /** @enum {string} */
+            readonly status: "REPAIRED" | "MISMATCH";
+            readonly title: string;
+            readonly text: string;
+        };
+        readonly ScreenerPaymentRepair: {
+            /** @enum {string} */
+            readonly type: "ADDED" | "CORRECTED";
+            /** @description NSDL's published interest on one bond, whatever the requested quantity; the old amount for CORRECTED, always null for ADDED because NSDL published no interest. */
+            readonly publishedInterest: number | null;
+            readonly text: string;
         };
         readonly ScreenerGradeNotch: {
             readonly grade: components["schemas"]["ScreenerRatingGrade"];
@@ -684,6 +699,8 @@ export interface components {
             readonly kind: "INTEREST" | "PARTIAL_REDEMPTION" | "FULL_REDEMPTION" | "OTHER";
             readonly perBond: components["schemas"]["ScreenerAmounts"];
             readonly forQuantity: components["schemas"]["ScreenerAmounts"];
+            /** @description Set on a coupon the schedule repair added or corrected; the row's amounts and the totals use the repaired coupon (since 1.13.0). */
+            readonly repair: components["schemas"]["ScreenerPaymentRepair"] | null;
         };
         /** @description One bond's details (since 1.3.0, decision 0014). */
         readonly ScreenerBondDetail: {

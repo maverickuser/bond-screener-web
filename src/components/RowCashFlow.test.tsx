@@ -72,12 +72,14 @@ const DETAIL: BondDetailView = {
     quantity: 2,
     payments: [
       {
+        repair: null,
         dueDate: '2027-06-08',
         kind: 'INTEREST',
         perBond: { interest: 94, principal: 0, total: 94 },
         forQuantity: { interest: 188, principal: 0, total: 188 },
       },
       {
+        repair: null,
         dueDate: '2028-06-08',
         kind: 'FULL_REDEMPTION',
         perBond: { interest: 94, principal: 1000, total: 1094 },
@@ -222,5 +224,32 @@ describe('U-WEB-27 the row Cash flow section (decision 0008)', () => {
     expect(screen.getByRole('region', { name: 'In plain words' }).textContent).toContain(
       'No future payment of this bond is on record, so what you would receive is not known.',
     );
+  });
+});
+
+describe('U-WEB-53 the row Cash flow with a repaired payment (decision 0021)', () => {
+  it('labels the row, names the repairs in the caption and keeps the amounts as sent', () => {
+    const [first, ...rest] = DETAIL.cashFlows.payments;
+    renderFlow({
+      detail: {
+        ...DETAIL,
+        bond: { ...BOND, scheduleNote: { status: 'REPAIRED', title: 't', text: 'x' } },
+        cashFlows: {
+          ...DETAIL.cashFlows,
+          payments: [
+            {
+              ...required(first),
+              repair: { type: 'CORRECTED', publishedInterest: 80, text: 'Why.' },
+            },
+            ...rest,
+          ],
+        },
+      },
+    });
+
+    const table = document.querySelector('.row-cash-table');
+    expect(table?.textContent).toContain('for 2 bonds, with the repairs marked');
+    expect(table?.textContent).toContain('Corrected iNSDL lists ₹80 per bond');
+    expect(table?.textContent).toContain('₹2,376');
   });
 });

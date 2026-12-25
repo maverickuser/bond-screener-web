@@ -38,7 +38,9 @@ import type {
   OptionTermsView,
   IssuerGroupView,
   LastTradeView,
+  PaymentRepairView,
   PaymentView,
+  ScheduleNoteView,
   Percent,
   RatingView,
 } from '../domain/viewTypes';
@@ -80,6 +82,8 @@ describe('C-WEB-01: view types and client return types equal the generated types
     expectTypeOf<VolumesView>().toEqualTypeOf<Schemas['ScreenerVolumes']>();
     expectTypeOf<AmountsView>().toEqualTypeOf<Schemas['ScreenerAmounts']>();
     expectTypeOf<PaymentView>().toEqualTypeOf<Schemas['ScreenerPayment']>();
+    expectTypeOf<PaymentRepairView>().toEqualTypeOf<Schemas['ScreenerPaymentRepair']>();
+    expectTypeOf<ScheduleNoteView>().toEqualTypeOf<Schemas['ScreenerScheduleNote']>();
 
     // Decision 0012: the read OpenAPI 1.5.0 properties, named one by one.
     type Detail = Schemas['ScreenerBondDetail'];

@@ -54,6 +54,7 @@
       "issuerType": "NON_PSU",
       "defaultOnRecord": false,
       "creditEnhanced": false,
+      "scheduleNote": null,
       "ytm": {
         "value": 0.0666,
         "percent": 6.66,
@@ -113,6 +114,7 @@
       "issuerType": "GOVERNMENT_PSU",
       "defaultOnRecord": false,
       "creditEnhanced": false,
+      "scheduleNote": null,
       "ytm": {
         "value": 0.0653,
         "percent": 6.53,
@@ -181,6 +183,7 @@
       "issuerType": "GOVERNMENT_PSU",
       "defaultOnRecord": false,
       "creditEnhanced": false,
+      "scheduleNote": null,
       "ytm": {
         "value": null,
         "percent": null,

@@ -75,6 +75,10 @@ export const YIELD_REASON_TEXT: Readonly<Record<YieldReason, YieldText>> = {
     short: 'Too close to maturity',
     long: 'This bond matures within about 3 months of this price, so even a tiny price difference swings the yearly yield widely; no yield is shown.',
   },
+  SCHEDULE_DIFFERS_FROM_TERMS: {
+    short: 'Schedule differs',
+    long: "NSDL's payment schedule does not match this bond's terms, so no yield is shown.",
+  },
   CALCULATION_ERROR: {
     short: 'Not available',
     long: 'This yield could not be worked out.',

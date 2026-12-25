@@ -51,6 +51,7 @@
     "issuerType": "GOVERNMENT_PSU",
     "defaultOnRecord": false,
     "creditEnhanced": false,
+    "scheduleNote": null,
     "ytm": {
       "value": null,
       "percent": null,
@@ -144,6 +145,7 @@
     "quantity": 1,
     "payments": [
       {
+        "repair": null,
         "dueDate": "2027-02-15",
         "kind": "FULL_REDEMPTION",
         "perBond": {

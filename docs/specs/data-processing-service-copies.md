@@ -2,9 +2,9 @@
 
 These files are byte-for-byte copies from [data-processing-service](https://github.com/maverickuser/data-processing-service), kept here so the site's types and mock fixtures can be checked against the API it calls (LLD section 5). Never edit them here: change them in data-processing-service, merge there, then re-sync.
 
-Source commit: `2015de62f4995e864cb40a91fa94ebc812fa8a01` (origin/main, committed 2026-12-25).
+Source commit: `fec329b8899238d92bb879d423ee55bf09d98b13` (origin/main, committed 2026-12-25).
 
-SHA-256 of the copy: `3a79f2a23413a29959c0617d8917d5bf3ee57bca9df8e202aa7e6f86655d8908`.
+SHA-256 of the copy: `2e73687be0c6f3ef502474ba794f9c881a556822a0ea2830c65196a0ea4d0e67`.
 
 | Copy | Role here |
 |---|---|

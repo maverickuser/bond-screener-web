@@ -46,6 +46,7 @@ function bondRow(): BondView {
     issuerType: 'NON_PSU',
     defaultOnRecord: false,
     creditEnhanced: false,
+    scheduleNote: null,
     ytm: { value: 0.0769, percent: 7.69, reason: null },
     bseShortName: null,
     industry: null,
@@ -141,7 +142,13 @@ function detailBody(): BondDetailView {
     cashFlows: {
       quantity: 1,
       payments: [
-        { dueDate: '2027-06-08', kind: 'INTEREST', perBond: amounts, forQuantity: amounts },
+        {
+          repair: null,
+          dueDate: '2027-06-08',
+          kind: 'INTEREST',
+          perBond: amounts,
+          forQuantity: amounts,
+        },
       ],
       totalPerBond: amounts,
       totalForQuantity: { interest: null, principal: null, total: null },
@@ -619,6 +626,24 @@ describe('response shape checks', () => {
 
   it.each(Object.keys(bondRow()))('reject a row without %s', (key) => {
     expect(isBondPage({ ...bondPage(), items: [withoutKey(bondRow(), key)] })).toBe(false);
+  });
+
+  it('U-WEB-50 (decision 0021): accept a schedule note and a repair, refuse a missing one', () => {
+    const note = { status: 'REPAIRED', title: 't', text: 'x' };
+    expect(isBondPage({ ...bondPage(), items: [{ ...bondRow(), scheduleNote: note }] })).toBe(true);
+    expect(isBondPage({ ...bondPage(), items: [{ ...bondRow(), scheduleNote: {} }] })).toBe(false);
+    const detail = detailBody();
+    const [payment] = detail.cashFlows.payments;
+    const withPayment = (changed: unknown) => ({
+      ...detail,
+      cashFlows: { ...detail.cashFlows, payments: [changed] },
+    });
+    const repair = { type: 'ADDED', publishedInterest: null, text: 'x' };
+    expect(isBondDetail(withPayment({ ...payment, repair }))).toBe(true);
+    expect(isBondDetail(withPayment(withoutKey(payment as object, 'repair')))).toBe(false);
+    expect(
+      isBondDetail(withPayment({ ...payment, repair: withoutKey(repair, 'publishedInterest') })),
+    ).toBe(false);
   });
 
   it('accept bond details with every property, nulls included, and no payment', () => {

@@ -22,6 +22,7 @@ const BOND = {
 } as unknown as BondView;
 
 const PAYMENT: PaymentView = {
+  repair: null,
   dueDate: '2028-02-15',
   kind: 'FULL_REDEMPTION',
   perBond: { interest: 90, principal: 1000, total: 1090 },
@@ -172,5 +173,32 @@ describe('U-WEB-28 plainWords', () => {
     expect(plainWords({ ...SOURCE, lastTradeAgeDays: null })[0]).toBe(
       'Today, you pay about ₹4,006 for 4 bonds, at the last traded price of ₹1,001.5 on 27 Nov 2026.',
     );
+  });
+});
+
+describe('U-WEB-50 plainWords on a schedule note (decision 0021)', () => {
+  const REPAIRS = 'including the repairs marked in the schedule.';
+  const CAVEAT = "This comes from a schedule that does not match the bond's terms.";
+
+  /** noted returns SOURCE with a note of the given status and the given payments. */
+  function noted(
+    status: 'REPAIRED' | 'MISMATCH',
+    payments: readonly PaymentView[] = [PAYMENT],
+  ): PlainWordsSource {
+    const source = withFlows({ payments });
+    return { ...source, bond: { ...BOND, scheduleNote: { status, title: 't', text: 'x' } } };
+  }
+
+  it('names the repairs only when a sent payment is marked, not for the note alone', () => {
+    const repair = { type: 'ADDED', publishedInterest: null, text: 'x' } as const;
+    expect(plainWords(noted('REPAIRED', [{ ...PAYMENT, repair }]))[1]).toContain(REPAIRS);
+    expect(plainWords(noted('REPAIRED'))).toContain(RECEIVE);
+  });
+
+  it('adds the caveat to what is received and compared on a mismatched schedule only', () => {
+    const [, receive, compare] = plainWords(noted('MISMATCH'));
+    expect(receive).toBe(`${RECEIVE} ${CAVEAT}`);
+    expect(compare?.endsWith(CAVEAT)).toBe(true);
+    expect(plainWords(noted('REPAIRED')).join(' ')).not.toContain(CAVEAT);
   });
 });

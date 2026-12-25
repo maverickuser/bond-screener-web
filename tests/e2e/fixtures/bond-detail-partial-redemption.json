@@ -48,6 +48,7 @@
     "issuerType": "GOVERNMENT_PSU",
     "defaultOnRecord": false,
     "creditEnhanced": false,
+    "scheduleNote": null,
     "ytm": { "value": null, "percent": null, "reason": "NOT_YET_COMPUTED" },
     "bseShortName": "101EXL28",
     "industry": "Housing Finance Company",
@@ -137,6 +138,7 @@
     "quantity": 1,
     "payments": [
       {
+        "repair": null,
         "dueDate": "2027-06-10",
         "kind": "INTEREST",
         "perBond": {
@@ -151,6 +153,7 @@
         }
       },
       {
+        "repair": null,
         "dueDate": "2028-02-15",
         "kind": "FULL_REDEMPTION",
         "perBond": {
