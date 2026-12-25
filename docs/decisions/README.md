@@ -26,6 +26,7 @@ File name: `NNNN-short-title.md`, numbered from `0001`. Each number is used once
 - [0018 — Render the bond page data, the industry, tax treatment and listed-shares filters, the option flag, and Previous and Next](0018-bond-page-data-and-previous-next.md)
 - [0019 — Render a bond's price basis](0019-render-price-basis.md)
 - [0020 — Text for "Too close to maturity"](0020-too-close-to-maturity-text.md)
+- [0021 — Explain a repaired or mismatched payment schedule with an info mark](0021-explain-repaired-schedules.md)
 - [0022 — "Not applicable" for a bond without a payment schedule](0022-not-applicable-yield.md)
 
 ## Template
