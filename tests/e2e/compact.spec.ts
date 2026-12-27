@@ -46,6 +46,13 @@ test('I-WEB-34: on a phone the first bond starts in the top half and its yield i
   expect(box?.y ?? 0).toBeLessThan(422);
   expect(box?.height ?? 0).toBeLessThan(160);
   expect(figure?.x ?? 0).toBeGreaterThan((name?.x ?? 0) + 100);
+  await expect(page.getByRole('searchbox').first()).toHaveAttribute(
+    'placeholder',
+    'Search issuer or ISIN',
+  );
+  // "Not applicable" with its mark, and the reason under it, take one line each
+  const reason = page.locator('.card-yield .cell-sub').first();
+  expect((await reason.boundingBox())?.height ?? 99).toBeLessThan(22);
   await expect(page.getByRole('button', { name: /Learn the terms/ })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Filters', exact: true })).toBeVisible();
   await page.getByRole('button', { name: 'View', exact: true }).click();

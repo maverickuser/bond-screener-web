@@ -957,7 +957,6 @@ th.col-volume select {
   grid-column: 2;
   grid-row: 1 / span 3;
   display: block;
-  max-width: 8.75rem;
   margin: 0;
   text-align: right;
 }
@@ -966,10 +965,9 @@ th.col-volume select {
   font-size: var(--text-xs);
 }
 
-.card-yield .field-ytm {
-  display: flex;
-  flex-direction: column-reverse;
-  justify-content: flex-end;
+/* "Not applicable" with its mark, and the few words under it, are one line each. */
+.card-yield .cell-sub {
+  white-space: nowrap;
 }
 
 .bond-card > .card-meta {
@@ -1018,7 +1016,6 @@ th.col-volume select {
   flex-basis: 100%;
 }
 
-.card-meta > .field-rating::after,
 .card-meta > .field-price::after {
   content: '·';
   content: '·' / '';
@@ -2258,4 +2255,19 @@ button.all-details {
   padding: 0.5rem 0;
   background: none;
   color: var(--accent);
+}
+
+/* At 360 px the title and glossary still share a line, and so do the sort select and View. */
+@media (max-width: 380px) {
+  .site-top .site-title {
+    column-gap: 0.75rem;
+  }
+
+  .site-top .site-title h1 {
+    font-size: var(--text-md);
+  }
+
+  .toolbar .sort-select select {
+    max-width: 12rem;
+  }
 }

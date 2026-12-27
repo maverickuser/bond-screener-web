@@ -5,7 +5,7 @@ import { useEffect, useRef, useState } from 'react';
 import { FilterRail } from '../components/FilterRail';
 import { ResultsHeader } from '../components/ResultsHeader';
 import { PeriodSelect, ResultsTable } from '../components/ResultsTable';
-import { SearchBox } from '../components/SearchBox';
+import { SearchBox, SHORT_PLACEHOLDER } from '../components/SearchBox';
 import { EmptyState, ListStatus, StaleBanner } from '../components/ResultStates';
 import {
   CARDS_MEDIA_QUERY,
@@ -216,6 +216,7 @@ function Screener({ deps, lifecycle, landing }: ScreenerProps) {
           filters={inputs.filters}
           issuers={facets.data?.issuers ?? null}
           onChange={changeFilters}
+          placeholder={cards ? SHORT_PLACEHOLDER : undefined}
         />
       }
       dialog={
