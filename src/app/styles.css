@@ -15,6 +15,14 @@
 @font-face {
   font-family: 'Inter';
   font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url('/fonts/Inter-Medium.woff2') format('woff2');
+}
+
+@font-face {
+  font-family: 'Inter';
+  font-style: normal;
   font-weight: 600;
   font-display: swap;
   src: url('/fonts/Inter-SemiBold.woff2') format('woff2');
@@ -37,20 +45,15 @@
    borders and focus rings 3:1, in both; scripts/styles.test.mjs checks them. */
 :root {
   color-scheme: light dark;
-  /* Type scale (decision 0009): five sizes, two weights (400, 600), three line heights. */
+  /* Type scale (decision 0041): five sizes, three weights (400, 500, 600), three line heights. */
   --font-sans:
     'Inter', 'Inter Fallback', system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue',
     Arial, sans-serif;
   --text-xs: 0.75rem;
   --text-sm: 0.875rem;
   --text-md: 1rem;
-  --text-lg: 1.125rem;
-  --text-xl: 1.375rem;
-  /* The bond page's four further sizes, from the prototype (decision 0013). */
-  --text-label: 0.8125rem;
-  --text-body: 0.9375rem;
-  --text-figure: 1.25rem;
-  --text-2xl: 1.5rem;
+  --text-lg: 1.25rem;
+  --text-xl: 1.5rem;
   --leading-tight: 1.25;
   --leading-snug: 1.4;
   --leading-normal: 1.5;
@@ -117,7 +120,7 @@ body {
 h1,
 h2,
 h3 {
-  font-size: var(--text-lg);
+  font-size: var(--text-md);
   font-weight: 600;
   line-height: var(--leading-tight);
   letter-spacing: -0.014em;
@@ -203,6 +206,7 @@ button[aria-disabled='true'] {
 
 .rail-column {
   position: sticky;
+  z-index: 4;
   top: 0.75rem;
   flex: 0 0 17.5rem;
   min-width: 0;
@@ -224,13 +228,11 @@ button[aria-disabled='true'] {
   height: 1px;
 }
 
-.columns-menu,
-.info {
+.columns-menu {
   position: relative;
 }
 
-.columns-popup,
-.info-popover {
+.columns-popup {
   position: absolute;
   z-index: 5;
   min-width: 16rem;
@@ -438,40 +440,97 @@ button[aria-disabled='true'] {
   font-size: var(--text-sm);
 }
 
+/* The info mark (decision 0041): a 16 px glyph in the line of text. The 28 px button (44 px on
+   touch screens) has negative margins, so it adds no height to the line. */
 .info-button {
-  width: 1.25rem;
-  height: 1.25rem;
-  border-radius: 50%;
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 1.75rem;
+  height: 1.75rem;
+  margin: -0.375rem 0;
+  border: 0;
+  border-radius: 999px;
   padding: 0;
-  font-size: var(--text-xs);
-  font-weight: 600;
-  line-height: 1;
+  background: transparent;
+  color: var(--text-muted);
   vertical-align: middle;
 }
 
-/* A mark placed as a panel (decisions 0021, 0022): a larger target, and its popover fixed at the
-   foot of the window, so a scrolling table cannot clip it. */
-.info-mark .info-button {
-  position: relative;
-  width: 1.5rem;
-  height: 1.5rem;
+.info-button svg {
+  display: block;
+  fill: currentcolor;
 }
 
-.info .info-popover.info-panel {
+.info-ring {
+  fill: none;
+  stroke: currentcolor;
+  stroke-width: 1.25;
+}
+
+.info-stem {
+  stroke: currentcolor;
+  stroke-width: 1.5;
+  stroke-linecap: round;
+}
+
+.info-button[aria-expanded='true'] {
+  color: var(--accent);
+}
+
+/* Fixed beside its button (InfoMark sets the two properties), so a scrolling table cannot clip it. */
+.info-popover {
   position: fixed;
-  top: auto;
-  right: auto;
-  bottom: 1rem;
-  left: 50%;
-  transform: translateX(-50%);
-  width: min(22rem, 90vw);
-  min-width: 0;
-  max-height: 50vh;
+  z-index: 5;
+  top: var(--popover-top, 0);
+  left: var(--popover-left, 0);
+  width: min(20rem, calc(100vw - 1rem));
+  max-height: min(60vh, 24rem);
   overflow-y: auto;
+  border: 1px solid var(--line);
+  border-radius: 0.875rem;
+  padding: 0.875rem 1rem;
+  background: var(--bg);
+  box-shadow: 0 0.75rem 2rem var(--backdrop);
+  color: var(--text);
   font-size: var(--text-sm);
   font-weight: 400;
+  line-height: var(--leading-snug);
+  letter-spacing: normal;
   text-align: left;
   white-space: normal;
+  cursor: auto;
+}
+
+.info-title,
+.info-text,
+.info-example {
+  display: block;
+}
+
+.info-title {
+  margin-bottom: 0.375rem;
+  font-weight: 600;
+}
+
+.info-example {
+  margin-top: 0.5rem;
+  color: var(--text-muted);
+}
+
+/* A bottom sheet on narrow screens. */
+@media (max-width: 40rem) {
+  .info-popover {
+    top: auto;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    width: auto;
+    max-height: 60vh;
+    border-radius: 1rem 1rem 0 0;
+    padding: 1.25rem 1.25rem 1.75rem;
+  }
 }
 
 .info-warn .info-button,
@@ -481,10 +540,10 @@ button[aria-disabled='true'] {
 }
 
 @media (pointer: coarse) {
-  .info-mark .info-button::after {
-    content: '';
-    position: absolute;
-    inset: -0.625rem;
+  .info-button {
+    width: 2.75rem;
+    height: 2.75rem;
+    margin: -0.875rem -0.5rem;
   }
 }
 
@@ -712,7 +771,7 @@ button[aria-disabled='true'] {
   padding-block: 0.5rem;
   color: var(--text-muted);
   font-size: var(--text-xs);
-  font-weight: 600;
+  font-weight: 500;
   vertical-align: bottom;
 }
 
@@ -720,7 +779,45 @@ button[aria-disabled='true'] {
   border: 0;
   background: none;
   padding: 0;
+  font-weight: 500;
+}
+
+/* Digits of one width, so figures line up down a column. */
+.results,
+.bond-page,
+.filter-rail {
+  font-variant-numeric: tabular-nums;
+}
+
+/* The yield is the figure people compare: after the name, larger and heavier (decision 0041). Its
+   value and mark stay on one line; the few words under "Not applicable" may wrap. */
+.results td.col-ytm {
+  min-width: 9.5rem;
+}
+
+.cell-value {
+  white-space: nowrap;
+}
+
+.results td.col-ytm .cell-main,
+.bond-card .field-ytm .cell-main {
+  font-size: var(--text-md);
   font-weight: 600;
+}
+
+.results td.col-ytm .cell-none .cell-main,
+.bond-card .field-ytm .cell-none .cell-main {
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+  font-weight: 400;
+}
+
+.bond-card > dl > .field-ytm {
+  grid-column: 1 / -1;
+}
+
+.bond-card .field-ytm .cell-main {
+  font-size: var(--text-lg);
 }
 
 /* Numbers line up on the right, as in the reference design. */
@@ -1056,7 +1153,7 @@ th.col-volume select {
 
 .glossary-header h2 {
   margin: 0;
-  font-size: var(--text-lg);
+  font-size: var(--text-md);
 }
 
 .glossary-terms {
@@ -1147,7 +1244,7 @@ th.col-volume select {
   max-width: 61.25rem;
   margin: 0 auto;
   padding: 0 1rem 2rem;
-  font-size: var(--text-body);
+  font-size: var(--text-md);
 }
 
 .bond-bar {
@@ -1204,7 +1301,7 @@ th.col-volume select {
   border-bottom: 2px solid transparent;
   padding: 0.5rem 0.625rem;
   color: var(--text-muted);
-  font-size: var(--text-label);
+  font-size: var(--text-sm);
   text-decoration: none;
 }
 
@@ -1229,7 +1326,7 @@ th.col-volume select {
 
 .bond-head h1 {
   margin: 0 0 0.25rem;
-  font-size: var(--text-2xl);
+  font-size: var(--text-xl);
   text-wrap: balance;
 }
 
@@ -1276,17 +1373,6 @@ th.col-volume select {
   border-left: 1px solid var(--line);
 }
 
-/* A figure's popover is placed against the whole grid, so it never runs past the screen's side. */
-.bond-key .info {
-  position: static;
-}
-
-.bond-key .info-popover {
-  top: 100%;
-  left: 0;
-  font-weight: 400;
-}
-
 .bond-key dt {
   display: flex;
   align-items: center;
@@ -1297,7 +1383,7 @@ th.col-volume select {
 
 .bond-key dd {
   margin: 0.25rem 0 0;
-  font-size: var(--text-figure);
+  font-size: var(--text-lg);
   font-weight: 600;
   font-variant-numeric: tabular-nums;
 }
@@ -1405,7 +1491,7 @@ th.col-volume select {
 }
 
 .bond-main h3 {
-  font-size: var(--text-body);
+  font-size: var(--text-md);
 }
 
 .bond-main .detail-ratings {
@@ -1428,7 +1514,7 @@ th.col-volume select {
 }
 
 .bond-main .detail-field dt {
-  font-size: var(--text-label);
+  font-size: var(--text-xs);
 }
 
 .bond-main dl:not(.bond-key) dd {
@@ -1804,7 +1890,7 @@ th.col-volume select {
 .rail-section > .info-button,
 .rail-section > .info {
   position: absolute;
-  top: 0.75rem;
+  top: 1.25rem;
   right: 0;
 }
 .rail-section summary {
@@ -1822,10 +1908,6 @@ th.col-volume select {
 }
 .rail-section details[open] > summary::before {
   transform: rotate(90deg);
-}
-.rail-section > .info > .info-popover {
-  right: 0;
-  left: auto;
 }
 .rail-section summary h2 {
   margin: 0;

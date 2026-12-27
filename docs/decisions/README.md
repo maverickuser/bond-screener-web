@@ -29,6 +29,7 @@ File name: `NNNN-short-title.md`, numbered from `0001`. Each number is used once
 - [0021 — Explain a repaired or mismatched payment schedule with an info mark](0021-explain-repaired-schedules.md)
 - [0022 — "Not applicable" for a bond without a payment schedule](0022-not-applicable-yield.md)
 - [0039 — "Not applicable" with the service's reason for every bond without a yield](0039-no-yield-reason-text.md)
+- [0041 — Yield after the bond name, a few words under "Not applicable", type scale and info mark](0041-yield-first-short-reasons-type-and-info-mark.md)
 
 ## Template
 

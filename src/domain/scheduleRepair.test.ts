@@ -11,7 +11,7 @@ describe('U-WEB-50 schedule repair text', () => {
 
   it('gives the published interest per bond for a corrected coupon only', () => {
     expect(publishedInterestText({ type: 'CORRECTED', publishedInterest: 1500.5 })).toBe(
-      'NSDL lists ₹1,500.5 per bond',
+      'NSDL lists ₹1,500.50 per bond',
     );
     expect(publishedInterestText({ type: 'CORRECTED', publishedInterest: null })).toBeNull();
     expect(publishedInterestText({ type: 'ADDED', publishedInterest: null })).toBeNull();

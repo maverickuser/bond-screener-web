@@ -98,14 +98,14 @@ const INCONSISTENT_SERIES = {
 describe('U-WEB-32 inconsistent values render exactly as sent', () => {
   it('shows the purchase sums and sentences as sent, never recomputed', () => {
     expect(purchaseRows(INCONSISTENT.cashFlows).map((row) => row.value)).toEqual([
-      'about ₹5,000',
-      '₹7,000',
-      '−₹777',
+      'about ₹5,000.00',
+      '₹7,000.00',
+      '−₹777.00',
     ]);
     expect(plainWords(INCONSISTENT)).toEqual([
-      'Today, you pay about ₹5,000 for 2 bonds, at the last traded price of ₹1,001.5 on 27 Nov 2026 (2 days ago).',
-      'If you hold them until 15 Feb 2028, you receive ₹7,000 in all from the payments on record that are still due. Of that, ₹11 is interest and ₹22 is face value paid back.',
-      'You get back less than you paid, by about ₹777.',
+      'Today, you pay about ₹5,000.00 for 2 bonds, at the last traded price of ₹1,001.50 on 27 Nov 2026 (2 days ago).',
+      'If you hold them until 15 Feb 2028, you receive ₹7,000.00 in all from the payments on record that are still due. Of that, ₹11.00 is interest and ₹22.00 is face value paid back.',
+      'You get back less than you paid, by about ₹777.00.',
       expect.stringMatching(/^This uses the last traded price\./),
     ]);
   });

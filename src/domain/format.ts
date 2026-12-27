@@ -1,5 +1,6 @@
-// Display formatting (LLD 3.1, AC-8, AC-13). Values are shown with every fraction digit they carry and
-// are never used in arithmetic: the client computes no price, income or percentage of money.
+// Display formatting (LLD 3.1, AC-8, AC-13). Values are never used in arithmetic: the client computes
+// no price, income or percentage of money. Money shows two decimals (decision 0041); every other
+// number shows the fraction digits it carries.
 import type { TimeToMaturityView, IsoDate, Percent } from './viewTypes';
 
 /** NOT_ON_RECORD is shown for a value the API sends as null. */
@@ -39,9 +40,30 @@ export function formatNumber(value: number | null): string {
   return value === null ? NOT_ON_RECORD : EXACT_NUMBER.format(`${value}`);
 }
 
-/** formatRupees returns an amount in rupees as "₹1,14,200.5", or "Not on record". */
+/** MONEY groups the en-IN way with exactly two fraction digits (decision 0041). */
+const MONEY = new Intl.NumberFormat('en-IN', {
+  minimumFractionDigits: 2,
+  maximumFractionDigits: 2,
+});
+
+/** WHOLE_OR_MONEY is MONEY, except that a whole amount shows no decimals. */
+const WHOLE_OR_MONEY = new Intl.NumberFormat('en-IN', {
+  minimumFractionDigits: 2,
+  maximumFractionDigits: 2,
+  trailingZeroDisplay: 'stripIfInteger',
+});
+
+/** formatRupees returns an amount in rupees as "₹1,14,200.50", or "Not on record". */
 export function formatRupees(value: number | null): string {
-  return value === null ? NOT_ON_RECORD : `₹${formatNumber(value)}`;
+  return value === null ? NOT_ON_RECORD : `₹${MONEY.format(`${value}`)}`;
+}
+
+/**
+ * formatFaceValue returns a face value, or a price bound the reader chose, as "₹1,00,000" when
+ * whole and with two decimals otherwise; "Not on record" for null.
+ */
+export function formatFaceValue(value: number | null): string {
+  return value === null ? NOT_ON_RECORD : `₹${WHOLE_OR_MONEY.format(`${value}`)}`;
 }
 
 /** formatPercent returns a rate as "8.94%", or "Not on record". */

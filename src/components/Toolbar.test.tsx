@@ -189,11 +189,11 @@ describe('U-WEB-09 ColumnsMenu', () => {
     expect(pressed()).toEqual(['Risk']);
     expect(checked(menu)).toEqual([
       'Bond',
+      'YTM',
       'Rating',
       'Coupon · pays',
       'Matures',
       'Price · face value',
-      'YTM',
       'Traded volume',
       'Security',
       'Rated on · outlook',
@@ -213,10 +213,10 @@ describe('U-WEB-09 ColumnsMenu', () => {
 
     expect(checked(menu)).toEqual([
       'Bond',
+      'YTM',
       'Coupon · pays',
       'Matures',
       'Price · face value',
-      'YTM',
       'Traded volume',
       'Issuer type',
     ]);

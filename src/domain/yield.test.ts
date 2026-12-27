@@ -13,6 +13,8 @@ import {
   ytmMark,
   YIELD_COMPOUNDING_LABELS,
   YIELD_REASON_TEXT,
+  YIELD_SHORT_REASONS,
+  yieldShortReason,
   ytmCellText,
   ytmKeyFigure,
 } from './yield';
@@ -145,11 +147,27 @@ describe('U-WEB-49 too close to maturity (decision 0020)', () => {
   });
 });
 
+describe('U-WEB-60 the few words under "Not applicable" (decision 0041)', () => {
+  it('has words for every reason code, short enough for a cell', () => {
+    expect(Object.keys(YIELD_SHORT_REASONS).sort()).toEqual([...YIELD_REASONS].sort());
+    for (const reason of YIELD_REASONS) {
+      expect(yieldShortReason(reason)).toBe(YIELD_SHORT_REASONS[reason]);
+      expect(YIELD_SHORT_REASONS[reason].split(' ').length).toBeLessThanOrEqual(6);
+    }
+  });
+
+  it('has none without a reason, or for a code this build does not know', () => {
+    expect(yieldShortReason(null)).toBeNull();
+    expect(yieldShortReason('SOMETHING_NEW' as never)).toBeNull();
+  });
+});
+
 describe('U-WEB-37 YTM key figure and details rows', () => {
   it('shows the percent with the price date when the yield is available', () => {
     expect(ytmKeyFigure(detail(AVAILABLE))).toEqual({
       main: '7.69%',
       mark: null,
+      shortReason: null,
       sub: 'Price of 27 Nov 2026',
       emphasised: false,
     });
@@ -193,6 +211,7 @@ describe('U-WEB-37 YTM key figure and details rows', () => {
         main: 'Not applicable',
         sub: null,
         emphasised: false,
+        shortReason: YIELD_SHORT_REASONS[reason],
         mark: { title: 'Not applicable', text: SENTENCE },
       });
     }
@@ -212,8 +231,8 @@ describe('U-WEB-37 YTM key figure and details rows', () => {
       { label: 'Street yield (quarterly compounding)', value: '7.51%' },
       { label: "Yield on the day's average price", value: '7.62%' },
       { label: 'Settlement date', value: '30 Nov 2026' },
-      { label: 'Accrued interest', value: '₹12.5' },
-      { label: 'Price with accrued interest', value: '₹1,012.5' },
+      { label: 'Accrued interest', value: '₹12.50' },
+      { label: 'Price with accrued interest', value: '₹1,012.50' },
     ]);
   });
 
@@ -271,8 +290,8 @@ describe('U-WEB-38 thin client for yields', () => {
     const rows = yieldDetailRows(
       detail({ ...AVAILABLE, cleanPrice: 1000, accruedInterest: 12.5, dirtyPrice: 999 }),
     );
-    expect(rows[3]?.value).toBe('₹12.5');
-    expect(rows[4]?.value).toBe('₹999');
+    expect(rows[3]?.value).toBe('₹12.50');
+    expect(rows[4]?.value).toBe('₹999.00');
   });
 
   it('chooses by status first when status disagrees with the figure’s reason', () => {

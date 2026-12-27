@@ -54,8 +54,8 @@ for (const theme of ['light', 'dark'] as const) {
     await page.locator('.row-cash-flow summary').click();
     const table = page.locator('.row-cash-table');
     await expect(table.locator('.repair-tag')).toHaveText(['Added', 'Corrected']);
-    await expect(table).toContainText('NSDL lists ₹1,500 per bond');
-    await expect(table.locator('tfoot')).toContainText('₹1,03,625');
+    await expect(table).toContainText('NSDL lists ₹1,500.00 per bond');
+    await expect(table.locator('tfoot')).toContainText('₹1,03,625.00');
   });
 
   test(`I-WEB-29: the bond page of a repaired bond, in the ${theme} theme`, async ({
@@ -67,7 +67,7 @@ for (const theme of ['light', 'dark'] as const) {
     const flows = page.locator('#bond-cash-flows');
     await expect(page.locator('.bond-key > div').first()).toContainText('Schedule repaired');
     await expect(flows.locator('.repair-tag')).toHaveText(['Added', 'Corrected']);
-    await expect(flows.locator('tfoot')).toContainText('₹1,03,625');
+    await expect(flows.locator('tfoot')).toContainText('₹1,03,625.00');
     await flows.locator('.repair .info-button').first().click();
     await expect(flows.locator('.info-popover')).toBeInViewport({ ratio: 1 });
     expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
@@ -89,10 +89,18 @@ test("I-WEB-30: a tap opens a card's mark without opening the card, then the bon
   await schedule.tap();
   await expect(card.locator('.info-popover')).toContainText(REPAIRED.bond.scheduleNote.text);
   await expect(card.locator(':scope > button')).toHaveAttribute('aria-expanded', 'false');
-  // The 24 px button's ::after extends its hit area by 10 px on each side
+  // On touch the button itself is 44 px; its negative margins keep the line's height (decision 0041)
   const hit = await schedule.evaluate((button) => {
+    button.scrollIntoView({ block: 'center' });
     const box = button.getBoundingClientRect();
-    return button.ownerDocument.elementFromPoint(box.left - 8, box.top + box.height / 2) === button;
+    const middle = box.top + box.height / 2;
+    return (
+      box.width >= 44 &&
+      box.height >= 44 &&
+      [box.left + 2, box.right - 2].every(
+        (x) => button.ownerDocument.elementFromPoint(x, middle)?.closest('button') === button,
+      )
+    );
   });
   expect(hit).toBe(true);
   const overflow = await page.evaluate(
@@ -104,6 +112,6 @@ test("I-WEB-30: a tap opens a card's mark without opening the card, then the bon
 
   await page.goto(`/?bond=${REPAIRED.bond.isin}`);
   const first = page.locator('.bond-key > div').first();
-  await first.locator('.info-mark .info-button').tap();
+  await first.getByRole('button', { name: /^Schedule repaired/ }).tap();
   await expect(first.locator('.info-popover')).toContainText(REPAIRED.bond.scheduleNote.text);
 });

@@ -106,6 +106,7 @@ const BACKGROUNDS = {
   '.tag-default': ['danger', 'danger-bg'],
   '.notice-warn': ['warn-text', 'warn-bg'],
   '.info-warn .info-button': ['warn-text', 'warn-bg'],
+  '.info-popover': ['text', 'bg'],
   '.notice-info': ['text', 'info-bg'],
   '.glossary-backdrop': [null, 'backdrop'],
   '.glossary': ['text', 'bg'],
@@ -163,8 +164,7 @@ describe('palettes', () => {
     /** NON_PAIR_TOKENS may hold other values: the backdrop is translucent. */
     const NON_PAIR_TOKENS = ['backdrop'];
     /** TYPE_TOKENS are the type scale's font stack, sizes and line heights (decision 0009). */
-    const isTypeToken = (name) =>
-      /^(font-sans|text-(xs|sm|md|lg|xl|label|body|figure|2xl)|leading-[a-z]+)$/.test(name);
+    const isTypeToken = (name) => /^(font-sans|text-(xs|sm|md|lg|xl)|leading-[a-z]+)$/.test(name);
     const names = [...block(':root').matchAll(/--([\w-]+):/g)].map((match) => match[1]);
     expect(names.length).toBeGreaterThan(0);
     for (const name of names) {
@@ -293,7 +293,21 @@ describe('component styles (W16b)', () => {
     expect(rulesFor('.results-find .search-box')).toContain('max-width: 26rem;');
     expect(rulesFor('.search-suggestions')).toContain('list-style: none;');
     expect(rulesFor('.search-suggestions')).toMatch(/gap: 0\.25rem;/);
-    expect(rulesFor('.info-button')).toContain('border-radius: 50%;');
+    expect(rulesFor('.info-button')).toContain('border-radius: 999px;');
+  });
+
+  it('keeps the info mark in its line, with a 28 px target (44 px on touch) and a bottom sheet', () => {
+    expect(rulesFor('.info-button')).toMatch(
+      /width: 1\.75rem;\s*height: 1\.75rem;\s*margin: -0\.375rem 0;/,
+    );
+    expect(CSS).toMatch(
+      /@media \(pointer: coarse\) \{\s*\.info-button \{\s*width: 2\.75rem;\s*height: 2\.75rem;/,
+    );
+    expect(rulesFor('.info-popover')).toContain('position: fixed;');
+    expect(CSS).toMatch(
+      /@media \(max-width: 40rem\) \{\s*\.info-popover \{\s*top: auto;[\s\S]*?bottom: 0;/,
+    );
+    expect(rulesFor('.info-title')).toContain('display: block;');
   });
 
   it.each(['td.col-maturity', 'td.col-price', 'td.col-volume', 'td.col-income', 'td.col-ratedOn'])(
@@ -436,11 +450,19 @@ describe('fonts', () => {
     (match) => match[1],
   );
 
-  it('declares Inter regular and semibold from this origin with font-display swap', () => {
-    expect(FONT_URLS).toEqual(['Inter-Regular.woff2', 'Inter-SemiBold.woff2']);
+  it('declares Inter regular, medium and semibold from this origin with font-display swap', () => {
+    expect(FONT_URLS).toEqual([
+      'Inter-Regular.woff2',
+      'Inter-Medium.woff2',
+      'Inter-SemiBold.woff2',
+    ]);
     const faces = [...CSS.matchAll(/@font-face\s*\{([^}]*)\}/g)].map((match) => match[1]);
     const inter = faces.filter((face) => face.includes("font-family: 'Inter';"));
-    expect(inter.map((face) => /font-weight: (\d+)/.exec(face)?.[1])).toEqual(['400', '600']);
+    expect(inter.map((face) => /font-weight: (\d+)/.exec(face)?.[1])).toEqual([
+      '400',
+      '500',
+      '600',
+    ]);
     for (const face of inter) {
       expect(face).toContain('font-display: swap;');
     }
@@ -458,9 +480,7 @@ describe('fonts', () => {
     const sizes = [...CSS.matchAll(/font-size: ([^;]+);/g)].map((match) => match[1]);
     expect(sizes.length).toBeGreaterThan(20);
     for (const size of sizes) {
-      expect(size).toMatch(
-        /^(var\(--text-(xs|sm|md|lg|xl|label|body|figure|2xl)\)|max\(var\(--text-md\), 1em\))$/,
-      );
+      expect(size).toMatch(/^(var\(--text-(xs|sm|md|lg|xl)\)|max\(var\(--text-md\), 1em\))$/);
     }
     expect(rulesFor('input')).toContain('font-size: var(--text-sm);');
     // On touch screens text fields are 16 px or more, so iOS Safari does not zoom on focus
@@ -477,10 +497,10 @@ describe('fonts', () => {
     expect(headings).toContain('line-height: var(--leading-tight);');
     expect(block('h1')).toContain('letter-spacing: -0.019em;');
     const weights = [...CSS.matchAll(/font-weight: (\d+);/g)].map((match) => match[1]);
-    expect(new Set(weights)).toEqual(new Set(['400', '600']));
+    expect(new Set(weights)).toEqual(new Set(['400', '500', '600']));
   });
 
-  it.each(['Inter-Regular.woff2', 'Inter-SemiBold.woff2'])(
+  it.each(['Inter-Regular.woff2', 'Inter-Medium.woff2', 'Inter-SemiBold.woff2'])(
     'serves %s as a byte-identical copy of the pinned inter-ui web font',
     async (name) => {
       const served = await readFile(join(ROOT, 'public/fonts', name));

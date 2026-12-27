@@ -6,7 +6,13 @@
 // default with each agency rating it D, and "Not on record" for fields with no source.
 import { useId, useState, type ReactNode } from 'react';
 import { agencyText, defaultNotes, ratingText } from '../domain/cells';
-import { formatDate, formatNumber, formatRupees, NOT_ON_RECORD } from '../domain/format';
+import {
+  formatDate,
+  formatFaceValue,
+  formatNumber,
+  formatRupees,
+  NOT_ON_RECORD,
+} from '../domain/format';
 import { sharesListedText, taxTreatmentText, type BondFieldRow } from '../domain/bondFields';
 import { bondHref } from '../domain/bondPage';
 import type { FaceValueText } from '../domain/faceValue';
@@ -233,7 +239,7 @@ export function BondDetail({
         <Field label="Last-day volume" value={formatNumber(bond.lastTrade.tradedVolume)} />
         <Field label="Last price date" value={formatDate(bond.lastTrade.tradeDate)} />
         <Field label="Price of one bond" value={formatRupees(bond.lastTrade.closePrice)} />
-        <Field label="Face value" value={formatRupees(bond.lastTrade.faceValue)} />
+        <Field label="Face value" value={formatFaceValue(bond.lastTrade.faceValue)} />
         <Field
           label="Income per ₹1 lakh face value / yr"
           value={formatRupees(bond.incomePerLakhFaceValuePerYear)}

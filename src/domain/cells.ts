@@ -3,6 +3,7 @@
 import type { ColumnId } from './columns';
 import {
   formatDate,
+  formatFaceValue,
   formatNumber,
   formatPercent,
   formatRupees,
@@ -16,7 +17,7 @@ import {
   RATING_AGENCY_CHIP_LABELS,
   RATING_GRADE_CHIP_LABELS,
 } from './labels';
-import { ytmCellText } from './yield';
+import { yieldShortReason, ytmCellText } from './yield';
 import type { BondView, GradeNotch, IssuerGroupView, RatingView } from './viewTypes';
 
 /** ratingText returns a rating's notch ("AA+"), its grade when it has no notch, or "Unrated". */
@@ -79,9 +80,15 @@ export function bondCellParts(id: ColumnId, bond: BondView): CellParts {
         formatTimeLeft(bond.timeToMaturity, bond.matured),
       );
     case 'price':
-      return pair(formatRupees(bond.lastTrade.closePrice), formatRupees(bond.lastTrade.faceValue));
+      return pair(
+        formatRupees(bond.lastTrade.closePrice),
+        formatFaceValue(bond.lastTrade.faceValue),
+      );
     case 'ytm':
-      return single(ytmCellText(bond));
+      return {
+        main: ytmCellText(bond),
+        sub: bond.ytm.percent === null ? yieldShortReason(bond.ytm.reason) : null,
+      };
     case 'volume':
       return single(formatNumber(bond.tradedVolume));
     case 'income':

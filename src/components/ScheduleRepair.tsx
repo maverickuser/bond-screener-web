@@ -16,7 +16,6 @@ export function ScheduleMark({ bond }: { readonly bond: BondView }) {
       label={scheduleMarkName(note.title, bond)}
       title={note.title}
       text={note.text}
-      placement="panel"
       tone={note.status === 'MISMATCH' ? 'warn' : 'info'}
     />
   );
@@ -40,7 +39,6 @@ export function RepairLabel({ payment }: { readonly payment: PaymentView }) {
         label={`${tag} payment of ${formatDate(payment.dueDate)}: why`}
         title={tag}
         text={repair.text}
-        placement="panel"
       />
       {published !== null && <span className="repair-published">{published}</span>}
     </span>

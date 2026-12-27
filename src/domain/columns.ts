@@ -4,11 +4,11 @@ import type { SortKey } from './sort';
 /** COLUMN_IDS are every column, in the order the table shows them. */
 export const COLUMN_IDS = [
   'bond',
+  'ytm',
   'rating',
   'coupon',
   'maturity',
   'price',
-  'ytm',
   'volume',
   'income',
   'security',
@@ -54,11 +54,11 @@ export type ColumnSet = (typeof COLUMN_SETS)[number];
 /** ESSENTIALS are the columns of the Essentials set, which the other sets extend. */
 const ESSENTIALS: readonly ColumnId[] = [
   'bond',
+  'ytm',
   'rating',
   'coupon',
   'maturity',
   'price',
-  'ytm',
   'volume',
 ];
 

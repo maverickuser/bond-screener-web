@@ -8,12 +8,12 @@ afterEach(cleanup);
 
 describe('U-WEB-54 InfoMark', () => {
   it('opens a warning panel named and described by its props, with no example', () => {
-    render(<InfoMark label="Why: X" title="Why" text="Because." placement="panel" tone="warn" />);
+    render(<InfoMark label="Why: X" title="Why" text="Because." tone="warn" />);
     const button = screen.getByRole('button', { name: 'Why: X' });
     fireEvent.click(button);
 
     const popover = screen.getByRole('dialog', { name: 'Why' });
-    expect(popover.className).toBe('info-popover info-panel');
+    expect(popover.className).toBe('info-popover');
     expect(button.parentElement?.className).toBe('info info-mark info-warn');
     const described = popover.getAttribute('aria-describedby') ?? '';
     expect(document.getElementById(described)?.textContent).toBe('Because.');
@@ -41,7 +41,7 @@ describe('U-WEB-51 InfoMark behaviour (decision 0021)', () => {
     const onKeyDown = vi.fn();
     render(
       <div onKeyDown={onKeyDown}>
-        <InfoMark label="Why: X" title="Why" text="Because." placement="panel" />
+        <InfoMark label="Why: X" title="Why" text="Because." />
         <p>outside</p>
       </div>,
     );

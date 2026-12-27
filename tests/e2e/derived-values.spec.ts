@@ -137,14 +137,14 @@ test('I-WEB-19: the Cash flows show the purchase rows and plain words for 1, the
     'For 1 bond',
   );
   await expect(purchaseRows(page)).toHaveText([
-    'You payabout ₹1,00,010',
-    'Total you receive₹1,03,625',
-    'You earn₹3,615',
+    'You payabout ₹1,00,010.00',
+    'Total you receive₹1,03,625.00',
+    'You earn₹3,615.00',
   ]);
   await expect(plainWords(page)).toHaveText([
-    'Today, you pay about ₹1,00,010 for 1 bond, at the last traded price of ₹1,00,010 on 27 Nov 2026 (1 day ago).',
-    'If you hold it until 15 Feb 2028, you receive ₹1,03,625 in all from the payments on record that are still due. Of that, ₹3,625 is interest and ₹1,00,000 is face value paid back.',
-    'You get back more than you paid, by about ₹3,615.',
+    'Today, you pay about ₹1,00,010.00 for 1 bond, at the last traded price of ₹1,00,010.00 on 27 Nov 2026 (1 day ago).',
+    'If you hold it until 15 Feb 2028, you receive ₹1,03,625.00 in all from the payments on record that are still due. Of that, ₹3,625.00 is interest and ₹1,00,000.00 is face value paid back.',
+    'You get back more than you paid, by about ₹3,615.00.',
     CAVEAT,
   ]);
 
@@ -153,14 +153,14 @@ test('I-WEB-19: the Cash flows show the purchase rows and plain words for 1, the
     'For 4 bonds',
   );
   await expect(purchaseRows(page)).toHaveText([
-    'You payabout ₹4,00,040',
-    'Total you receive₹4,14,500',
-    'You earn₹14,460',
+    'You payabout ₹4,00,040.00',
+    'Total you receive₹4,14,500.00',
+    'You earn₹14,460.00',
   ]);
   await expect(plainWords(page)).toHaveText([
-    'Today, you pay about ₹4,00,040 for 4 bonds, at the last traded price of ₹1,00,010 on 27 Nov 2026 (1 day ago).',
-    'If you hold them until 15 Feb 2028, you receive ₹4,14,500 in all from the payments on record that are still due. Of that, ₹14,500 is interest and ₹4,00,000 is face value paid back.',
-    'You get back more than you paid, by about ₹14,460.',
+    'Today, you pay about ₹4,00,040.00 for 4 bonds, at the last traded price of ₹1,00,010.00 on 27 Nov 2026 (1 day ago).',
+    'If you hold them until 15 Feb 2028, you receive ₹4,14,500.00 in all from the payments on record that are still due. Of that, ₹14,500.00 is interest and ₹4,00,000.00 is face value paid back.',
+    'You get back more than you paid, by about ₹14,460.00.',
     CAVEAT,
   ]);
 });
@@ -190,13 +190,13 @@ test('I-WEB-19: a matured bond with no payment listed still shows what the API s
   await openBond(page, baseURL, MATURED);
   await expect(page.locator('#bond-cash-flows')).toContainText('No future payment on record');
   await expect(purchaseRows(page)).toHaveText([
-    'You payabout ₹1,000.5',
+    'You payabout ₹1,000.50',
     'Total you receiveNot on record',
     'You earnNot on record',
   ]);
   await expect(plainWords(page)).toHaveText([
     'This bond matured on 15 Oct 2026; it may no longer trade.',
-    'Today, you pay about ₹1,000.5 for 1 bond, at the last traded price of ₹1,000.5 on 12 Oct 2026 (47 days ago).',
+    'Today, you pay about ₹1,000.50 for 1 bond, at the last traded price of ₹1,000.50 on 12 Oct 2026 (47 days ago).',
     NO_PAYMENT,
     CAVEAT,
   ]);
@@ -208,31 +208,31 @@ test('I-WEB-19: a smaller return reads −₹ and "less than you paid", from you
 }) => {
   await openBond(page, baseURL, PARTIAL);
   await expect(purchaseRows(page)).toHaveText([
-    'You payabout ₹700',
-    'Total you receive₹687',
-    'You earn\u2212₹13',
+    'You payabout ₹700.00',
+    'Total you receive₹687.00',
+    'You earn\u2212₹13.00',
   ]);
   await expect(plainWords(page)).toHaveText([
-    'Today, you pay about ₹700 for 1 bond, at the last traded price of ₹700 on 27 Nov 2026 (1 day ago).',
-    'If you hold it until 15 Feb 2028, you receive ₹687 in all from the payments on record that are still due. Of that, ₹87 is interest and ₹600 is face value paid back.',
-    'You get back less than you paid, by about ₹13.',
+    'Today, you pay about ₹700.00 for 1 bond, at the last traded price of ₹700.00 on 27 Nov 2026 (1 day ago).',
+    'If you hold it until 15 Feb 2028, you receive ₹687.00 in all from the payments on record that are still due. Of that, ₹87.00 is interest and ₹600.00 is face value paid back.',
+    'You get back less than you paid, by about ₹13.00.',
     CAVEAT,
   ]);
 });
 
-test('I-WEB-19: the same return reads ₹0, and a total without its split has no split', async ({
+test('I-WEB-19: the same return reads ₹0.00, and a total without its split has no split', async ({
   page,
   baseURL,
 }) => {
   await openBond(page, baseURL, STALE);
   await expect(purchaseRows(page)).toHaveText([
-    'You payabout ₹1,000',
-    'Total you receive₹1,000',
-    'You earn₹0',
+    'You payabout ₹1,000.00',
+    'Total you receive₹1,000.00',
+    'You earn₹0.00',
   ]);
   await expect(plainWords(page)).toHaveText([
-    'Today, you pay about ₹1,000 for 1 bond, at the last traded price of ₹1,000 on 1 Jul 2026 (150 days ago).',
-    'If you hold it until 1 Jul 2027, you receive ₹1,000 in all from the payments on record that are still due.',
+    'Today, you pay about ₹1,000.00 for 1 bond, at the last traded price of ₹1,000.00 on 1 Jul 2026 (150 days ago).',
+    'If you hold it until 1 Jul 2027, you receive ₹1,000.00 in all from the payments on record that are still due.',
     'You get back about what you paid.',
     CAVEAT,
   ]);

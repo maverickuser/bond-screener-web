@@ -1,7 +1,7 @@
 // The outstanding face value text (LLD 3.1, 4.2; decision 0012): the bond page's "Outstanding face
 // value" field, the API's value per bond and a line naming the rule that gave it, with its date as
 // sent. The template is chosen by the API's `basis` or its null; nothing is computed here.
-import { formatDate, formatRupees, NOT_ON_RECORD } from './format';
+import { formatDate, formatFaceValue, NOT_ON_RECORD } from './format';
 import type { BondDetailView, FaceValueBasis, OutstandingFaceValueView } from './viewTypes';
 
 /** FaceValueText is the field's main text and its second line, null when there is none. */
@@ -35,7 +35,7 @@ export function outstandingFaceValueText(detail: FaceValueSource): FaceValueText
     return { main: NOT_ON_RECORD, sub: null };
   }
   return {
-    main: `${formatRupees(face.value)} per bond`,
+    main: `${formatFaceValue(face.value)} per bond`,
     sub: BASIS_LINES[face.basis](face, detail),
   };
 }

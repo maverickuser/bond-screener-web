@@ -65,8 +65,8 @@ test('I-WEB-22: the YTM is the first key figure with its price date, and the det
   await expect(details).toContainText('Street yield (quarterly compounding)7.51%');
   await expect(details).toContainText("Yield on the day's average price7.62%");
   await expect(details).toContainText('Settlement date30 Nov 2026');
-  await expect(details).toContainText('Accrued interest₹1,812.5');
-  await expect(details).toContainText('Price with accrued interest₹1,01,822.5');
+  await expect(details).toContainText('Accrued interest₹1,812.50');
+  await expect(details).toContainText('Price with accrued interest₹1,01,822.50');
 });
 
 test('I-WEB-22: an old price is named on the YTM, and a street yield without a pattern says why', async ({
@@ -168,7 +168,7 @@ test('I-WEB-23: a link with sort=ytm opens sorted by YTM, and at 700 px the card
   await expect(page.getByLabel('Sort by')).toHaveValue('ytm');
   const first = page.locator('.bond-card').first();
   await expect(first.locator('dt', { hasText: /^YTM$/ })).toBeVisible();
-  await expect(first.locator('dd').nth(4)).toHaveText('6.53%');
+  await expect(first.locator('dd').nth(0)).toHaveText('6.53%');
 });
 
 /** TOO_CLOSE_LAST is the list fixture's own sentence for its last row. */

@@ -41,7 +41,7 @@ function storing(text: string): () => KeyValueStore {
 }
 
 const DEFAULTS: Preferences = {
-  columns: ['bond', 'rating', 'coupon', 'maturity', 'price', 'ytm', 'volume'],
+  columns: ['bond', 'ytm', 'rating', 'coupon', 'maturity', 'price', 'volume'],
   compact: false,
   grouped: false,
   volumePeriod: '1M',
@@ -154,25 +154,25 @@ describe('preferences', () => {
   describe('YTM column offered once (v2)', () => {
     const OLD = ['bond', 'rating', 'price', 'volume', 'income'];
 
-    it('inserts ytm right after price and keeps the other choices when no version is stored', () => {
+    it('inserts ytm right after bond and keeps the other choices when no version is stored', () => {
       const text = JSON.stringify({ columns: OLD, compact: true, volumePeriod: '3M' });
 
       expect(loadPreferences(storing(text))).toEqual({
         ...DEFAULTS,
-        columns: ['bond', 'rating', 'price', 'ytm', 'volume', 'income'],
+        columns: ['bond', 'ytm', 'rating', 'price', 'volume', 'income'],
         compact: true,
         volumePeriod: '3M',
       });
     });
 
-    it('puts ytm in table order when price is not shown, and after a last column', () => {
+    it('puts ytm in table order whatever else is shown', () => {
       const noPrice = JSON.stringify({ columns: ['bond', 'maturity', 'issuerType'] });
       const last = JSON.stringify({ columns: ['bond', 'issuerType'] });
 
       expect(loadPreferences(storing(noPrice)).columns).toEqual([
         'bond',
-        'maturity',
         'ytm',
+        'maturity',
         'issuerType',
       ]);
       expect(loadPreferences(storing(last)).columns).toEqual(['bond', 'ytm', 'issuerType']);
@@ -182,8 +182,8 @@ describe('preferences', () => {
       const v1 = JSON.stringify({ v: 1, columns: ['bond', 'price'] });
       const has = JSON.stringify({ columns: ['bond', 'ytm', 'price'] });
 
-      expect(loadPreferences(storing(v1)).columns).toEqual(['bond', 'price', 'ytm']);
-      expect(loadPreferences(storing(has)).columns).toEqual(['bond', 'price', 'ytm']);
+      expect(loadPreferences(storing(v1)).columns).toEqual(['bond', 'ytm', 'price']);
+      expect(loadPreferences(storing(has)).columns).toEqual(['bond', 'ytm', 'price']);
     });
 
     it('is idempotent: loading, saving and loading again inserts ytm once', () => {

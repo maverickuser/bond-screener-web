@@ -10,7 +10,7 @@ import {
   type RangeKind,
   type ScreenerFilters,
 } from './filters';
-import { formatRupees } from './format';
+import { formatFaceValue } from './format';
 import {
   BACKING_LABELS,
   INTEREST_FREQUENCY_LABELS,
@@ -139,12 +139,12 @@ function priceLabel(filters: ScreenerFilters): string | null {
   }
   const [min, max] = range;
   if (max === '') {
-    return `Price ≥ ${formatRupees(Number(min))}`;
+    return `Price ≥ ${formatFaceValue(Number(min))}`;
   }
   if (min === '') {
-    return `Price ≤ ${formatRupees(Number(max))}`;
+    return `Price ≤ ${formatFaceValue(Number(max))}`;
   }
-  return `Price ${formatRupees(Number(min))} to ${formatRupees(Number(max))}`;
+  return `Price ${formatFaceValue(Number(min))} to ${formatFaceValue(Number(max))}`;
 }
 
 /**
