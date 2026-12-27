@@ -74,6 +74,7 @@ Rules: one behaviour per test, names are sentences, prefer the hand-written fake
 | U-WEB-55 | No-yield reason (decision 0039, `src/domain/yield.test.ts`, `src/components/ResultsTable.test.tsx`, `src/components/BondPage.test.tsx`, `src/api/client.test.ts`): every reason reads "Not applicable" in rows, cards and the key figure with a mark holding `noYieldReason` unchanged; a shown yield has no mark; `SCHEDULE_DIFFERS_FROM_TERMS` has one mark; other figures' rows keep their own text; a response without `noYieldReason` fails the shape check, `null` passes. Updates the earlier cases that name a short text | 3.1, 4.2, 5 |
 | U-WEB-59 | Info popover position (decision 0041, `src/components/popoverPosition.test.ts`): below the button, flipped above near the foot of the window, inside the viewport at every edge | 4.2 |
 | U-WEB-60 | Short no-yield reasons (decision 0041, `src/domain/yield.test.ts`): every reason code has its few words; none without a reason or for an unknown code | 4.2 |
+| U-WEB-61 | Price basis unknown (decision 0042, `src/domain/yield.test.ts`): `PRICE_BASIS_UNKNOWN`, not yet in the OpenAPI copy, reads "Not applicable" with "Price may include interest", the API's sentence in the mark and its own text in a details row | 4.2 |
 
 ## Contract
 

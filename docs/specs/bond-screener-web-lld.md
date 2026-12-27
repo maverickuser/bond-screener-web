@@ -393,6 +393,9 @@ group paging --failure after retries--> group loaded with "Could not load more b
   | `SCHEDULE_DIFFERS_FROM_TERMS` | NSDL's payment schedule does not match this bond's terms, so no yield is shown. |
   | `CALCULATION_ERROR` | This yield could not be worked out. |
   | `NOT_YET_COMPUTED` | This yield has not been worked out yet. |
+  | `PRICE_BASIS_UNKNOWN` | We cannot tell whether this price includes the interest built up since the last payment, so no yield is shown. |
+
+  `PRICE_BASIS_UNKNOWN` (decision 0042; few words "Price may include interest") is worded before the OpenAPI copy lists it, in `PENDING_YIELD_REASONS`, so the site deploys first; the resync that adds it moves it to `YIELD_REASONS`.
 
   - Key figure: "YTM", `{percent}` (`yieldToMaturity.xirr.percent`), under it "Price of {priceDate}" (`yieldToMaturity.priceDate`). The stale flag is the details' own `priceStale` (decision 0012), read from the details response, not from `yieldToMaturity`, which carries none; it describes the same trade date, because `priceDate` is `bond.lastTrade.tradeDate`. When it is `true` the line reads "Price of {priceDate}, {age}" in the emphasised style of the price-age line, with `{age}` = `daysAgoText(yieldToMaturity.priceAgeDays)` ("today", "1 day ago", "N days ago"); when `priceAgeDays` is `null` it reads "Price of {priceDate} (old)" in the same style, with no number. `ytmKeyFigure` reads the age only from `yieldToMaturity.priceAgeDays`, never `lastTradeAgeDays`. The range behind `OUT_OF_RANGE` is the API's (data-processing-service owns it); no text here states it.
   - Details rows without a reason of their own ("Settlement date", "Accrued interest", "Price with accrued interest"): a `null` shows "Not applicable" when `status` is `UNAVAILABLE`, and "Not on record" otherwise. The three figure rows show their own figure's reason.
