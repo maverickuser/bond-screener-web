@@ -294,3 +294,26 @@ describe('U-WEB-09 ColumnsMenu', () => {
     }
   });
 });
+
+describe('U-WEB-67 Toolbar View control on phones (decision 0043)', () => {
+  it('folds the toggles, columns and extras behind "View", without "Hide filters"', () => {
+    renderToolbar({ compactView: true, viewExtras: <span>Traded volume period</span> });
+    const view = screen.getByRole('button', { name: 'View' });
+    expect(view.getAttribute('aria-expanded')).toBe('false');
+    expect(screen.queryByRole('button', { name: 'Group by issuer' })).toBeNull();
+
+    fireEvent.click(view);
+    expect(view.getAttribute('aria-expanded')).toBe('true');
+    for (const name of ['Group by issuer', 'Compact rows', 'Columns']) {
+      expect(screen.getByRole('button', { name })).toBeTruthy();
+    }
+    expect(screen.queryByRole('button', { name: 'Hide filters' })).toBeNull();
+    expect(screen.getByText('Traded volume period')).toBeTruthy();
+
+    fireEvent.keyDown(screen.getByRole('button', { name: 'Compact rows' }), { key: 'Enter' });
+    expect(view.getAttribute('aria-expanded')).toBe('true');
+    fireEvent.keyDown(screen.getByRole('button', { name: 'Compact rows' }), { key: 'Escape' });
+    expect(view.getAttribute('aria-expanded')).toBe('false');
+    expect(view.ownerDocument.activeElement).toBe(view);
+  });
+});

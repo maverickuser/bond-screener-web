@@ -10,6 +10,7 @@ import {
   formatTimeLeft,
   NOT_ON_RECORD,
 } from './format';
+import { issuerLabel } from './issuerNames';
 import {
   BACKING_LABELS,
   INTEREST_FREQUENCY_LABELS,
@@ -64,7 +65,7 @@ function single(main: string): CellParts {
 export function bondCellParts(id: ColumnId, bond: BondView): CellParts {
   switch (id) {
     case 'bond':
-      return single(bond.issuerName ?? NOT_ON_RECORD);
+      return single(bond.issuerName === null ? NOT_ON_RECORD : issuerLabel(bond.issuerName));
     case 'rating':
       return bond.rating === null
         ? single(ratingText(null))
@@ -123,7 +124,7 @@ function spanned(low: string, high: string): string {
 export function groupCellText(id: ColumnId, group: IssuerGroupView): string {
   switch (id) {
     case 'bond':
-      return group.issuerName ?? NOT_ON_RECORD;
+      return group.issuerName === null ? NOT_ON_RECORD : issuerLabel(group.issuerName);
     case 'rating':
       return group.bestRating === null
         ? ratingText(null)
@@ -173,7 +174,7 @@ export function groupMoreErrorText(group: IssuerGroupView): string {
 
 /** groupIssuerText names a group's issuer in a sentence: its name, or "this group" when unnamed. */
 function groupIssuerText(group: IssuerGroupView): string {
-  return group.issuerName ?? 'this group';
+  return group.issuerName === null ? 'this group' : issuerLabel(group.issuerName);
 }
 
 /**

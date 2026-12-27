@@ -86,3 +86,29 @@ describe('U-WEB-51 InfoMark behaviour (decision 0021)', () => {
     expect(document.activeElement).toBe(button);
   });
 });
+
+describe('U-WEB-66 InfoMark scrolled out of view (decision 0043)', () => {
+  it('stays open while its button is in view and closes once it has left it', () => {
+    render(
+      <div style={{ overflow: 'auto' }}>
+        <InfoMark label="About it" title="Title" text="Text" />
+      </div>,
+    );
+    const button = screen.getByRole('button', { name: 'About it' });
+    fireEvent.click(button);
+    fireEvent.scroll(window);
+    expect(screen.queryByRole('dialog')).not.toBeNull();
+
+    vi.spyOn(button, 'getBoundingClientRect').mockReturnValue({
+      top: -60,
+      bottom: -32,
+      left: 0,
+      right: 28,
+    } as DOMRect);
+    const focus = vi.spyOn(button, 'focus');
+    fireEvent.scroll(document);
+
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(focus).toHaveBeenCalledWith({ preventScroll: true });
+  });
+});

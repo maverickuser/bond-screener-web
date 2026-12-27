@@ -175,6 +175,7 @@ describe('U-WEB-32 the domain modules of decision 0012 import nothing that reads
       './enums.ts',
       './faceValue.ts',
       './format.ts',
+      './issuerNames.ts',
       './liquidity.ts',
       './plainWords.ts',
       './priceAge.ts',

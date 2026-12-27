@@ -380,7 +380,7 @@ describe('App: default load (I-WEB-01, AC-1, AC-4)', () => {
     await answer('facets', facets(1));
 
     expect(screen.getByRole('note', { name: 'Data age' }).textContent).toBe(
-      'Prices as of 27 Nov 2026, the latest trade on record (13 days ago).',
+      'Prices as of 27 Nov 2026 (13 days ago).',
     );
   });
 

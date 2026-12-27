@@ -11,7 +11,9 @@ import {
   purchaseListLabel,
   purchaseRows,
   type PlainWordsSource,
+  leadSentence,
 } from './plainWords';
+import type { BondDetailView } from './viewTypes';
 import type { BondView, PaymentView } from './viewTypes';
 
 const BOND = {
@@ -200,5 +202,40 @@ describe('U-WEB-50 plainWords on a schedule note (decision 0021)', () => {
     expect(receive).toBe(`${RECEIVE} ${CAVEAT}`);
     expect(compare?.endsWith(CAVEAT)).toBe(true);
     expect(plainWords(noted('REPAIRED')).join(' ')).not.toContain(CAVEAT);
+  });
+});
+
+describe('U-WEB-65 leadSentence (decision 0043)', () => {
+  const bond = {
+    redemptionDate: '2029-05-06',
+    matured: false,
+    defaultOnRecord: false,
+    scheduleNote: null,
+  } as BondDetailView['bond'];
+  const cashFlows = { quantity: 1, youPay: 951, youReceive: 1322.5 } as BondDetailView['cashFlows'];
+
+  it('says what is paid and received, for the quantity, by the month of redemption', () => {
+    expect(leadSentence({ bond, cashFlows })).toBe(
+      'Pay about ₹951.00 for 1 bond and receive ₹1,322.50 by May 2029.',
+    );
+    expect(leadSentence({ bond, cashFlows: { ...cashFlows, quantity: 4 } })).toContain(
+      'for 4 bonds',
+    );
+  });
+
+  it.each([
+    ['no price', {}, { youPay: null }],
+    ['no total', {}, { youReceive: null }],
+    ['no date', { redemptionDate: null }, {}],
+    ['matured', { matured: true }, {}],
+    ['default', { defaultOnRecord: true }, {}],
+    ['mismatch', { scheduleNote: { status: 'MISMATCH' } }, {}],
+  ])('says nothing with %s', (_name, bondChange, flowChange) => {
+    expect(
+      leadSentence({
+        bond: { ...bond, ...bondChange } as BondDetailView['bond'],
+        cashFlows: { ...cashFlows, ...flowChange } as BondDetailView['cashFlows'],
+      }),
+    ).toBeNull();
   });
 });

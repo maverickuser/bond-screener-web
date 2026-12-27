@@ -282,7 +282,7 @@ describe('StartNote (decision 0003, 0010)', () => {
     render(<StartNote onDismiss={onDismiss} />);
     expect(screen.getByText('Start with 1 bond.').tagName).toBe('STRONG');
     expect(screen.getByRole('note', { name: 'Tip' }).textContent).toBe(
-      'Start with 1 bond. Most bonds listed here can be bought one at a time on the exchange.',
+      'Start with 1 bond. Most can be bought one at a time.',
     );
 
     fireEvent.click(screen.getByRole('button', { name: 'Dismiss tip' }));

@@ -7,6 +7,7 @@ import {
   type ScreenerFilters,
 } from '../domain/filters';
 import { formatNumber } from '../domain/format';
+import { issuerLabel } from '../domain/issuerNames';
 import { toggleValue } from '../domain/tags';
 import type { FacetsView } from '../domain/viewTypes';
 
@@ -22,7 +23,7 @@ export interface SearchBoxProps {
 
 /**
  * SearchBox renders the search input, which refuses text past MAX_SEARCH_LENGTH, and the issuers
- * whose names contain the typed text (trimmed, ignoring case), not yet selected, in the facets' order. With
+ * whose names (as sent or as shown) contain the typed text (trimmed, ignoring case), not yet selected, in the facets' order. With
  * MAX_ISSUERS selected, suggestions are disabled.
  */
 export function SearchBox({ filters, issuers, onChange }: SearchBoxProps) {
@@ -33,7 +34,9 @@ export function SearchBox({ filters, issuers, onChange }: SearchBoxProps) {
       : (issuers ?? [])
           .filter(
             (issuer) =>
-              issuer.name.toLowerCase().includes(text) && !filters.issuers.includes(issuer.name),
+              [issuer.name, issuerLabel(issuer.name)].some((name) =>
+                name.toLowerCase().includes(text),
+              ) && !filters.issuers.includes(issuer.name),
           )
           .slice(0, MAX_SUGGESTIONS);
   const full = new Set(filters.issuers).size >= MAX_ISSUERS;
@@ -63,7 +66,7 @@ export function SearchBox({ filters, issuers, onChange }: SearchBoxProps) {
                   onChange({ ...toggleValue(filters, 'issuers', issuer.name), q: '' });
                 }}
               >
-                {issuer.name}{' '}
+                {issuerLabel(issuer.name)}{' '}
                 <span className="search-suggestion-count">
                   {`${formatNumber(issuer.count)} ${issuer.count === 1 ? 'bond' : 'bonds'}`}
                 </span>

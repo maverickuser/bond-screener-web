@@ -20,10 +20,10 @@ describe('U-WEB-10 staleBannerText', () => {
   it('fills decision 0010 sentence with the API date and age when stale is true', () => {
     expect(
       staleBannerText({ latestTradeDate: '2026-11-23', latestTradeAgeDays: 8, stale: true }),
-    ).toBe('Prices as of 23 Nov 2026, the latest trade on record (8 days ago).');
+    ).toBe('Prices as of 23 Nov 2026 (8 days ago).');
     expect(
       staleBannerText({ latestTradeDate: '2026-10-12', latestTradeAgeDays: 1234, stale: true }),
-    ).toBe('Prices as of 12 Oct 2026, the latest trade on record (1,234 days ago).');
+    ).toBe('Prices as of 12 Oct 2026 (1,234 days ago).');
   });
 
   it('uses the age as sent, never one counted from the date or the clock', () => {
@@ -31,7 +31,7 @@ describe('U-WEB-10 staleBannerText', () => {
     vi.useFakeTimers({ now: new Date('2030-01-01T00:00:00Z') });
     expect(
       staleBannerText({ latestTradeDate: '2026-11-27', latestTradeAgeDays: 8, stale: true }),
-    ).toBe('Prices as of 27 Nov 2026, the latest trade on record (8 days ago).');
+    ).toBe('Prices as of 27 Nov 2026 (8 days ago).');
   });
 
   it('is null when stale is false, whatever the age, and for null values', () => {

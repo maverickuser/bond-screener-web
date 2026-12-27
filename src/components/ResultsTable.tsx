@@ -1,5 +1,5 @@
 // The results list (LLD 4.2, AC-3, AC-10 to AC-13, AC-19): a table with sortable headers and the
-// traded-volume period select, or cards with labelled fields at 700 px or less; issuer group rows
+// traded-volume period select, or compact rows of labelled fields at 700 px or less; issuer group rows
 // that expand, with a "Show more bonds in <issuer>" button while a group has more pages; bond rows
 // that open their detail; and the infinite-scroll sentinel.
 import { useEffect, useEffectEvent, useId, useRef, useState, type ReactNode } from 'react';
@@ -101,6 +101,8 @@ export interface ResultsTableProps {
 interface RowContext {
   readonly columns: readonly ColumnId[];
   readonly cards: boolean;
+  /** volumeLabel names the cards' traded figure with its period: "Traded, 1 month". */
+  readonly volumeLabel: string;
   readonly idPrefix: string;
   readonly isOpen: (isin: string) => boolean;
   readonly toggle: (isin: string) => void;
@@ -111,7 +113,9 @@ interface RowContext {
 }
 
 /** PeriodSelect renders the traded-volume period select (AC-12). */
-function PeriodSelect(props: Pick<ResultsTableProps, 'volumePeriod' | 'onVolumePeriodChange'>) {
+export function PeriodSelect(
+  props: Pick<ResultsTableProps, 'volumePeriod' | 'onVolumePeriodChange'>,
+) {
   return (
     <select
       aria-label="Traded volume period"
@@ -273,8 +277,26 @@ function BondRow({
   // With the YTM column hidden the mark moves to the bond's own cell, outside its button
   const bondMark = ctx.columns.includes('ytm') ? null : <ScheduleMark bond={bond} />;
   if (ctx.cards) {
+    const shown = ctx.columns.slice(1);
+    const field = (id: ColumnId) => (
+      <div key={id} className={`field-${id}`}>
+        <dt>{id === 'volume' ? ctx.volumeLabel : COLUMNS[id].cardLabel}</dt>
+        <dd>
+          <BondCell id={id} bond={bond} onShowVolume={ctx.onShowVolume} />
+        </dd>
+      </div>
+    );
     return (
-      <li className="bond-card">
+      // The name's button is the keyboard's way in; a tap elsewhere on the row's text does the same
+      <li
+        className={open ? 'bond-card expanded' : 'bond-card'}
+        onClick={(event) => {
+          const target = event.target instanceof Element ? event.target : null;
+          if (target?.closest('button, a, input, .info, .bond-detail') === null) {
+            toggle();
+          }
+        }}
+      >
         <button
           type="button"
           ref={focusRef}
@@ -285,16 +307,8 @@ function BondRow({
           <BondName bond={bond} />
         </button>
         {bondMark}
-        <dl>
-          {ctx.columns.slice(1).map((id) => (
-            <div key={id} className={`field-${id}`}>
-              <dt>{COLUMNS[id].cardLabel}</dt>
-              <dd>
-                <BondCell id={id} bond={bond} onShowVolume={ctx.onShowVolume} />
-              </dd>
-            </div>
-          ))}
-        </dl>
+        {shown.includes('ytm') && <dl className="card-yield">{field('ytm')}</dl>}
+        <dl className="card-meta">{shown.filter((id) => id !== 'ytm').map(field)}</dl>
         {detail}
       </li>
     );
@@ -620,8 +634,8 @@ function HeaderCell({ id, props }: { readonly id: ColumnId; readonly props: Resu
 
 /**
  * ResultsTable renders the list: a table whose sortable headers toggle the direction (the Traded
- * volume header also holds the period select), or cards with labelled fields and the period select
- * above them. A bond row's first-cell button, or a click anywhere on the row, opens its detail; group rows expand through the
+ * volume header also holds the period select), or compact cards with labelled fields; on cards the
+ * period select is in the toolbar's View panel. A bond row's first-cell button, or a click anywhere on the row, opens its detail; group rows expand through the
  * callbacks. While the page has a nextToken, a sentinel after the rows calls onLoadMore when it
  * comes within 400 px of the viewport; below the rows, a failed page shows "Could not load more"
  * with Retry, and a page retried after a busy answer "Busy, retrying". It renders the API's rows in
@@ -661,6 +675,7 @@ export function ResultsTable(props: ResultsTableProps) {
   const ctx: RowContext = {
     columns: shownColumns(props.columns),
     cards: props.layout === 'cards',
+    volumeLabel: `Traded, ${volumePeriodLabel(props.volumePeriod)}`,
     idPrefix,
     copyText: props.copyText,
     renderCashFlow: props.renderCashFlow,
@@ -695,12 +710,7 @@ export function ResultsTable(props: ResultsTableProps) {
   return (
     <div className={className}>
       {ctx.cards ? (
-        <>
-          <label className="period-select">
-            Traded volume <PeriodSelect {...props} />
-          </label>
-          <ul className="result-cards">{rows}</ul>
-        </>
+        <ul className="result-cards">{rows}</ul>
       ) : (
         <table>
           <thead>

@@ -2,6 +2,7 @@
 // the API's, shown as sent: the percent the API already rounded to two decimals, never worked out
 // from `value`. Which text shows is chosen by `status`, a figure's `reason` or a `null`; nothing here
 // computes, rounds or compares a yield (the module rules of U-WEB-16 ban arithmetic in this file).
+import { issuerLabel } from './issuerNames';
 import { formatDate, formatRupees, NOT_ON_RECORD } from './format';
 import { daysAgoText } from './priceAge';
 import type { WordedYieldReason, YieldCompounding, YieldReason } from './enums';
@@ -113,7 +114,8 @@ export function ytmMark(bond: Pick<BondView, 'ytm' | 'noYieldReason'>): ReasonMa
 
 /** reasonMarkName names a mark's button after its bond, so the marks in a list are told apart. */
 export function reasonMarkName(title: string, bond: Pick<BondView, 'isin' | 'issuerName'>): string {
-  const name = bond.issuerName === null ? bond.isin : `${bond.issuerName}, ${bond.isin}`;
+  const name =
+    bond.issuerName === null ? bond.isin : `${issuerLabel(bond.issuerName)}, ${bond.isin}`;
   return `${title}: ${name}`;
 }
 

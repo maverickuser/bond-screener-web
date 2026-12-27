@@ -1,6 +1,7 @@
 // The rail's issuer filter (LLD 4.2): a search box that narrows the facets' issuers, and the issuers
 // with their counts as toggles, at most MAX_ISSUERS selected.
 import { MAX_ISSUERS, MAX_SEARCH_LENGTH } from '../domain/filters';
+import { issuerLabel } from '../domain/issuerNames';
 import type { FacetsView } from '../domain/viewTypes';
 import { Chip } from './ChipGroup';
 
@@ -56,7 +57,7 @@ export function IssuerFilter({
           return (
             <Chip
               key={name}
-              label={name}
+              label={issuerLabel(name)}
               count={count}
               pressed={pressed}
               disabled={full && !pressed}

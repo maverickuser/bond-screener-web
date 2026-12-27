@@ -1,7 +1,20 @@
 // The info mark: an "i" glyph button and its non-modal popover (LLD 4.2 "Keyboard and semantics", AC-17;
 // decisions 0021 and 0022).
 import { useEffect, useId, useLayoutEffect, useRef, useState, type KeyboardEvent } from 'react';
-import { popoverPosition } from './popoverPosition';
+import { isOutOfView, popoverPosition, type Box } from './popoverPosition';
+
+/** shownBounds are the boxes that clip the button: the viewport and each scrolling or clipping ancestor. */
+function shownBounds(button: HTMLElement, view: Window): readonly Box[] {
+  const root = button.ownerDocument.documentElement;
+  const bounds: Box[] = [{ top: 0, left: 0, bottom: root.clientHeight, right: root.clientWidth }];
+  for (let node = button.parentElement; node && node !== root; node = node.parentElement) {
+    const { overflowX, overflowY } = view.getComputedStyle(node);
+    if (/auto|scroll|hidden|clip/.test(`${overflowX} ${overflowY}`) && node.tagName !== 'BODY') {
+      bounds.push(node.getBoundingClientRect());
+    }
+  }
+  return bounds;
+}
 
 /** InfoMarkProps are the button's accessible name and what its popover says. */
 export interface InfoMarkProps {
@@ -19,7 +32,7 @@ export interface InfoMarkProps {
  * and would leak into the control's name. A click, a tap, Enter or Space opens it, never a hover,
  * and opening moves focus into the popover. The button, a click outside, or Esc while focus is on
  * the button or in the popover closes it and returns focus to the button; Esc elsewhere does nothing
- * to it, and after an outside click focus stays on another control the click focused.
+ * to it, scrolling the button out of view closes it, and after an outside click focus stays on another control the click focused.
  */
 export function InfoMark({ label, title, text, example = null, tone = 'info' }: InfoMarkProps) {
   const classes = tone === 'warn' ? 'info info-mark info-warn' : 'info info-mark';
@@ -51,12 +64,24 @@ export function InfoMark({ label, title, text, example = null, tone = 'info' }: 
       popover.style.setProperty('--popover-top', `${top}px`);
       popover.style.setProperty('--popover-left', `${left}px`);
     };
+    /** follow moves the popover with its button, and closes it once the button is out of view. */
+    const follow = (): void => {
+      if (!isOutOfView(button.getBoundingClientRect(), shownBounds(button, view))) {
+        place();
+        return;
+      }
+      // Focus returns without scrolling the button back into view
+      if (popover.contains(button.ownerDocument.activeElement)) {
+        button.focus({ preventScroll: true });
+      }
+      setOpen(false);
+    };
     place();
     view.addEventListener('resize', place);
-    view.addEventListener('scroll', place, true);
+    view.addEventListener('scroll', follow, true);
     return () => {
       view.removeEventListener('resize', place);
-      view.removeEventListener('scroll', place, true);
+      view.removeEventListener('scroll', follow, true);
     };
   }, [open]);
 

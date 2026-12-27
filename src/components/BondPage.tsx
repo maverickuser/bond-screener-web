@@ -1,7 +1,7 @@
-// A bond's own page (decisions 0006 and 0013, DPS decision 0014): a sticky bar with section tabs,
-// the name, the key figures and "In plain words", then cards and accordions: How to buy, the cash
-// flows for a number of bonds, ratings, security and collateral, bond details, trading and the
-// issuer's bonds. Every amount, sum and product comes from the API; the page formats them.
+// A bond's own page (decisions 0006, 0013 and 0043, DPS decision 0014): a sticky bar with section
+// tabs, the name, a one-sentence summary and the key figures, then cards and accordions: the cash
+// flows for a number of bonds, bond details, How to buy, ratings, security and collateral, trading
+// and the issuer's bonds. Every amount, sum and product comes from the API; the page formats them.
 import { hasRepairs } from '../domain/scheduleRepair';
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { bondFieldRows, optionFlag } from '../domain/bondFields';
@@ -22,10 +22,12 @@ import {
   formatTimeLeft,
   NOT_ON_RECORD,
 } from '../domain/format';
+import { issuerLabel } from '../domain/issuerNames';
 import { outstandingFaceValueText } from '../domain/faceValue';
 import { agencyText, ratingText } from '../domain/cells';
 import type { TopicId } from '../domain/explanations';
 import { BACKING_LABELS, INTEREST_FREQUENCY_LABELS } from '../domain/labels';
+import { LEAD_NOTE, leadSentence } from '../domain/plainWords';
 import { maturedLine, priceAgeLine, thinTradingLine } from '../domain/priceAge';
 import { reasonMarkName, yieldDetailRows, ytmKeyFigure, type ReasonMark } from '../domain/yield';
 import type {
@@ -40,7 +42,7 @@ import { BondDetail, type HowToBuyLines } from './BondDetail';
 import { InfoButton } from './InfoButton';
 import { InfoMark } from './InfoMark';
 import { RepairLabel, ScheduleMark } from './ScheduleRepair';
-import { PlainWords, PurchaseSummary } from './PurchaseSummary';
+import { PurchaseSummary } from './PurchaseSummary';
 import { QuantityBox } from './QuantityBox';
 import { RatingPill } from './RatingPill';
 
@@ -76,14 +78,19 @@ export interface BondPageProps {
 
 /** SECTIONS are the page's sections in order: their element ids and tab text. */
 export const SECTIONS = [
-  { id: 'bond-buy', label: 'How to buy' },
   { id: 'bond-cash-flows', label: 'Cash flows' },
+  { id: 'bond-details', label: 'Bond details' },
+  { id: 'bond-buy', label: 'How to buy' },
   { id: 'bond-ratings', label: 'Ratings' },
   { id: 'bond-security', label: 'Collateral' },
-  { id: 'bond-details', label: 'Bond details' },
   { id: 'bond-trading', label: 'Trading' },
   { id: 'bond-issuer', label: 'Other bonds' },
 ] as const;
+
+/** shownIssuer returns an issuer's readable name, or `missing` without one. */
+function shownIssuer(name: string | null, missing: string): string {
+  return name === null ? missing : issuerLabel(name);
+}
 
 /** Section renders one titled card of the page. */
 function Section({
@@ -173,7 +180,7 @@ function useCurrentSection(ready: boolean): [string, (id: string) => void] {
 
 /** openAccordion opens the accordion of the section a tab leads to, so its body is in view. */
 function openAccordion(id: string): void {
-  document.getElementById(id)?.querySelector('details')?.setAttribute('open', '');
+  document.getElementById(id)?.querySelector(':scope > details')?.setAttribute('open', '');
 }
 
 /** StickyBar renders the back link, the bond's name and the section tabs. */
@@ -203,7 +210,7 @@ function StickyBar({
           ← All bonds
         </a>
         <span className="bond-bar-name" aria-hidden="true">
-          {detail?.bond.issuerName ?? isin}
+          {shownIssuer(detail?.bond.issuerName ?? null, isin)}
         </span>
       </div>
       {detail !== null && (
@@ -241,7 +248,7 @@ function Heading({
   const bond = detail?.bond ?? null;
   return (
     <div className="bond-head">
-      <h1>{bond === null ? isin : (bond.issuerName ?? NOT_ON_RECORD)}</h1>
+      <h1>{bond === null ? isin : shownIssuer(bond.issuerName, NOT_ON_RECORD)}</h1>
       {detail !== null && detail.names.bondName !== null && (
         <p className="bond-name">{detail.names.bondName}</p>
       )}
@@ -277,7 +284,7 @@ function NeighbourLink({
     <a
       className={className}
       href={bondHref(neighbour.isin, listQuery)}
-      aria-label={`${label}: ${neighbour.issuerName ?? NOT_ON_RECORD}`}
+      aria-label={`${label}: ${shownIssuer(neighbour.issuerName, NOT_ON_RECORD)}`}
     >
       {text}
     </a>
@@ -446,6 +453,29 @@ function KeyFigures({ detail }: { readonly detail: BondDetailView }) {
   );
 }
 
+/**
+ * Lead says in one sentence what is paid and what comes back, from the API's purchase sums as sent
+ * (decision 0043), with the age of the price under it; nothing when the sentence cannot be said.
+ */
+function Lead({ detail }: { readonly detail: BondDetailView }) {
+  const sentence = leadSentence(detail);
+  if (sentence === null) {
+    return null;
+  }
+  const age = priceAgeLine(detail);
+  return (
+    <section className="bond-lead" aria-label="In short">
+      <p className="bond-lead-sentence">{sentence}</p>
+      <p className="bond-lead-note">{LEAD_NOTE}</p>
+      {age !== null && (
+        <p className={age.emphasised ? 'bond-lead-note bond-lead-stale' : 'bond-lead-note'}>
+          {age.text}
+        </p>
+      )}
+    </section>
+  );
+}
+
 /** SecuritySection renders the security cover and the recorded collateral assets. */
 function SecuritySection({ detail }: { readonly detail: BondDetailView }) {
   const cover = detail.securityCover;
@@ -611,7 +641,7 @@ function CashFlowSection(
           </table>
         </div>
       )}
-      <PurchaseSummary detail={detail} heading="h3" words={false} />
+      <PurchaseSummary detail={detail} heading="h3" />
     </Accordion>
   );
 }
@@ -705,7 +735,7 @@ function IssuerSection({
           </div>
           <IssuerTotal detail={detail} />
           <p>
-            <a href={issuerHref(name)}>See all of {name}’s bonds in the screener</a>
+            <a href={issuerHref(name)}>See all of {issuerLabel(name)}’s bonds in the screener</a>
           </p>
         </>
       )}
@@ -773,8 +803,8 @@ export function BondPage(props: BondPageProps) {
             </button>
           </p>
         )}
+        <Lead detail={detail} />
         <KeyFigures detail={detail} />
-        <PlainWords detail={detail} heading="h2" />
         <BondDetail
           bond={detail.bond}
           id="bond-detail"
@@ -787,7 +817,7 @@ export function BondPage(props: BondPageProps) {
           cashFlow={<CashFlowSection {...props} detail={detail} />}
           security={<SecuritySection detail={detail} />}
           leadFields={[
-            { label: 'Issuer', value: detail.bond.issuerName ?? NOT_ON_RECORD },
+            { label: 'Issuer', value: shownIssuer(detail.bond.issuerName, NOT_ON_RECORD) },
             { label: 'Coupon', value: formatPercent(detail.bond.couponRate) },
             { label: 'Issue date', value: formatDate(detail.issueDate) },
             { label: 'Maturity date', value: formatDate(detail.bond.redemptionDate) },

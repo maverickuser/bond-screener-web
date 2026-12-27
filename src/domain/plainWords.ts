@@ -4,7 +4,7 @@
 // is shown from `youGetBack` (LESS and by), never by negating `youEarn`. Nothing here adds,
 // subtracts, compares two API values or reads the clock.
 import { hasRepairs, MISMATCH_CAVEAT } from './scheduleRepair';
-import { formatDate, formatNumber, formatRupees, NOT_ON_RECORD } from './format';
+import { formatDate, formatMonth, formatNumber, formatRupees, NOT_ON_RECORD } from './format';
 import { daysAgoText, maturedLine } from './priceAge';
 import type { BondDetailView } from './viewTypes';
 
@@ -141,4 +141,29 @@ export function plainWords(detail: PlainWordsSource): readonly string[] {
     detail.cashFlows.youPay === null ? null : PLAIN_WORDS_CAVEAT,
   ];
   return sentences.filter((sentence): sentence is string => sentence !== null);
+}
+
+/** LEAD_NOTE qualifies the lead sentence: it is not a promise. */
+export const LEAD_NOTE =
+  'At the last traded price, if you hold to maturity and every payment is made. The seller may add interest built up since the last payment.';
+
+/**
+ * leadSentence is the bond page's first sentence (decision 0043), "Pay about ₹X for 1 bond and
+ * receive ₹Y by May 2029.", from the API's `youPay`, `youReceive`, quantity and redemption date. It
+ * is null, and the page shows nothing, when the API sent either sum or the date as null, or the bond
+ * has matured, has a default on record or a schedule that differs from its terms.
+ */
+export function leadSentence(detail: Pick<BondDetailView, 'bond' | 'cashFlows'>): string | null {
+  const { bond, cashFlows } = detail;
+  if (
+    cashFlows.youPay === null ||
+    cashFlows.youReceive === null ||
+    bond.redemptionDate === null ||
+    bond.matured ||
+    bond.defaultOnRecord ||
+    bond.scheduleNote?.status === 'MISMATCH'
+  ) {
+    return null;
+  }
+  return `Pay about ${formatRupees(cashFlows.youPay)} for ${bondsText(cashFlows.quantity)} and receive ${formatRupees(cashFlows.youReceive)} by ${formatMonth(bond.redemptionDate)}.`;
 }

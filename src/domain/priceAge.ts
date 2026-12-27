@@ -21,7 +21,7 @@ export function staleBannerText({
   if (stale !== true || latestTradeDate === null || latestTradeAgeDays === null) {
     return null;
   }
-  return `Prices as of ${formatDate(latestTradeDate)}, the latest trade on record (${formatNumber(latestTradeAgeDays)} days ago).`;
+  return `Prices as of ${formatDate(latestTradeDate)} (${daysAgoText(latestTradeAgeDays)}).`;
 }
 
 /**

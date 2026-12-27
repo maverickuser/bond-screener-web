@@ -4,7 +4,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { FilterRail } from '../components/FilterRail';
 import { ResultsHeader } from '../components/ResultsHeader';
-import { ResultsTable } from '../components/ResultsTable';
+import { PeriodSelect, ResultsTable } from '../components/ResultsTable';
 import { SearchBox } from '../components/SearchBox';
 import { EmptyState, ListStatus, StaleBanner } from '../components/ResultStates';
 import {
@@ -19,6 +19,7 @@ import { DEFAULT_SORT, type ScreenerSort } from '../domain/sort';
 import { clearAll } from '../domain/tags';
 import type { DataAgeSource } from '../domain/priceAge';
 import type { BondPageView, BondView } from '../domain/viewTypes';
+import type { VolumePeriod } from '../domain/volumePeriod';
 import { loadPreferences, savePreferences, type Preferences } from '../state/preferences';
 import {
   createQueryLifecycle,
@@ -95,6 +96,10 @@ function Screener({ deps, lifecycle, landing }: ScreenerProps) {
   const narrow = useMediaQuery(deps.matchMedia, DRAWER_MEDIA_QUERY);
   const cards = useMediaQuery(deps.matchMedia, CARDS_MEDIA_QUERY);
   const { writer } = landing;
+  const changeVolumePeriod = (volumePeriod: VolumePeriod): void => {
+    lifecycle.setVolumePeriod(volumePeriod);
+    changePreferences({ volumePeriod });
+  };
 
   // Back and Forward restore that entry's filters and sort, each only when it differs in canonical
   // form, so a sort-only step sends only a bonds call; the writer's window closes first, so the next
@@ -152,10 +157,7 @@ function Screener({ deps, lifecycle, landing }: ScreenerProps) {
         sort={inputs.sort}
         onSortChange={changeSort}
         volumePeriod={inputs.volumePeriod}
-        onVolumePeriodChange={(volumePeriod) => {
-          lifecycle.setVolumePeriod(volumePeriod);
-          changePreferences({ volumePeriod });
-        }}
+        onVolumePeriodChange={changeVolumePeriod}
         groups={groups}
         onExpandGroup={lifecycle.expand}
         onCollapseGroup={lifecycle.collapse}
@@ -190,6 +192,16 @@ function Screener({ deps, lifecycle, landing }: ScreenerProps) {
       onColumnsChange={(columns) => {
         changePreferences({ columns });
       }}
+      compactView={cards}
+      viewExtras={
+        <label className="period-select">
+          Traded volume{' '}
+          <PeriodSelect
+            volumePeriod={inputs.volumePeriod}
+            onVolumePeriodChange={changeVolumePeriod}
+          />
+        </label>
+      }
     />
   );
   // A failed or retried facets call is shown when the list itself is loaded (LLD 4.2).

@@ -8,6 +8,8 @@ import type { BondView, RatingView } from '../domain/viewTypes';
 import {
   BondDetail,
   COPY_LABELS,
+  ALL_DETAILS_LABEL,
+  FEWER_DETAILS_LABEL,
   FULL_DETAILS_LABEL,
   RESTRICTED_NOTE,
   type HowToBuyLines,
@@ -391,7 +393,7 @@ describe('U-WEB-27 row detail like the reference design (decision 0008)', () => 
     expect(parts.indexOf(slot)).toBeLessThan(parts.indexOf(screen.getByRole('table')));
   });
 
-  it('on the page has no link, and puts the Cash flow section after How to buy', () => {
+  it('on the page has no link, and puts the Cash flow section first and How to buy after the fields', () => {
     render(
       <BondDetail
         bond={BOND}
@@ -403,7 +405,9 @@ describe('U-WEB-27 row detail like the reference design (decision 0008)', () => 
 
     expect(screen.queryByRole('link', { name: FULL_DETAILS_LABEL })).toBeNull();
     const card = screen.getByRole('region', { name: 'How to buy' });
-    expect(card.nextElementSibling).toBe(screen.getByRole('region', { name: 'Cash flow slot' }));
+    const slot = screen.getByRole('region', { name: 'Cash flow slot' });
+    expect(slot.nextElementSibling?.id).toBe('bond-details');
+    expect(slot.nextElementSibling?.nextElementSibling).toBe(card);
   });
 });
 
@@ -434,5 +438,30 @@ describe('U-WEB-14, U-WEB-42 BondDetail bond-page data of a row (decision 0018)'
 
     expect(screen.queryByText('BSE short name')).toBeNull();
     expect(screen.queryByText('NSE symbol')).toBeNull();
+  });
+});
+
+describe('U-WEB-64 BondDetail short key details on the page (decision 0043)', () => {
+  it('shows a short set, and every field after "Show all details"', () => {
+    render(<BondDetail bond={BOND} id="d" pageLink={false} />);
+    const shown = () =>
+      [...document.querySelectorAll('.detail-field:not([hidden]) dt')].map((dt) => dt.textContent);
+    const all = document.querySelectorAll('.detail-field').length;
+
+    expect(shown()).toEqual(['ISIN', 'Security']);
+    const button = screen.getByRole('button', { name: ALL_DETAILS_LABEL });
+    expect(button.getAttribute('aria-expanded')).toBe('false');
+    fireEvent.click(button);
+    expect(shown()).toHaveLength(all);
+    expect(button.textContent).toBe(FEWER_DETAILS_LABEL);
+    fireEvent.click(button);
+    expect(shown()).toEqual(['ISIN', 'Security']);
+  });
+
+  it('hides nothing in a row', () => {
+    render(<BondDetail bond={BOND} id="d" />);
+
+    expect(document.querySelectorAll('.detail-field[hidden]')).toHaveLength(0);
+    expect(screen.queryByRole('button', { name: ALL_DETAILS_LABEL })).toBeNull();
   });
 });

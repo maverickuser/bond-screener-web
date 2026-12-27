@@ -20,7 +20,7 @@ import {
   type ScreenerFilters,
 } from '../domain/filters';
 import type { FacetCount, FacetsView } from '../domain/viewTypes';
-import { AGENCY_NOTE, FilterRail } from './FilterRail';
+import { AGENCY_NOTE, FilterRail, MATURITY_CHOICES } from './FilterRail';
 
 afterEach(cleanup);
 
@@ -371,14 +371,11 @@ describe('U-WEB-34 rail sections open and close', () => {
     screen.getByRole('heading', { name: title }).closest('summary') as HTMLElement;
   const isOpen = (title: string) => summaryOf(title).closest('details')?.open;
 
-  it('starts with rating, price and issuer open and no count with nothing chosen', () => {
+  it('starts with rating, price, time to maturity and issuer open and no count with nothing chosen', () => {
     renderRail();
-    expect(['Credit rating', 'Price', 'Issuer'].map(isOpen)).toEqual([true, true, true]);
-    expect(['Coupon', 'Time to maturity', 'More filters'].map(isOpen)).toEqual([
-      false,
-      false,
-      false,
-    ]);
+    const open = ['Credit rating', 'Price', 'Time to maturity', 'Issuer'];
+    expect(open.map(isOpen)).toEqual([true, true, true, true]);
+    expect(['Coupon', 'More filters'].map(isOpen)).toEqual([false, false]);
     expect(document.querySelectorAll('.rail-count')).toHaveLength(0);
   });
 
@@ -424,5 +421,44 @@ describe('U-WEB-40, U-WEB-46 FilterRail industry, tax treatment and listed share
     expect(notKnown?.industryNotKnown).toBe(true);
     expect(tax?.taxTreatments).toEqual(['TAX_FREE']);
     expect(shares?.sharesListed).toEqual(['LISTED']);
+  });
+});
+
+describe('U-WEB-63 FilterRail one-tap times to maturity (decision 0043)', () => {
+  it('sets the years range of the choice and marks it pressed', () => {
+    for (const [label, range] of MATURITY_CHOICES) {
+      const onChange = vi.fn();
+      const view = render(
+        <FilterRail
+          filters={emptyFilters()}
+          facets={null}
+          issuerSearch=""
+          onIssuerSearchChange={vi.fn()}
+          onChange={onChange}
+        />,
+      );
+      const chip = screen.getByRole('button', { name: label });
+      expect(chip.getAttribute('aria-pressed')).toBe('false');
+      fireEvent.click(chip);
+      expect(onChange).toHaveBeenCalledWith({ ...emptyFilters(), maturityYears: range });
+      view.unmount();
+    }
+  });
+
+  it('clears the range when the pressed choice is pressed again', () => {
+    const onChange = vi.fn();
+    render(
+      <FilterRail
+        filters={{ ...emptyFilters(), maturityYears: ['1', '3'] }}
+        facets={null}
+        issuerSearch=""
+        onIssuerSearchChange={vi.fn()}
+        onChange={onChange}
+      />,
+    );
+    const chip = screen.getByRole('button', { name: '1–3 years' });
+    expect(chip.getAttribute('aria-pressed')).toBe('true');
+    fireEvent.click(chip);
+    expect(onChange).toHaveBeenCalledWith(emptyFilters());
   });
 });

@@ -82,6 +82,9 @@ function isGroupPage2(call: ApiCall): boolean {
  * keyboard; it returns the locator of that group's ISINs, with its first page shown.
  */
 async function expandPagedGroup(page: Page, layout: 'table' | 'cards'): Promise<Locator> {
+  if (layout === 'cards') {
+    await page.getByRole('button', { name: 'View', exact: true }).click();
+  }
   await page.getByRole('button', { name: 'Group by issuer' }).click();
   const groupToggle =
     layout === 'table'
