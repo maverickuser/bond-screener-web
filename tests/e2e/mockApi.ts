@@ -66,13 +66,27 @@ export const FIXTURES = {
 export const DETAIL_ISIN = bondDetail.bond.isin;
 
 /**
+ * withYield gives a details fixture bond-detail.json's available yield, so the sums it is served
+ * with are stated (decision 0043). Specs of its missing yield answer with the fixture itself.
+ */
+function withYield<T extends typeof bondDetailQuantity4 | typeof bondDetailPartialRedemption>(
+  detail: T,
+) {
+  return {
+    ...detail,
+    bond: { ...detail.bond, ytm: bondDetail.bond.ytm, noYieldReason: null },
+    yieldToMaturity: bondDetail.yieldToMaturity,
+  };
+}
+
+/**
  * DERIVED_DETAILS are the other bonds whose details the mock answers, for one bond only (decision
  * 0012): a part repayment, a matured bond, a stale and thinly traded price, and no face value. Their
  * volume series are the default fixtures, except the one without a face value, whose default series
  * traded on no day (`volumes-not-traded.json`); any other ISIN is a 404.
  */
 export const DERIVED_DETAILS: Readonly<Record<string, unknown>> = {
-  [bondDetailPartialRedemption.bond.isin]: bondDetailPartialRedemption,
+  [bondDetailPartialRedemption.bond.isin]: withYield(bondDetailPartialRedemption),
   [bondDetailMatured.bond.isin]: bondDetailMatured,
   [bondDetailStale.bond.isin]: bondDetailStale,
   [bondDetailNoFaceValue.bond.isin]: bondDetailNoFaceValue,
@@ -134,7 +148,11 @@ function bodyOf(
     if (isin !== DETAIL_ISIN) {
       return quantity === null ? (DERIVED_DETAILS[isin ?? ''] ?? null) : null;
     }
-    return quantity === null ? bondDetail : quantity === '4' ? bondDetailQuantity4 : null;
+    return quantity === null
+      ? bondDetail
+      : quantity === '4'
+        ? withYield(bondDetailQuantity4)
+        : null;
   }
   if (endpoint === 'volumes') {
     // The bond without a face value traded on no day of its default series (I-WEB-20)

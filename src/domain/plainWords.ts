@@ -3,10 +3,11 @@
 // as sent. Each template is chosen by a null, a boolean, an enum or an empty list; a smaller return
 // is shown from `youGetBack` (LESS and by), never by negating `youEarn`. Nothing here adds,
 // subtracts, compares two API values or reads the clock.
-import { hasRepairs, MISMATCH_CAVEAT } from './scheduleRepair';
+import { hasRepairs } from './scheduleRepair';
 import { formatDate, formatMonth, formatNumber, formatRupees, NOT_ON_RECORD } from './format';
 import { daysAgoText, maturedLine } from './priceAge';
 import type { BondDetailView } from './viewTypes';
+import { headlineReason } from './yield';
 
 /** CashFlowsView is the cash flows of one details answer. */
 type CashFlowsView = BondDetailView['cashFlows'];
@@ -47,13 +48,41 @@ function youEarnText(youGetBack: CashFlowsView['youGetBack']): string {
 }
 
 /**
+ * SOUND_WITHOUT_YIELD are the reasons for no yield that leave the payments themselves sound: the
+ * bond is only near maturity, or only its price cannot be read. Every other reason, one this build
+ * does not know included, says nothing about the sums, so it hides them.
+ */
+const SOUND_WITHOUT_YIELD: ReadonlySet<string> = new Set([
+  'TOO_CLOSE_TO_MATURITY',
+  'PRICE_BASIS_UNKNOWN',
+]);
+
+/** SumsSource is what says whether the sums to be received may be stated. */
+export type SumsSource = Pick<BondDetailView, 'bond' | 'yieldToMaturity'>;
+
+/**
+ * sumsAreSound reports whether what is received and earned may be stated (decision 0043): the bond
+ * has not matured, has no default on record and no schedule that differs from its terms, and its
+ * headline yield is available or is missing only for a reason in SOUND_WITHOUT_YIELD.
+ */
+export function sumsAreSound({ bond, yieldToMaturity }: SumsSource): boolean {
+  if (bond.matured || bond.defaultOnRecord || bond.scheduleNote?.status === 'MISMATCH') {
+    return false;
+  }
+  const reason = headlineReason(yieldToMaturity);
+  return reason === null ? yieldToMaturity.status === 'AVAILABLE' : SOUND_WITHOUT_YIELD.has(reason);
+}
+
+/**
  * purchaseRows returns You pay ("about ₹…"), Total you receive and You earn from the API's purchase
- * sums, each with LLD 4.2's text when the API sent null.
+ * sums, each with LLD 4.2's text when the API sent null. Without `sound` (sumsAreSound) a total the
+ * API did send is not stated: only You pay is returned.
  */
 export function purchaseRows(
   cashFlows: Pick<CashFlowsView, 'youPay' | 'youReceive' | 'youGetBack'>,
+  sound: boolean,
 ): readonly PurchaseRow[] {
-  return [
+  const rows: readonly PurchaseRow[] = [
     {
       label: 'You pay',
       value:
@@ -64,10 +93,11 @@ export function purchaseRows(
     { label: 'Total you receive', value: formatRupees(cashFlows.youReceive) },
     { label: 'You earn', value: youEarnText(cashFlows.youGetBack) },
   ];
+  return sound || cashFlows.youReceive === null ? rows : rows.slice(0, 1);
 }
 
 /** PlainWordsSource is what the "In plain words" sentences read from one details answer. */
-export type PlainWordsSource = Pick<BondDetailView, 'bond' | 'cashFlows' | 'lastTradeAgeDays'>;
+export type PlainWordsSource = SumsSource & Pick<BondDetailView, 'cashFlows' | 'lastTradeAgeDays'>;
 
 /** payText is sentence 1: what you pay at the last traded price, or that it is not known. */
 function payText({ bond, cashFlows, lastTradeAgeDays }: PlainWordsSource): string {
@@ -94,17 +124,9 @@ function receiveText({ bond, cashFlows }: PlainWordsSource): string {
   const text = `If you hold ${them} until ${until}, you receive ${formatRupees(cashFlows.youReceive)} in all ${source}`;
   const { interest, principal } = cashFlows.totalForQuantity;
   if (interest === null || principal === null) {
-    return withCaveat(text, bond);
+    return text;
   }
-  return withCaveat(
-    `${text} Of that, ${formatRupees(interest)} is interest and ${formatRupees(principal)} is face value paid back.`,
-    bond,
-  );
-}
-
-/** withCaveat adds the mismatch caveat to a sentence worked out from a schedule that differs. */
-function withCaveat(sentence: string, bond: PlainWordsSource['bond']): string {
-  return bond.scheduleNote?.status === 'MISMATCH' ? `${sentence} ${MISMATCH_CAVEAT}` : sentence;
+  return `${text} Of that, ${formatRupees(interest)} is interest and ${formatRupees(principal)} is face value paid back.`;
 }
 
 /** getBackText is sentence 3, chosen by `youGetBack`'s enum, or null without it. */
@@ -129,15 +151,17 @@ export const PLAIN_WORDS_CAVEAT =
 /**
  * plainWords returns the "In plain words" sentences in LLD 4.2's order, one paragraph each: the
  * matured sentence when `bond.matured`, what you pay, what you receive, how that compares, and the
- * caveat when `youPay` was sent. Sentences that do not apply are left out.
+ * caveat when `youPay` was sent. Sentences that do not apply are left out, and so are the total
+ * received and the comparison unless sumsAreSound (decision 0043).
  */
 export function plainWords(detail: PlainWordsSource): readonly string[] {
-  const getBack = getBackText(detail.cashFlows.youGetBack);
+  const sound = sumsAreSound(detail);
   const sentences = [
     maturedLine(detail.bond),
     payText(detail),
-    receiveText(detail),
-    getBack === null ? null : withCaveat(getBack, detail.bond),
+    // A missing total is still explained; a total that was sent is stated only when sound
+    sound || detail.cashFlows.youReceive === null ? receiveText(detail) : null,
+    sound ? getBackText(detail.cashFlows.youGetBack) : null,
     detail.cashFlows.youPay === null ? null : PLAIN_WORDS_CAVEAT,
   ];
   return sentences.filter((sentence): sentence is string => sentence !== null);
@@ -150,18 +174,18 @@ export const LEAD_NOTE =
 /**
  * leadSentence is the bond page's first sentence (decision 0043), "Pay about ₹X for 1 bond and
  * receive ₹Y by May 2029.", from the API's `youPay`, `youReceive`, quantity and redemption date. It
- * is null, and the page shows nothing, when the API sent either sum or the date as null, or the bond
- * has matured, has a default on record or a schedule that differs from its terms.
+ * is null, and the page shows nothing, when the API sent either sum or the date as null, or unless
+ * sumsAreSound.
  */
-export function leadSentence(detail: Pick<BondDetailView, 'bond' | 'cashFlows'>): string | null {
+export function leadSentence(
+  detail: SumsSource & Pick<BondDetailView, 'cashFlows'>,
+): string | null {
   const { bond, cashFlows } = detail;
   if (
     cashFlows.youPay === null ||
     cashFlows.youReceive === null ||
     bond.redemptionDate === null ||
-    bond.matured ||
-    bond.defaultOnRecord ||
-    bond.scheduleNote?.status === 'MISMATCH'
+    !sumsAreSound(detail)
   ) {
     return null;
   }

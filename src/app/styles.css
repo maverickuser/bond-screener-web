@@ -1028,7 +1028,8 @@ th.col-volume select {
   font-size: var(--text-sm);
 }
 
-.card-meta .field-coupon .cell-sub {
+.card-meta .field-coupon .cell-sub,
+.card-meta .field-maturity .cell-sub {
   margin-left: 0.25rem;
 }
 
@@ -1036,7 +1037,6 @@ th.col-volume select {
 .card-meta > :is(.field-rating, .field-coupon, .field-price, .field-maturity) > dt,
 .card-meta > .field-rating .cell-sub,
 .card-meta > .field-price .cell-sub,
-.card-meta > .field-maturity .cell-value:has(+ .cell-sub),
 .bond-card > button :is(.bond-isin, .bond-industry) {
   position: absolute;
   width: 1px;

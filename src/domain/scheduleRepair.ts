@@ -22,9 +22,6 @@ export function publishedInterestText(
     : null;
 }
 
-/** MISMATCH_CAVEAT follows what is received and earned on a schedule that does not match. */
-export const MISMATCH_CAVEAT = "This comes from a schedule that does not match the bond's terms.";
-
 /** hasRepairs is true when any payment the API sent is marked as repaired, whatever the note says. */
 export function hasRepairs(payments: readonly Pick<PaymentView, 'repair'>[]): boolean {
   return payments.some((payment) => payment.repair !== null);

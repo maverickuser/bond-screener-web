@@ -708,7 +708,7 @@ describe('U-WEB-53 the bond page with a repaired or mismatched schedule (decisio
     expect(document.body.textContent).not.toContain('including the repairs');
   });
 
-  it('keeps the note without payments, and warns by the totals of a mismatch', () => {
+  it('keeps the note without payments, and states no total to be received on a mismatch', () => {
     const bond = {
       ...BOND,
       scheduleNote: { status: 'MISMATCH', title: 'Differs', text: 'Why.' } as const,
@@ -720,7 +720,8 @@ describe('U-WEB-53 the bond page with a repaired or mismatched schedule (decisio
     renderPage({ detail: { ...DETAIL, bond } });
     const flows = section('Cash flows').textContent;
     expect(flows).toContain("as scheduled with NSDL, which does not match the bond's terms");
-    expect(flows).toContain("This comes from a schedule that does not match the bond's terms.");
+    expect(flows).not.toContain('Total you receive');
+    expect(flows).not.toContain('You earn');
     expect(flows).not.toContain('repairs marked');
   });
 });

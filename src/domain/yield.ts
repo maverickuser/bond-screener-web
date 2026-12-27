@@ -168,7 +168,7 @@ export function ytmCellText(bond: Pick<BondView, 'ytm'>): string {
  * headlineReason returns why the bond page has no yield: the record's `reason` (else the XIRR's) when
  * `status` is `UNAVAILABLE`, the XIRR's when an available record sent no percent, and null otherwise.
  */
-function headlineReason(record: BondDetailView['yieldToMaturity']): YieldReason | null {
+export function headlineReason(record: BondDetailView['yieldToMaturity']): YieldReason | null {
   if (record.status === 'UNAVAILABLE') {
     return record.reason ?? record.xirr.reason;
   }

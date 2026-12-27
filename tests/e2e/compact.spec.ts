@@ -130,3 +130,27 @@ test('I-WEB-35: the bond page leads with one sentence, then payments, then short
   await details.getByRole('button', { name: 'Show all details' }).click();
   await expect(details.getByText('BSE scrip code')).toBeVisible();
 });
+
+test('I-WEB-35: a bond whose payments are incomplete states no sum to be received', async ({
+  page,
+  baseURL,
+}) => {
+  const detail = {
+    ...FIXTURES.bondDetail,
+    yieldToMaturity: {
+      ...FIXTURES.bondDetail.yieldToMaturity,
+      status: 'UNAVAILABLE',
+      reason: 'MISSING_FUTURE_AMOUNTS',
+    },
+  };
+  await openScreener(page, originOf(baseURL), undefined, {
+    path: `/?bond=${DETAIL_ISIN}`,
+    answer: (call) => (call.endpoint === 'bond' ? { body: detail } : undefined),
+  });
+  const flows = page.getByRole('region', { name: 'Cash flows' });
+  await expect(flows.locator('.purchase-rows > div')).toHaveText(['You payabout ₹1,00,010.00']);
+  await expect(page.locator('.bond-lead')).toHaveCount(0);
+  await expect(page.getByRole('region', { name: 'In plain words' })).not.toContainText(
+    'you receive ₹',
+  );
+});
