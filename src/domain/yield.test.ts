@@ -1,7 +1,12 @@
 // U-WEB-36 to U-WEB-38 (decision 0017): the yield text. Percents are shown as the API sent them,
 // every reason has its text, and nothing is worked out from `value`.
 import { describe, expect, it } from 'vitest';
-import { YIELD_COMPOUNDINGS, YIELD_REASONS } from './enums';
+import {
+  PENDING_YIELD_REASONS,
+  YIELD_COMPOUNDINGS,
+  YIELD_REASONS,
+  type YieldReason,
+} from './enums';
 import type { BondDetailView, BondView, YieldFigureView } from './viewTypes';
 import {
   compoundingLabel,
@@ -59,6 +64,9 @@ const UNAVAILABLE: YieldRecord = {
   vwapYield: figure(null, 'OUT_OF_RANGE'),
 };
 
+/** WORDED are the reasons the site has words for. */
+const WORDED = [...YIELD_REASONS, ...PENDING_YIELD_REASONS].sort();
+
 /** SENTENCE stands for the API's `noYieldReason`. */
 const SENTENCE = 'Why the service says there is no yield.';
 
@@ -82,7 +90,7 @@ describe('U-WEB-36 yield text', () => {
   });
 
   it('has a text for every reason of the API, and none for another value', () => {
-    expect(Object.keys(YIELD_REASON_TEXT).sort()).toEqual([...YIELD_REASONS].sort());
+    expect(Object.keys(YIELD_REASON_TEXT).sort()).toEqual(WORDED);
     for (const reason of YIELD_REASONS) {
       expect(yieldReasonText(reason), reason).toBe(YIELD_REASON_TEXT[reason]);
       expect(YIELD_REASON_TEXT[reason].length, reason).toBeGreaterThan(20);
@@ -149,7 +157,7 @@ describe('U-WEB-49 too close to maturity (decision 0020)', () => {
 
 describe('U-WEB-60 the few words under "Not applicable" (decision 0041)', () => {
   it('has words for every reason code, short enough for a cell', () => {
-    expect(Object.keys(YIELD_SHORT_REASONS).sort()).toEqual([...YIELD_REASONS].sort());
+    expect(Object.keys(YIELD_SHORT_REASONS).sort()).toEqual(WORDED);
     for (const reason of YIELD_REASONS) {
       expect(yieldShortReason(reason)).toBe(YIELD_SHORT_REASONS[reason]);
       expect(YIELD_SHORT_REASONS[reason].split(' ').length).toBeLessThanOrEqual(6);
@@ -159,6 +167,27 @@ describe('U-WEB-60 the few words under "Not applicable" (decision 0041)', () => 
   it('has none without a reason, or for a code this build does not know', () => {
     expect(yieldShortReason(null)).toBeNull();
     expect(yieldShortReason('SOMETHING_NEW' as never)).toBeNull();
+  });
+});
+
+describe('U-WEB-61 price basis unknown (decision 0042)', () => {
+  // Not in the generated types yet: the response carries it as text
+  const reason = 'PRICE_BASIS_UNKNOWN' as YieldReason;
+  const none = figure(null, reason);
+  const long =
+    'We cannot tell whether this price includes the interest built up since the last payment, so no yield is shown.';
+
+  it('words the reason in the cell, the key figure and the details rows', () => {
+    expect(ytmCellText({ ytm: none })).toBe('Not applicable');
+    expect(yieldShortReason(reason)).toBe('Price may include interest');
+    expect(ytmMark({ ytm: none, noYieldReason: SENTENCE })?.text).toBe(SENTENCE);
+    expect(ytmKeyFigure(detail({ ...UNAVAILABLE, reason, xirr: none }))).toMatchObject({
+      main: 'Not applicable',
+      shortReason: 'Price may include interest',
+      mark: { text: SENTENCE },
+    });
+    const rows = yieldDetailRows(detail({ ...AVAILABLE, streetYield: none }));
+    expect(rows[0]?.value).toBe(long);
   });
 });
 

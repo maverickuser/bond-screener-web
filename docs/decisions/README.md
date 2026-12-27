@@ -30,6 +30,7 @@ File name: `NNNN-short-title.md`, numbered from `0001`. Each number is used once
 - [0022 — "Not applicable" for a bond without a payment schedule](0022-not-applicable-yield.md)
 - [0039 — "Not applicable" with the service's reason for every bond without a yield](0039-no-yield-reason-text.md)
 - [0041 — Yield after the bond name, a few words under "Not applicable", type scale and info mark](0041-yield-first-short-reasons-type-and-info-mark.md)
+- [0042 — Text for "price basis unknown"](0042-price-basis-unknown-text.md)
 
 ## Template
 

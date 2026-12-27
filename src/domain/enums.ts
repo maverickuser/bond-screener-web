@@ -84,6 +84,13 @@ export const YIELD_REASONS = [
 ] as const;
 /** YieldReason is one reason a yield figure has no value. */
 export type YieldReason = (typeof YIELD_REASONS)[number];
+/**
+ * PENDING_YIELD_REASONS are reasons the site words before the read OpenAPI copy lists them, so it can
+ * ship before the service (decision 0042). A resync that adds one moves it to YIELD_REASONS.
+ */
+export const PENDING_YIELD_REASONS = ['PRICE_BASIS_UNKNOWN'] as const;
+/** WordedYieldReason is a reason the site has its own words for. */
+export type WordedYieldReason = YieldReason | (typeof PENDING_YIELD_REASONS)[number];
 
 /** YIELD_COMPOUNDINGS are the street yield's compounding frequencies (ScreenerYieldCompounding). */
 export const YIELD_COMPOUNDINGS = ['MONTHLY', 'QUARTERLY', 'HALF_YEARLY', 'YEARLY'] as const;

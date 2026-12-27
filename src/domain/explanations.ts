@@ -133,7 +133,7 @@ export const EXPLANATIONS: Readonly<Record<TopicId, Explanation>> = {
   ytm: {
     id: 'ytm',
     title: 'Yield to maturity (YTM)',
-    text: "The yearly return if you buy at this price, hold the bond to maturity and every payment arrives as NSDL lists it, or as the bond's terms give it where a mark says the schedule was repaired. It is worked out as XIRR: on the price plus the interest built up since the last payment, counting actual days over 365 and compounding once a year, from the settlement day after the trade.",
+    text: "The yearly return if you buy at this price, hold the bond to maturity and every payment arrives as NSDL lists it, or as the bond's terms give it where a mark says the schedule was repaired. It is worked out as XIRR: on the price plus the interest built up since the last payment, counting actual days over 365 and compounding once a year, from the settlement day after the trade. When we cannot tell whether the price already includes that interest, we assume it does not. But if that gives a yield more than 3 percentage points below the coupon, and assuming it does would raise the yield by more than 3 points, we show no yield.",
     example:
       'A bond bought for ₹98,000 the day after a payment, that pays ₹6,670 a year later and ₹1,06,670 at maturity two years later, yields about 7.79% a year.',
   },
