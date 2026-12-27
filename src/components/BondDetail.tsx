@@ -254,7 +254,7 @@ export function BondDetail({
           />
         )}
         {yieldRows.map((row) => (
-          <Field key={row.label} label={row.label} value={row.value} sub={row.sub} />
+          <Field key={row.label} label={row.label} value={row.value} />
         ))}
         {fieldRows.map((row, index) => (
           // Guarantors share a label, so the key carries the position

@@ -170,6 +170,7 @@ function bond(isin: string): BondView {
     defaultOnRecord: false,
     creditEnhanced: false,
     scheduleNote: null,
+    noYieldReason: null,
     ytm: { value: 0.0769, percent: 7.69, reason: null },
     bseShortName: null,
     industry: null,

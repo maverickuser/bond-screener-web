@@ -77,6 +77,7 @@ const bond = shape({
   defaultOnRecord: flag,
   creditEnhanced: flag,
   ytm: yieldFigure,
+  noYieldReason: nullable(text),
   scheduleNote: nullable(shape({ status: text, title: text, text })),
   bseShortName: nullable(text),
   industry: nullable(text),

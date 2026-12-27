@@ -50,6 +50,7 @@
     "creditEnhanced": false,
     "scheduleNote": null,
     "ytm": { "value": null, "percent": null, "reason": "NOT_YET_COMPUTED" },
+    "noYieldReason": "The yield for the latest trade has not been worked out yet.",
     "bseShortName": "101EXL28",
     "industry": "Housing Finance Company",
     "taxTreatment": "TAXABLE",

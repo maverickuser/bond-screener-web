@@ -145,6 +145,7 @@
         "creditEnhanced": false,
         "scheduleNote": null,
         "ytm": { "value": 0.0653, "percent": 6.53, "reason": null },
+        "noYieldReason": null,
         "bseShortName": "901EXL28",
         "industry": "Housing Finance Company",
         "taxTreatment": "TAXABLE",

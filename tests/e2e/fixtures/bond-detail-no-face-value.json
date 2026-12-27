@@ -50,6 +50,7 @@
     "creditEnhanced": false,
     "scheduleNote": null,
     "ytm": { "value": null, "percent": null, "reason": "NO_PRICE" },
+    "noYieldReason": "There is no usable trade price for this bond, so no yield can be worked out.",
     "bseShortName": "104EXL28",
     "industry": "Non-Banking Financial Company (NBFC)",
     "taxTreatment": "TAXABLE",

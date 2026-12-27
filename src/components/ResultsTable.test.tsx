@@ -4,6 +4,7 @@
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { COLUMN_SET_COLUMNS } from '../domain/columns';
+import { YIELD_REASONS } from '../domain/enums';
 import type { ScreenerSort } from '../domain/sort';
 import type { BondPageView, BondView, IssuerGroupView, RatingView } from '../domain/viewTypes';
 import type { VolumePeriod } from '../domain/volumePeriod';
@@ -53,6 +54,7 @@ function bond(isin: string, overrides: Partial<BondView> = {}): BondView {
     defaultOnRecord: false,
     creditEnhanced: false,
     scheduleNote: null,
+    noYieldReason: null,
     ytm: { value: 0.0769, percent: 7.69, reason: null },
     bseShortName: null,
     industry: null,
@@ -215,7 +217,7 @@ describe('U-WEB-14 ResultsTable headers', () => {
     ]);
   });
 
-  it('U-WEB-39: the YTM cell shows the percent as sent or the short reason, and a card labels it', () => {
+  it('U-WEB-39: the YTM cell shows the percent as sent or "Not applicable", and a card labels it', () => {
     renderTable({
       page: page([
         bond('INE00000000A'),
@@ -228,7 +230,7 @@ describe('U-WEB-14 ResultsTable headers', () => {
         .map((cell) => cell.textContent);
 
     expect(cells('INE00000000A')).toContain('7.69%');
-    expect(cells('INE00000000B')).toContain('Unusual price');
+    expect(cells('INE00000000B')).toContain('Not applicable');
     cleanup();
     renderTable({
       layout: 'cards',
@@ -240,10 +242,10 @@ describe('U-WEB-14 ResultsTable headers', () => {
     const terms = within(card).getAllByRole('term');
     const at = terms.findIndex((term) => term.textContent === 'YTM');
     expect(at).toBeGreaterThanOrEqual(0);
-    expect(within(card).getAllByRole('definition')[at]?.textContent).toBe('No price');
+    expect(within(card).getAllByRole('definition')[at]?.textContent).toBe('Not applicable');
   });
 
-  it('U-WEB-49: the YTM cell says "Too close to maturity", never a number', () => {
+  it('U-WEB-49: the YTM cell says "Not applicable" when too close to maturity, never a number', () => {
     renderTable({
       page: page([
         bond('INE00000000C', {
@@ -256,37 +258,58 @@ describe('U-WEB-14 ResultsTable headers', () => {
       .getAllByRole('cell')
       .map((cell) => cell.textContent);
 
-    expect(cells).toContain('Too close to maturity');
+    expect(cells).toContain('Not applicable');
   });
 
-  it('U-WEB-54: a bond with no payment schedule says "Not applicable" with a mark that keeps the row shut', () => {
-    const none = { value: null, percent: null, reason: 'NO_CASH_FLOWS' as const };
-    for (const layout of ['table', 'cards'] as const) {
-      renderTable({ layout, page: page([bond('INE00000000D', { ytm: none })]) });
-      expect(document.body.textContent).toContain('Not applicable');
-      const mark = screen.getByRole('button', { name: /^Not applicable: .*INE00000000D$/ });
-      const row = screen.getByRole('button', { name: /^Issuer INE00000000D/, expanded: false });
+  it('U-WEB-55: every reason reads "Not applicable" with the API’s sentence, the row staying shut', () => {
+    const sentence = 'The sentence the service worded.';
+    for (const reason of YIELD_REASONS) {
+      for (const layout of ['table', 'cards'] as const) {
+        const ytm = { value: null, percent: null, reason };
+        renderTable({
+          layout,
+          page: page([bond('INE00000000D', { ytm, noYieldReason: sentence })]),
+        });
+        expect(document.body.textContent, reason).toContain('Not applicable');
+        const mark = screen.getByRole('button', { name: /^Not applicable: .*INE00000000D$/ });
+        const row = screen.getByRole('button', { name: /^Issuer INE00000000D/, expanded: false });
 
-      // A native button turns Enter and Space into this click
-      fireEvent.click(mark);
-      const popover = screen.getByRole('dialog', { name: 'Not applicable' });
-      expect(popover.textContent).toContain('NSDL lists no upcoming payment schedule');
-      fireEvent.click(popover.firstElementChild as Element);
-      fireEvent.keyDown(popover, { key: 'Escape' });
+        // A native button turns Enter and Space into this click
+        fireEvent.click(mark);
+        const popover = screen.getByRole('dialog', { name: 'Not applicable' });
+        expect(popover.textContent, reason).toBe(`Not applicable${sentence}`);
+        fireEvent.click(popover.firstElementChild as Element);
+        fireEvent.keyDown(popover, { key: 'Escape' });
 
-      expect(row.getAttribute('aria-expanded')).toBe('false');
-      expect(document.activeElement).toBe(mark);
-      cleanup();
+        expect(row.getAttribute('aria-expanded')).toBe('false');
+        expect(document.activeElement).toBe(mark);
+        cleanup();
+      }
     }
   });
 
-  it('U-WEB-54: other reasons have no mark', () => {
-    renderTable({
-      page: page([
-        bond('INE00000000E', { ytm: { value: null, percent: null, reason: 'NO_PRICE' } }),
-      ]),
-    });
+  it('U-WEB-55: a shown yield has no mark', () => {
+    renderTable({ page: page([bond('INE00000000E')]) });
     expect(screen.queryByRole('button', { name: /^Not applicable/ })).toBeNull();
+  });
+
+  it('U-WEB-55: a schedule that differs from the terms has one mark, and another reason keeps both', () => {
+    const scheduleNote = { status: 'MISMATCH', title: 'Schedule differs', text: 'Why.' } as const;
+    const row = (reason: 'SCHEDULE_DIFFERS_FROM_TERMS' | 'NO_PRICE') =>
+      page([
+        bond('INE00000000F', {
+          ytm: { value: null, percent: null, reason },
+          noYieldReason: 'Why.',
+          scheduleNote,
+        }),
+      ]);
+    const marks = () => screen.queryAllByRole('button', { name: /INE00000000F$/ }).length;
+    renderTable({ page: row('SCHEDULE_DIFFERS_FROM_TERMS') });
+    // The row's own disclosure button is named after the issuer too
+    expect(marks()).toBe(2);
+    cleanup();
+    renderTable({ page: row('NO_PRICE') });
+    expect(marks()).toBe(3);
   });
 
   it('marks only the sorted header with aria-sort, in its true direction', () => {

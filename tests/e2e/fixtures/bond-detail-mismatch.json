@@ -61,6 +61,7 @@
       "percent": null,
       "reason": "SCHEDULE_DIFFERS_FROM_TERMS"
     },
+    "noYieldReason": "NSDL's last coupon does not match the bond's terms, so no yield is shown.",
     "bseShortName": "2EXL28",
     "industry": "Power Generation",
     "taxTreatment": "TAX_FREE",

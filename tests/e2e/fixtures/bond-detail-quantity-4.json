@@ -50,6 +50,7 @@
     "creditEnhanced": false,
     "scheduleNote": null,
     "ytm": { "value": null, "percent": null, "reason": "OUT_OF_RANGE" },
+    "noYieldReason": "The last traded price gives a yield outside the range we show, so it is not shown.",
     "bseShortName": "1EXL28",
     "industry": "Housing Finance Company",
     "taxTreatment": "TAXABLE",

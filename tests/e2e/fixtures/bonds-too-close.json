@@ -60,6 +60,7 @@
         "percent": 6.66,
         "reason": null
       },
+      "noYieldReason": null,
       "bseShortName": "2EXL28",
       "industry": "Power Generation",
       "taxTreatment": "TAX_FREE",
@@ -120,6 +121,7 @@
         "percent": 6.53,
         "reason": null
       },
+      "noYieldReason": null,
       "bseShortName": "1EXL28",
       "industry": "Housing Finance Company",
       "taxTreatment": "TAXABLE",
@@ -189,6 +191,7 @@
         "percent": null,
         "reason": "TOO_CLOSE_TO_MATURITY"
       },
+      "noYieldReason": "This bond matures within about 3 months of the last trade, so a small price difference swings the yearly yield widely; no yield is shown.",
       "bseShortName": "3EXL28",
       "industry": null,
       "taxTreatment": "NOT_KNOWN",
