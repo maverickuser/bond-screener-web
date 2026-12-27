@@ -7,6 +7,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { YieldReason } from '../domain/enums';
 import { YIELD_REASONS } from '../domain/enums';
 import type { BondDetailView, BondPageView, BondView } from '../domain/viewTypes';
+import { YIELD_SHORT_REASONS } from '../domain/yield';
 import { BondPage, SECTIONS, type BondPageProps } from './BondPage';
 import { QUANTITY_HINT } from './QuantityBox';
 
@@ -201,7 +202,7 @@ describe('U-WEB-25: the bond page (decision 0006)', () => {
     expect(figures[0]?.textContent).toContain('7.69%Price of 27 Nov 2026');
     expect(figures[2]?.textContent).toContain('8.94%');
     expect(figures[3]?.textContent).toContain('8 Jun 2029');
-    expect(figures[4]?.textContent).toContain('₹1,001.5Face value ₹1,000');
+    expect(figures[4]?.textContent).toContain('₹1,001.50Face value ₹1,000');
   });
 
   it('keeps the chosen tab marked at the foot of the page, and else marks the last one', () => {
@@ -363,10 +364,10 @@ describe('U-WEB-25: the bond page (decision 0006)', () => {
     const rows = within(flows).getAllByRole('row');
     expect(rows.map((row) => row.textContent)).toEqual([
       'DatePaymentInterestPrincipalTotal',
-      '8 Jun 2027Interest₹268.2₹0₹268.2',
-      '8 Jun 2029Final repaymentNot on recordNot on record₹3,268.2',
-      'Total of these paymentsNot on recordNot on record₹3,536.4',
-      'Per bondNot on recordNot on record₹1,178.8',
+      '8 Jun 2027Interest₹268.20₹0.00₹268.20',
+      '8 Jun 2029Final repaymentNot on recordNot on record₹3,268.20',
+      'Total of these paymentsNot on recordNot on record₹3,536.40',
+      'Per bondNot on recordNot on record₹1,178.80',
     ]);
   });
 
@@ -375,13 +376,17 @@ describe('U-WEB-25: the bond page (decision 0006)', () => {
     const flows = section('Cash flows');
     const list = within(flows).getByRole('heading', { level: 3, name: 'For 3 bonds' });
     const rows = [...flows.querySelectorAll('.purchase-rows > div')].map((row) => row.textContent);
-    expect(rows).toEqual(['You payabout ₹3,004.5', 'Total you receive₹3,536.4', 'You earn₹531.9']);
+    expect(rows).toEqual([
+      'You payabout ₹3,004.50',
+      'Total you receive₹3,536.40',
+      'You earn₹531.90',
+    ]);
     expect(list.nextElementSibling?.getAttribute('aria-labelledby')).toBe(list.id);
     const words = screen.getByRole('region', { name: 'In plain words' });
     expect([...words.querySelectorAll('p')].map((p) => p.textContent)).toEqual([
-      'Today, you pay about ₹3,004.5 for 3 bonds, at the last traded price of ₹1,001.5 on 27 Nov 2026 (1 day ago).',
-      'If you hold them until 8 Jun 2029, you receive ₹3,536.4 in all from the payments on record that are still due.',
-      'You get back more than you paid, by about ₹531.9.',
+      'Today, you pay about ₹3,004.50 for 3 bonds, at the last traded price of ₹1,001.50 on 27 Nov 2026 (1 day ago).',
+      'If you hold them until 8 Jun 2029, you receive ₹3,536.40 in all from the payments on record that are still due.',
+      'You get back more than you paid, by about ₹531.90.',
       'This uses the last traded price. The price you pay may differ, the seller may add interest built up since the last payment, and each payment goes to whoever holds the bond on its record date.',
     ]);
   });
@@ -556,7 +561,9 @@ describe('U-WEB-37: the YTM key figure and the yield rows on the bond page (deci
     for (const reason of YIELD_REASONS) {
       renderPage({ detail: unavailable(reason) });
       const cell = within(firstFigure());
-      expect(firstFigure().querySelector('dd')?.textContent, reason).toBe('Not applicable i');
+      expect(firstFigure().querySelector('dd')?.textContent, reason).toBe(
+        `Not applicable ${YIELD_SHORT_REASONS[reason]}`,
+      );
       expect(firstFigure().textContent).not.toMatch(/[0-9]%/);
       fireEvent.click(cell.getByRole('button', { name: /^Not applicable: / }));
       expect(screen.getByRole('dialog', { name: 'Not applicable' }).textContent).toBe(
@@ -591,8 +598,8 @@ describe('U-WEB-37: the YTM key figure and the yield rows on the bond page (deci
     expect(text).toContain('Street yield (yearly compounding)7.51%');
     expect(text).toContain("Yield on the day's average price7.62%");
     expect(text).toContain('Settlement date30 Nov 2026');
-    expect(text).toContain('Accrued interest₹12.5');
-    expect(text).toContain('Price with accrued interest₹1,012.5');
+    expect(text).toContain('Accrued interest₹12.50');
+    expect(text).toContain('Price with accrued interest₹1,012.50');
     cleanup();
     renderPage({ detail: unavailable('MISSING_FUTURE_AMOUNTS') });
     const rows = section('Bond details').textContent;
@@ -686,8 +693,8 @@ describe('U-WEB-53 the bond page with a repaired or mismatched schedule (decisio
     expect(firstFigure().textContent).toContain('Schedule repaired');
     const flows = section('Cash flows');
     expect(flows.textContent).toContain('as scheduled with NSDL, with the repairs marked');
-    expect(flows.textContent).toContain('NSDL lists ₹80 per bond');
-    expect(flows.textContent).toContain('₹3,536.4');
+    expect(flows.textContent).toContain('NSDL lists ₹80.00 per bond');
+    expect(flows.textContent).toContain('₹3,536.40');
     fireEvent.click(screen.getByRole('button', { name: 'Added payment of 8 Jun 2027: why' }));
     expect(screen.getByRole('dialog', { name: 'Added' }).textContent).toContain('Added why.');
     expect(

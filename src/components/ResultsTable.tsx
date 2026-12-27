@@ -169,6 +169,8 @@ function BondCell(props: {
   const { main, sub } = bondCellParts(props.id, props.bond);
   const { bond, onShowVolume } = props;
   const mark = props.id === 'ytm' ? ytmMark(bond) : null;
+  // Only a figure is emphasised: "Not applicable" and "Not on record" stay muted (decision 0041)
+  const noYield = props.id === 'ytm' && bond.ytm.percent === null;
   if (props.id === 'volume' && onShowVolume !== undefined) {
     return (
       <button
@@ -187,27 +189,28 @@ function BondCell(props: {
   }
   return (
     <>
-      <span className="cell-main">{main}</span>
-      {mark !== null && (
-        <>
-          {' '}
-          <InfoMark
-            label={reasonMarkName(mark.title, bond)}
-            title={mark.title}
-            text={mark.text}
-            placement="panel"
-          />
-        </>
-      )}
-      {props.id === 'ytm' &&
-        bond.scheduleNote !== null &&
-        // Its text is the headline mark's: one mark is enough (decision 0039)
-        bond.ytm.reason !== 'SCHEDULE_DIFFERS_FROM_TERMS' && (
+      <span className={noYield ? 'cell-value cell-none' : 'cell-value'}>
+        <span className="cell-main">{main}</span>
+        {mark !== null && (
           <>
             {' '}
-            <ScheduleMark bond={bond} />
+            <InfoMark
+              label={reasonMarkName(mark.title, bond)}
+              title={mark.title}
+              text={mark.text}
+            />
           </>
         )}
+        {props.id === 'ytm' &&
+          bond.scheduleNote !== null &&
+          // Its text is the headline mark's: one mark is enough (decision 0039)
+          bond.ytm.reason !== 'SCHEDULE_DIFFERS_FROM_TERMS' && (
+            <>
+              {' '}
+              <ScheduleMark bond={bond} />
+            </>
+          )}
+      </span>
       {sub !== null && (
         <span className="cell-sub">
           <span className="visually-hidden"> · </span>
@@ -284,7 +287,7 @@ function BondRow({
         {bondMark}
         <dl>
           {ctx.columns.slice(1).map((id) => (
-            <div key={id}>
+            <div key={id} className={`field-${id}`}>
               <dt>{COLUMNS[id].cardLabel}</dt>
               <dd>
                 <BondCell id={id} bond={bond} onShowVolume={ctx.onShowVolume} />

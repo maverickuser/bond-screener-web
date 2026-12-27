@@ -19,11 +19,11 @@ function headers(ids: readonly (typeof COLUMN_IDS)[number][]): readonly string[]
 
 const ESSENTIAL_HEADERS = [
   'Bond',
+  'YTM',
   'Rating',
   'Coupon · pays',
   'Matures',
   'Price · face value',
-  'YTM',
   'Traded volume',
 ];
 
@@ -116,11 +116,11 @@ describe('column sort keys (LLD 4.2, AC-10)', () => {
   it('maps Bond to issuer and the other Essentials to their own keys; optional columns do not sort', () => {
     expect(COLUMN_IDS.map((id) => columnSortKey(id))).toEqual([
       'issuer',
+      'ytm',
       'rating',
       'coupon',
       'maturity',
       'price',
-      'ytm',
       'volume',
       null,
       null,

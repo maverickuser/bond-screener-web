@@ -42,7 +42,7 @@ function youEarnText(youGetBack: CashFlowsView['youGetBack']): string {
       // U+2212 is template text chosen by LESS; the API's amount is never negated
       return `\u2212${formatRupees(youGetBack.by)}`;
     case 'SAME':
-      return '₹0';
+      return '₹0.00';
   }
 }
 

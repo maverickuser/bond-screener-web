@@ -70,8 +70,7 @@ function columnsOf(value: unknown): readonly ColumnId[] | null {
 
 /**
  * withOfferedYtm adds `ytm` to a column list saved before the YTM column existed. Columns always
- * keep table order, so it lands right after Price (and before Traded volume), or where it falls in
- * table order when Price is not shown. A list that has ytm, or one saved at version 2
+ * keep table order, so it lands right after Bond (decision 0041). A list that has ytm, or one saved at version 2
  * or later, is returned as it is, so a reader's unticked YTM stays unticked.
  */
 function withOfferedYtm(columns: readonly ColumnId[], version: unknown): readonly ColumnId[] {

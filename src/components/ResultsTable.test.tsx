@@ -230,7 +230,7 @@ describe('U-WEB-14 ResultsTable headers', () => {
         .map((cell) => cell.textContent);
 
     expect(cells('INE00000000A')).toContain('7.69%');
-    expect(cells('INE00000000B')).toContain('Not applicable');
+    expect(cells('INE00000000B')).toContain('Not applicable · Outside the range we show');
     cleanup();
     renderTable({
       layout: 'cards',
@@ -242,7 +242,9 @@ describe('U-WEB-14 ResultsTable headers', () => {
     const terms = within(card).getAllByRole('term');
     const at = terms.findIndex((term) => term.textContent === 'YTM');
     expect(at).toBeGreaterThanOrEqual(0);
-    expect(within(card).getAllByRole('definition')[at]?.textContent).toBe('Not applicable');
+    expect(within(card).getAllByRole('definition')[at]?.textContent).toBe(
+      'Not applicable · No usable trade price',
+    );
   });
 
   it('U-WEB-49: the YTM cell says "Not applicable" when too close to maturity, never a number', () => {
@@ -258,7 +260,7 @@ describe('U-WEB-14 ResultsTable headers', () => {
       .getAllByRole('cell')
       .map((cell) => cell.textContent);
 
-    expect(cells).toContain('Not applicable');
+    expect(cells).toContain('Not applicable · Too close to maturity');
   });
 
   it('U-WEB-55: every reason reads "Not applicable" with the API’s sentence, the row staying shut', () => {
@@ -362,11 +364,11 @@ describe('U-WEB-14 ResultsTable bond rows', () => {
         .map((cell) => cell.textContent),
     ).toEqual([
       'Issuer INE000000009 INE000000009Default on record',
+      '7.69%',
       'AAA · CRISIL',
       '9% · Pays yearly',
       '30 Nov 2027 · 1.0 yrs left',
-      '₹1,000 · ₹1,000',
-      '7.69%',
+      '₹1,000.00 · ₹1,000',
       '40',
     ]);
     expect(within(rowOf('INE000000009')).getByText('Default on record')).toBeTruthy();
@@ -457,10 +459,10 @@ describe('U-WEB-14 ResultsTable group rows (AC-11)', () => {
         .map((cell) => cell.textContent),
     ).toEqual([
       'Group a 3 bonds 2 with a default on record',
+      '',
       'AAA to A-',
       '8% to 9.5%',
       '15 Jan 2027 to 31 Mar 2030',
-      '',
       '',
       '500',
     ]);
@@ -524,15 +526,15 @@ describe('U-WEB-14 ResultsTable cards (AC-19)', () => {
         .getAllByRole('term')
         .map((term) => term.textContent),
     ).toEqual([
+      'YTM',
       'Rating',
       'Coupon · pays',
       'Matures',
       'Price · face value',
-      'YTM',
       'Traded volume',
       'Income per ₹1 lakh face value / yr',
     ]);
-    expect(within(card).getAllByRole('definition')[6]?.textContent).toBe('₹9,000');
+    expect(within(card).getAllByRole('definition')[6]?.textContent).toBe('₹9,000.00');
     fireEvent.change(screen.getByRole('combobox', { name: 'Traded volume period' }), {
       target: { value: '1D' },
     });

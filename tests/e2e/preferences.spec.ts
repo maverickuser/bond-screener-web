@@ -64,11 +64,11 @@ test('I-WEB-12: the Risk set and a per-column checkbox change the columns withou
 
   const risk = [
     'Bond',
+    'YTM',
     'Rating',
     'Coupon · pays',
     'Matures',
     'Price · face value',
-    'YTM',
     /^Traded volume/,
     'Security',
     'Rated on · outlook',
@@ -103,11 +103,11 @@ test('I-WEB-12: a corrupt stored preference gives the defaults', async ({ page, 
   await expect(toolbarToggle(page, 'Compact rows')).toHaveAttribute('aria-pressed', 'false');
   await expect(page.getByRole('columnheader')).toHaveText([
     'Bond',
+    'YTM',
     'Rating',
     'Coupon · pays',
     'Matures',
     'Price · face value',
-    'YTM',
     /^Traded volume/,
   ]);
   await expect(page.getByLabel('Traded volume period')).toHaveValue('1M');
@@ -127,8 +127,8 @@ test('I-WEB-12: a column choice saved before the YTM column existed shows YTM on
   await expect(page.locator('.bond-row')).toHaveCount(50);
   await expect(page.getByRole('columnheader')).toHaveText([
     'Bond',
-    'Price · face value',
     'YTM',
+    'Price · face value',
     /^Traded volume/,
   ]);
 

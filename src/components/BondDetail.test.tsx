@@ -115,9 +115,9 @@ describe('U-WEB-14 BondDetail', () => {
       ['Credit enhancement', 'None on record'],
       ['Last-day volume', '14'],
       ['Last price date', '27 Nov 2026'],
-      ['Price of one bond', '₹1,14,200.5'],
+      ['Price of one bond', '₹1,14,200.50'],
       ['Face value', '₹1,00,000'],
-      ['Income per ₹1 lakh face value / yr', '₹8,940'],
+      ['Income per ₹1 lakh face value / yr', '₹8,940.00'],
       ['BSE short name', 'Not on record'],
       ['Tax treatment', 'Not known'],
       ["Issuer's shares", 'Not known'],
@@ -236,7 +236,7 @@ describe('U-WEB-21 How to buy on the bond page (decisions 0003, 0008)', () => {
     const text = card().textContent;
     expect(text).toContain('Listed bond. Buy it on the exchange through your broker.');
     expect(text).toContain('ISIN INE001A07AB1');
-    expect(text).toContain('Minimum: 1 bond, about ₹1,14,200.5 at its last trade on 27 Nov 2026.');
+    expect(text).toContain('Minimum: 1 bond, about ₹1,14,200.50 at its last trade on 27 Nov 2026.');
     expect(text).toContain('place a limit order');
     expect(within(card()).queryByText(/restricted to certain investors/)).toBeNull();
     expect(within(card()).queryByRole('button')).toBeNull();

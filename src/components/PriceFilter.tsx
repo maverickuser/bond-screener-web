@@ -4,7 +4,7 @@
 // chosen or typed, as canonical text.
 import { useState } from 'react';
 import { canonicalPrice, priceText, type PriceRange } from '../domain/filters';
-import { formatNumber, formatRupees } from '../domain/format';
+import { formatNumber, formatFaceValue } from '../domain/format';
 
 /** PriceFilterProps are the range, the API's bin edges (null before facets) and the unknown count. */
 export interface PriceFilterProps {
@@ -49,12 +49,12 @@ export function summaryText(value: PriceRange): string {
   }
   const [min, max] = range;
   if (max === '') {
-    return `${formatRupees(Number(min))} and above`;
+    return `${formatFaceValue(Number(min))} and above`;
   }
   if (min === '') {
-    return `Up to ${formatRupees(Number(max))}`;
+    return `Up to ${formatFaceValue(Number(max))}`;
   }
-  return `${formatRupees(Number(min))} to ${formatRupees(Number(max))}`;
+  return `${formatFaceValue(Number(min))} to ${formatFaceValue(Number(max))}`;
 }
 
 /**
@@ -119,7 +119,7 @@ export function PriceFilter({ value, edges, unknownCount, onChange }: PriceFilte
                     ? side === 0
                       ? 'No lower bound'
                       : 'No upper bound'
-                    : formatRupees(Number(value[side]))
+                    : formatFaceValue(Number(value[side]))
                 }
                 min="0"
                 max={String(side === 0 ? edges.length - 1 : edges.length)}

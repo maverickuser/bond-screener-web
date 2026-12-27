@@ -207,7 +207,7 @@ describe('U-WEB-24 price and credit enhancement tags', () => {
     const label = (price: readonly [string, string]) =>
       activeTags({ ...emptyFilters(), price }).map((tag) => tag.label);
 
-    expect(label(['1000', '5000.5'])).toEqual(['Price ₹1,000 to ₹5,000.5']);
+    expect(label(['1000', '5000.5'])).toEqual(['Price ₹1,000 to ₹5,000.50']);
     expect(label(['1000', ''])).toEqual(['Price ≥ ₹1,000']);
     expect(label(['', '200'])).toEqual(['Price ≤ ₹200']);
     expect(label(['5000', '100'])).toEqual([]);

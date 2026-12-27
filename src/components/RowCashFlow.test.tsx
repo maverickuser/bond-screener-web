@@ -145,9 +145,9 @@ describe('U-WEB-27 the row Cash flow section (decision 0008)', () => {
       .map((row) => [...row.children].map((cell) => cell.textContent));
     expect(rows).toEqual([
       ['Date', 'Interest', 'Principal', 'Total'],
-      ['8 Jun 2027', '₹188', '₹0', '₹188'],
-      ['8 Jun 2028', '₹188', '₹2,000', '₹2,188'],
-      ['Total of these payments', '₹376', '₹2,000', '₹2,376'],
+      ['8 Jun 2027', '₹188.00', '₹0.00', '₹188.00'],
+      ['8 Jun 2028', '₹188.00', '₹2,000.00', '₹2,188.00'],
+      ['Total of these payments', '₹376.00', '₹2,000.00', '₹2,376.00'],
     ]);
     expect(table.querySelector('caption')?.textContent).toBe(
       'Payments due after 28 Nov 2026 for 2 bonds',
@@ -205,14 +205,14 @@ describe('U-WEB-27 the row Cash flow section (decision 0008)', () => {
     ]);
     expect(rows).toEqual([
       ['You pay', 'Not on record: no trade price'],
-      ['Total you receive', '₹2,376'],
+      ['Total you receive', '₹2,376.00'],
       ['You earn', 'Not on record'],
     ]);
     const words = screen.getByRole('region', { name: 'In plain words' });
     expect(within(words).getByRole('heading', { level: 2 }).textContent).toBe('In plain words');
     expect([...words.querySelectorAll('p')].map((p) => p.textContent)).toEqual([
       'There is no trade price on record for this bond, so what you would pay today is not known.',
-      'If you hold them until 8 Jun 2028, you receive ₹2,376 in all from the payments on record that are still due. Of that, ₹376 is interest and ₹2,000 is face value paid back.',
+      'If you hold them until 8 Jun 2028, you receive ₹2,376.00 in all from the payments on record that are still due. Of that, ₹376.00 is interest and ₹2,000.00 is face value paid back.',
     ]);
   });
 
@@ -249,7 +249,7 @@ describe('U-WEB-53 the row Cash flow with a repaired payment (decision 0021)', (
 
     const table = document.querySelector('.row-cash-table');
     expect(table?.textContent).toContain('for 2 bonds, with the repairs marked');
-    expect(table?.textContent).toContain('Corrected iNSDL lists ₹80 per bond');
-    expect(table?.textContent).toContain('₹2,376');
+    expect(table?.textContent).toContain('Corrected NSDL lists ₹80.00 per bond');
+    expect(table?.textContent).toContain('₹2,376.00');
   });
 });

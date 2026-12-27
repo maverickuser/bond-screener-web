@@ -15,6 +15,7 @@ import {
 } from '../domain/bondPage';
 import {
   formatDate,
+  formatFaceValue,
   formatNumber,
   formatPercent,
   formatRupees,
@@ -329,6 +330,7 @@ function KeyFigure({
   emphasised = false,
   flags = [],
   mark = null,
+  shortReason = null,
   schedule,
 }: {
   readonly label: string;
@@ -341,6 +343,8 @@ function KeyFigure({
   readonly flags?: readonly string[];
   /** mark is an info mark beside the value, with its button's accessible name. */
   readonly mark?: (ReasonMark & { readonly label: string }) | null;
+  /** shortReason is the few words under "Not applicable". */
+  readonly shortReason?: string | null;
   /** schedule is the bond's schedule note line, under the value's lines. */
   readonly schedule?: ReactNode;
 }) {
@@ -354,9 +358,10 @@ function KeyFigure({
         {mark !== null && (
           <>
             {' '}
-            <InfoMark label={mark.label} title={mark.title} text={mark.text} placement="panel" />
+            <InfoMark label={mark.label} title={mark.title} text={mark.text} />
           </>
         )}
+        {shortReason !== null && <small>{shortReason}</small>}
         {sub !== null && (
           <small className={emphasised ? 'key-figure-stale' : undefined}>
             {emphasised ? <strong>{sub}</strong> : sub}
@@ -401,6 +406,7 @@ function KeyFigures({ detail }: { readonly detail: BondDetailView }) {
         sub={ytm.sub}
         emphasised={ytm.emphasised}
         flags={flags}
+        shortReason={ytm.shortReason}
         schedule={
           bond.scheduleNote === null ? null : (
             <small>
@@ -434,7 +440,7 @@ function KeyFigures({ detail }: { readonly detail: BondDetailView }) {
         label="Price of one bond"
         topic="priceAndFaceValue"
         value={formatRupees(lastTrade.closePrice)}
-        sub={`Face value ${formatRupees(lastTrade.faceValue)}`}
+        sub={`Face value ${formatFaceValue(lastTrade.faceValue)}`}
       />
     </dl>
   );

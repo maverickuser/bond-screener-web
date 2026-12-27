@@ -3,6 +3,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   formatDate,
+  formatFaceValue,
   formatNumber,
   formatPercent,
   formatRatedAOrBetter,
@@ -13,15 +14,15 @@ import type { TimeToMaturityView } from './viewTypes';
 
 describe('formatNumber and formatRupees', () => {
   it.each<[number | null, string, string]>([
-    [0, '0', '₹0'],
-    [999, '999', '₹999'],
-    [100000, '1,00,000', '₹1,00,000'],
-    [114200.5, '1,14,200.5', '₹1,14,200.5'],
+    [0, '0', '₹0.00'],
+    [999, '999', '₹999.00'],
+    [100000, '1,00,000', '₹1,00,000.00'],
+    [114200.5, '1,14,200.5', '₹1,14,200.50'],
     [1234567.89, '12,34,567.89', '₹12,34,567.89'],
-    [8940.125, '8,940.125', '₹8,940.125'],
-    [0.1, '0.1', '₹0.1'],
-    [123456789.123456, '12,34,56,789.123456', '₹12,34,56,789.123456'],
-    [1e-7, '0.0000001', '₹0.0000001'],
+    [8940.125, '8,940.125', '₹8,940.13'],
+    [0.1, '0.1', '₹0.10'],
+    [123456789.123456, '12,34,56,789.123456', '₹12,34,56,789.12'],
+    [1e-7, '0.0000001', '₹0.00'],
     [null, 'Not on record', 'Not on record'],
   ])('formats %s as %s and %s', (value, number, rupees) => {
     expect(formatNumber(value)).toBe(number);
@@ -37,6 +38,18 @@ describe('formatPercent', () => {
     [null, 'Not on record'],
   ])('formats %j as %s', (rate, text) => {
     expect(formatPercent(rate)).toBe(text);
+  });
+});
+
+describe('formatFaceValue (decision 0041)', () => {
+  it.each<[number | null, string]>([
+    [100000, '₹1,00,000'],
+    [0, '₹0'],
+    [1000.5, '₹1,000.50'],
+    [999.999, '₹1,000'],
+    [null, 'Not on record'],
+  ])('shows %s as %s', (value, text) => {
+    expect(formatFaceValue(value)).toBe(text);
   });
 });
 

@@ -1,6 +1,7 @@
-// The info mark: an "i" button and its non-modal popover (LLD 4.2 "Keyboard and semantics", AC-17;
+// The info mark: an "i" glyph button and its non-modal popover (LLD 4.2 "Keyboard and semantics", AC-17;
 // decisions 0021 and 0022).
-import { useEffect, useId, useRef, useState, type KeyboardEvent } from 'react';
+import { useEffect, useId, useLayoutEffect, useRef, useState, type KeyboardEvent } from 'react';
+import { popoverPosition } from './popoverPosition';
 
 /** InfoMarkProps are the button's accessible name and what its popover says. */
 export interface InfoMarkProps {
@@ -8,35 +9,20 @@ export interface InfoMarkProps {
   readonly title: string;
   readonly text: string;
   readonly example?: string | null;
-  /**
-   * placement puts the popover beside the button, or ('panel') fixed at the foot of the window,
-   * where a scrolling table cannot clip it.
-   */
-  readonly placement?: 'anchored' | 'panel';
   readonly tone?: 'info' | 'warn';
 }
 
 /**
  * InfoMark renders an "i" button that opens a non-modal popover with the title, text and optional
- * example. It is built from phrasing content (spans), so it may sit inside a paragraph, heading or
+ * example, placed beside the button (a bottom sheet on narrow screens, by the stylesheet). It is built from phrasing content (spans), so it may sit inside a paragraph, heading or
  * table header; it sits next to a control's label, never inside it, because a button is labelable
  * and would leak into the control's name. A click, a tap, Enter or Space opens it, never a hover,
  * and opening moves focus into the popover. The button, a click outside, or Esc while focus is on
  * the button or in the popover closes it and returns focus to the button; Esc elsewhere does nothing
  * to it, and after an outside click focus stays on another control the click focused.
  */
-export function InfoMark({
-  label,
-  title,
-  text,
-  example = null,
-  placement = 'anchored',
-  tone = 'info',
-}: InfoMarkProps) {
-  const panel = placement === 'panel';
-  const classes = ['info', panel ? 'info-mark' : '', tone === 'warn' ? 'info-warn' : '']
-    .filter((name) => name !== '')
-    .join(' ');
+export function InfoMark({ label, title, text, example = null, tone = 'info' }: InfoMarkProps) {
+  const classes = tone === 'warn' ? 'info info-mark info-warn' : 'info info-mark';
   const [open, setOpen] = useState(false);
   const wrapperRef = useRef<HTMLSpanElement>(null);
   const buttonRef = useRef<HTMLButtonElement>(null);
@@ -45,6 +31,34 @@ export function InfoMark({
   const titleId = useId();
   const textId = useId();
   const exampleId = useId();
+
+  // The popover is position: fixed, so no scrolling table clips it, and follows its button
+  useLayoutEffect(() => {
+    const button = buttonRef.current;
+    const popover = popoverRef.current;
+    const view = button?.ownerDocument.defaultView;
+    if (!open || button === null || popover === null || view == null) {
+      return undefined;
+    }
+    /** place writes the popover's corner as custom properties, which the bottom sheet ignores. */
+    const place = (): void => {
+      const root = button.ownerDocument.documentElement;
+      const { top, left } = popoverPosition(
+        button.getBoundingClientRect(),
+        { width: popover.offsetWidth, height: popover.offsetHeight },
+        { width: root.clientWidth, height: root.clientHeight },
+      );
+      popover.style.setProperty('--popover-top', `${top}px`);
+      popover.style.setProperty('--popover-left', `${left}px`);
+    };
+    place();
+    view.addEventListener('resize', place);
+    view.addEventListener('scroll', place, true);
+    return () => {
+      view.removeEventListener('resize', place);
+      view.removeEventListener('scroll', place, true);
+    };
+  }, [open]);
 
   useEffect(() => {
     if (!open) {
@@ -102,11 +116,15 @@ export function InfoMark({
           buttonRef.current?.focus();
         }}
       >
-        i
+        <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false">
+          <circle className="info-ring" cx="8" cy="8" r="6.75" />
+          <circle cx="8" cy="5" r="0.95" />
+          <path className="info-stem" d="M8 7.4v4.1" />
+        </svg>
       </button>
       {open && (
         <span
-          className={panel ? 'info-popover info-panel' : 'info-popover'}
+          className="info-popover"
           id={popoverId}
           ref={popoverRef}
           role="dialog"

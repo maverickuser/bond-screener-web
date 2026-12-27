@@ -50,32 +50,32 @@ function withFlows(flows: Partial<PlainWordsSource['cashFlows']>): PlainWordsSou
 }
 
 const PAY =
-  'Today, you pay about ₹4,006 for 4 bonds, at the last traded price of ₹1,001.5 on 27 Nov 2026 (1 day ago).';
+  'Today, you pay about ₹4,006.00 for 4 bonds, at the last traded price of ₹1,001.50 on 27 Nov 2026 (1 day ago).';
 const RECEIVE =
-  'If you hold them until 15 Feb 2028, you receive ₹4,360 in all from the payments on record that are still due. Of that, ₹360 is interest and ₹4,000 is face value paid back.';
+  'If you hold them until 15 Feb 2028, you receive ₹4,360.00 in all from the payments on record that are still due. Of that, ₹360.00 is interest and ₹4,000.00 is face value paid back.';
 const NO_PRICE =
   'There is no trade price on record for this bond, so what you would pay today is not known.';
 
 describe('U-WEB-28 purchaseRows', () => {
   it('shows You pay "about ₹…", Total you receive and You earn for MORE as sent', () => {
     expect(purchaseRows(SOURCE.cashFlows)).toEqual([
-      { label: 'You pay', value: 'about ₹4,006' },
-      { label: 'Total you receive', value: '₹4,360' },
-      { label: 'You earn', value: '₹354' },
+      { label: 'You pay', value: 'about ₹4,006.00' },
+      { label: 'Total you receive', value: '₹4,360.00' },
+      { label: 'You earn', value: '₹354.00' },
     ]);
     expect(purchaseListLabel(SOURCE.cashFlows)).toBe('For 4 bonds');
   });
 
-  it('shows a smaller return from youGetBack LESS with U+2212, and SAME as ₹0', () => {
+  it('shows a smaller return from youGetBack LESS with U+2212, and SAME as ₹0.00', () => {
     // youEarn is sent negative; the row shows youGetBack.by under LESS's template, never youEarn
     const less = withFlows({
       youEarn: -98825,
       youGetBack: { comparedWithYouPay: 'LESS', by: 98825 },
     });
-    expect(purchaseRows(less.cashFlows)[2]).toEqual({ label: 'You earn', value: '−₹98,825' });
+    expect(purchaseRows(less.cashFlows)[2]).toEqual({ label: 'You earn', value: '−₹98,825.00' });
     expect(purchaseRows(less.cashFlows)[2]?.value.codePointAt(0)).toBe(0x2212);
     const same = withFlows({ youEarn: 0, youGetBack: { comparedWithYouPay: 'SAME', by: 0 } });
-    expect(purchaseRows(same.cashFlows)[2]).toEqual({ label: 'You earn', value: '₹0' });
+    expect(purchaseRows(same.cashFlows)[2]).toEqual({ label: 'You earn', value: '₹0.00' });
   });
 
   it('reads each null as LLD 4.2 says', () => {
@@ -99,14 +99,14 @@ describe('U-WEB-28 plainWords', () => {
     expect(plainWords(SOURCE)).toEqual([
       PAY,
       RECEIVE,
-      'You get back more than you paid, by about ₹354.',
+      'You get back more than you paid, by about ₹354.00.',
       PLAIN_WORDS_CAVEAT,
     ]);
   });
 
   it('says LESS and SAME from youGetBack alone', () => {
     const less = withFlows({ youGetBack: { comparedWithYouPay: 'LESS', by: 12.5 } });
-    expect(plainWords(less)[2]).toBe('You get back less than you paid, by about ₹12.5.');
+    expect(plainWords(less)[2]).toBe('You get back less than you paid, by about ₹12.50.');
     const same = withFlows({ youGetBack: { comparedWithYouPay: 'SAME', by: 0 } });
     expect(plainWords(same)[2]).toBe('You get back about what you paid.');
   });
@@ -123,7 +123,7 @@ describe('U-WEB-28 plainWords', () => {
     const one = { ...withFlows({ quantity: 1 }), lastTradeAgeDays: 0 };
     const [pay, receive] = plainWords(one);
     expect(pay).toBe(
-      'Today, you pay about ₹4,006 for 1 bond, at the last traded price of ₹1,001.5 on 27 Nov 2026 (today).',
+      'Today, you pay about ₹4,006.00 for 1 bond, at the last traded price of ₹1,001.50 on 27 Nov 2026 (today).',
     );
     expect(receive).toMatch(/^If you hold it until 15 Feb 2028,/);
   });
@@ -139,7 +139,7 @@ describe('U-WEB-28 plainWords', () => {
       { interest: 360, principal: null, total: 4360 },
     ]) {
       expect(plainWords(withFlows({ totalForQuantity: total }))[1]).toBe(
-        'If you hold them until 15 Feb 2028, you receive ₹4,360 in all from the payments on record that are still due.',
+        'If you hold them until 15 Feb 2028, you receive ₹4,360.00 in all from the payments on record that are still due.',
       );
     }
   });
@@ -171,7 +171,7 @@ describe('U-WEB-28 plainWords', () => {
 
   it('leaves the age out when the API sent none', () => {
     expect(plainWords({ ...SOURCE, lastTradeAgeDays: null })[0]).toBe(
-      'Today, you pay about ₹4,006 for 4 bonds, at the last traded price of ₹1,001.5 on 27 Nov 2026.',
+      'Today, you pay about ₹4,006.00 for 4 bonds, at the last traded price of ₹1,001.50 on 27 Nov 2026.',
     );
   });
 });

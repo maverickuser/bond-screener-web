@@ -89,12 +89,8 @@ test('I-WEB-15: a closed filter section shows an arrow, and its info popover sta
   const button = page.locator('.rail-section > .info > .info-button').first();
   await button.click();
   const popover = page.locator('.rail-section > .info > .info-popover');
-  const box = await popover.boundingBox();
-  const rail = await page.locator('.rail-column').boundingBox();
-  expect(box?.x).toBeGreaterThanOrEqual(rail?.x ?? 0);
-  expect((box?.x ?? 0) + (box?.width ?? 0)).toBeLessThanOrEqual(
-    (rail?.x ?? 0) + (rail?.width ?? 0),
-  );
+  // Beside its mark and free of the rail's own scrolling box (decision 0041)
+  await expect(popover).toBeInViewport({ ratio: 1 });
   const arrow = await page
     .locator('.rail-section summary')
     .first()

@@ -83,13 +83,13 @@ describe('U-WEB-14 cell text', () => {
   it('formats every column of a bond row as sent', () => {
     expect(COLUMN_IDS.map((id) => bondCellText(id, BOND))).toEqual([
       'Example Finance Limited',
+      '7.69%',
       'AAA · CRISIL',
       '8.94% · Pays monthly',
       '8 Jun 2029 · 2.5 yrs left',
-      '₹1,14,200.5 · ₹1,00,000',
-      '7.69%',
+      '₹1,14,200.50 · ₹1,00,000',
       '1,23,456',
-      '₹8,940',
+      '₹8,940.00',
       'Secured',
       '8 Jun 2026 · Stable',
       'Non-PSU',
@@ -100,7 +100,9 @@ describe('U-WEB-14 cell text', () => {
     const none = (reason: 'NOT_YET_COMPUTED' | null) => ({ value: null, percent: null, reason });
 
     expect(bondCellText('ytm', BOND)).toBe('7.69%');
-    expect(bondCellText('ytm', { ...BOND, ytm: none('NOT_YET_COMPUTED') })).toBe('Not applicable');
+    expect(bondCellText('ytm', { ...BOND, ytm: none('NOT_YET_COMPUTED') })).toBe(
+      'Not applicable · Not worked out yet',
+    );
     expect(bondCellText('ytm', { ...BOND, ytm: none(null) })).toBe('Not on record');
     expect(groupCellText('ytm', GROUP)).toBe('');
   });
@@ -119,11 +121,11 @@ describe('U-WEB-14 cell text', () => {
 
     expect(COLUMN_IDS.map((id) => bondCellText(id, bare))).toEqual([
       'Not on record',
+      '7.69%',
       'Unrated',
       'Not on record · Pays monthly',
       'Not on record',
       'Not on record',
-      '7.69%',
       '1,23,456',
       'Not on record',
       'Secured',
@@ -135,10 +137,10 @@ describe('U-WEB-14 cell text', () => {
   it('formats a group row: best to worst rating, ranges, summed volume and issuer type (AC-11)', () => {
     expect(COLUMN_IDS.map((id) => groupCellText(id, GROUP))).toEqual([
       'Example Finance Limited',
+      '',
       'AAA to AA-',
       '7.5% to 9%',
       '8 Jun 2027 to 8 Jun 2032',
-      '',
       '',
       '12,34,567',
       '',

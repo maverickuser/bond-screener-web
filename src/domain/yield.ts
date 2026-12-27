@@ -52,6 +52,33 @@ export const YIELD_REASON_TEXT: Readonly<Record<YieldReason, string>> = {
 };
 
 /**
+ * YIELD_SHORT_REASONS are the few words under "Not applicable" (decision 0041). The API words one
+ * code from several causes (its `noYieldReason`, a perpetual bond among them), so each label must be
+ * true for every one of them; the full sentence stays in the mark's popover.
+ */
+export const YIELD_SHORT_REASONS: Readonly<Record<YieldReason, string>> = {
+  NO_PRICE: 'No usable trade price',
+  MATURED: 'No payments left for a buyer',
+  NO_CASH_FLOWS: 'No payment schedule to use',
+  MISSING_FUTURE_AMOUNTS: 'Payment details incomplete',
+  INCONSISTENT_SCHEDULE: 'Payment schedule can\u2019t be used',
+  IRREGULAR_SCHEDULE: 'Irregular payment dates',
+  NOT_CONVERGED: 'No yield from this price',
+  OUT_OF_RANGE: 'Outside the range we show',
+  TOO_CLOSE_TO_MATURITY: 'Too close to maturity',
+  SCHEDULE_DIFFERS_FROM_TERMS: 'Schedule differs from terms',
+  CALCULATION_ERROR: 'Error on our side',
+  NOT_YET_COMPUTED: 'Not worked out yet',
+};
+
+/** yieldShortReason returns the reason's few words, or null for no reason or an unknown one. */
+export function yieldShortReason(reason: YieldReason | null): string | null {
+  return reason !== null && Object.hasOwn(YIELD_SHORT_REASONS, reason)
+    ? YIELD_SHORT_REASONS[reason]
+    : null;
+}
+
+/**
  * YIELD_COMPOUNDING_LABELS name the street yield's compounding frequency. They are this module's
  * own words, never the payout-frequency labels: a yield compounds yearly even when it pays at maturity.
  */
@@ -148,6 +175,8 @@ export interface YtmKeyFigure {
   readonly sub: string | null;
   /** emphasised is the API's `priceStale`: the line then names the price's age in the warning style. */
   readonly emphasised: boolean;
+  /** shortReason is the few words under "Not applicable", or null with a figure. */
+  readonly shortReason: string | null;
   /** mark is the info mark beside "Not applicable", holding the API's `noYieldReason`. */
   readonly mark: ReasonMark | null;
 }
@@ -169,7 +198,7 @@ export function ytmKeyFigure(
   const mark = reason === null ? null : headlineMark(detail.bond.noYieldReason);
   if (unavailable) {
     const main = reason === null ? NOT_ON_RECORD : NOT_APPLICABLE;
-    return { main, sub: null, emphasised: false, mark };
+    return { main, sub: null, emphasised: false, shortReason: yieldShortReason(reason), mark };
   }
   const main = figureText(yieldRecord.xirr, reason);
   const stale = detail.priceStale === true;
@@ -184,7 +213,8 @@ export function ytmKeyFigure(
           : `${sub}, ${daysAgoText(yieldRecord.priceAgeDays)}`;
     }
   }
-  return { main, sub, emphasised: stale && sub !== null, mark };
+  const shortReason = yieldShortReason(reason);
+  return { main, sub, emphasised: stale && sub !== null, shortReason, mark };
 }
 
 /** YieldRow is one Bond details row: its label and value. */

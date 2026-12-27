@@ -36,14 +36,14 @@ test('I-WEB-18: the row Cash flow asks the API once opened, and again for 4 bond
   // Decision 0012: the purchase rows and "In plain words" for 4 bonds, as the fixture sends them
   await expect(section.locator('.purchase-summary h2').first()).toHaveText('For 4 bonds');
   await expect(section.locator('.purchase-rows > div')).toHaveText([
-    'You payabout ₹4,00,040',
-    'Total you receive₹4,14,500',
-    'You earn₹14,460',
+    'You payabout ₹4,00,040.00',
+    'Total you receive₹4,14,500.00',
+    'You earn₹14,460.00',
   ]);
   await expect(section.locator('.plain-words p')).toHaveText([
-    'Today, you pay about ₹4,00,040 for 4 bonds, at the last traded price of ₹1,00,010 on 27 Nov 2026 (1 day ago).',
-    'If you hold them until 15 Feb 2028, you receive ₹4,14,500 in all from the payments on record that are still due. Of that, ₹14,500 is interest and ₹4,00,000 is face value paid back.',
-    'You get back more than you paid, by about ₹14,460.',
+    'Today, you pay about ₹4,00,040.00 for 4 bonds, at the last traded price of ₹1,00,010.00 on 27 Nov 2026 (1 day ago).',
+    'If you hold them until 15 Feb 2028, you receive ₹4,14,500.00 in all from the payments on record that are still due. Of that, ₹14,500.00 is interest and ₹4,00,000.00 is face value paid back.',
+    'You get back more than you paid, by about ₹14,460.00.',
     'This uses the last traded price. The price you pay may differ, the seller may add interest built up since the last payment, and each payment goes to whoever holds the bond on its record date.',
   ]);
 });
