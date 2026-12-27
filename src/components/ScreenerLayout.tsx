@@ -21,7 +21,7 @@ export const FOOTER_NOTE =
 
 /** START_NOTE_TITLE and START_NOTE are the note that one bond is enough to start (decision 0003, 0010). */
 export const START_NOTE_TITLE = 'Start with 1 bond.';
-export const START_NOTE = 'Most bonds listed here can be bought one at a time on the exchange.';
+export const START_NOTE = 'Most can be bought one at a time.';
 
 /** StartNote renders the dismissible note that the minimum purchase on the exchange is one bond. */
 export function StartNote({ onDismiss }: { readonly onDismiss: () => void }) {
@@ -69,7 +69,7 @@ export function Footer() {
  * terms" button, which opens the modal glossary with the rest of the page inert and returns focus
  * to the button on close), then the header, toolbar and results, with the rail beside them in an
  * aside labelled "Filters" (left out while `filtersHidden`), then the footer. While `narrow`, a
- * Filters button replaces the aside and opens the rail in the drawer; the rest of the page is inert
+ * Filters button beside the search replaces the aside and opens the rail in the drawer; the rest of the page is inert
  * while it is open, and closing it returns focus to the button. Widening the page closes it and, when
  * focus was in the drawer, moves focus to the rail's aside.
  */
@@ -125,41 +125,52 @@ export function ScreenerLayout(props: ScreenerLayoutProps) {
     setDrawerOpen(false);
   }
 
+  const glossaryButton = (
+    <button
+      type="button"
+      className="glossary-button"
+      ref={glossaryButtonRef}
+      aria-haspopup="dialog"
+      aria-expanded={glossaryOpen}
+      onClick={() => {
+        setGlossaryOpen(true);
+      }}
+    >
+      {GLOSSARY_BUTTON_LABEL}
+    </button>
+  );
+
   return (
     <div className="screener">
       <div className="screener-page" inert={open || glossaryOpen || Boolean(dialog)}>
-        {narrow && (
-          <button
-            type="button"
-            className="filters-button"
-            ref={filtersButtonRef}
-            aria-haspopup="dialog"
-            aria-expanded={open}
-            onClick={() => {
-              setDrawerOpen(true);
-            }}
-          >
-            Filters
-          </button>
-        )}
         <header className="site-top">
           <div className="site-title">
             <h1>Bond Screener</h1>
-            {search}
-            <button
-              type="button"
-              className="glossary-button"
-              ref={glossaryButtonRef}
-              aria-haspopup="dialog"
-              aria-expanded={glossaryOpen}
-              onClick={() => {
-                setGlossaryOpen(true);
-              }}
-            >
-              {GLOSSARY_BUTTON_LABEL}
-            </button>
+            {narrow ? (
+              <>
+                {glossaryButton}
+                <button
+                  type="button"
+                  className="filters-button"
+                  ref={filtersButtonRef}
+                  aria-haspopup="dialog"
+                  aria-expanded={open}
+                  onClick={() => {
+                    setDrawerOpen(true);
+                  }}
+                >
+                  Filters
+                </button>
+                {search}
+              </>
+            ) : (
+              <>
+                {search}
+                {glossaryButton}
+              </>
+            )}
           </div>
-          {notices}
+          {notices !== undefined && <div className="site-notices">{notices}</div>}
         </header>
         <div className="screener-body">
           {!narrow && !filtersHidden && (

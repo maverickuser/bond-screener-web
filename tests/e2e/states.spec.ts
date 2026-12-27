@@ -30,9 +30,7 @@ for (const [now, age, stale] of [
 
     const note = page.locator('.notice-warn');
     if (stale) {
-      await expect(note).toHaveText(
-        `Prices as of 27 Nov 2026, the latest trade on record (${age} days ago).`,
-      );
+      await expect(note).toHaveText(`Prices as of 27 Nov 2026 (${age} days ago).`);
     } else {
       await expect(page.getByRole('note', { name: 'Tip' })).toBeVisible();
       await expect(note).toHaveCount(0);

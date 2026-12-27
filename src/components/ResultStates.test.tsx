@@ -60,9 +60,7 @@ describe('U-WEB-10 StaleBanner (AC-14, decisions 0010 and 0012)', () => {
     renderBanner(true);
 
     const note = screen.getByRole('note', { name: 'Data age' });
-    expect(note.textContent).toBe(
-      'Prices as of 23 Nov 2026, the latest trade on record (8 days ago).',
-    );
+    expect(note.textContent).toBe('Prices as of 23 Nov 2026 (8 days ago).');
     expect(note.className).toBe('notice notice-warn');
   });
 

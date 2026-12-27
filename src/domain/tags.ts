@@ -1,5 +1,6 @@
 // Active tags and Clear all (LLD 3.1, AC-9): one removable tag per selected value and per active
 // range; removing a tag removes only that filter.
+import { issuerLabel } from './issuerNames';
 import {
   canonicalPrice,
   canonicalRange,
@@ -66,7 +67,7 @@ export type ActiveTag =
 
 /** LIST_LABELS label each list filter's values; issuers are labelled by their own name. */
 const LIST_LABELS: Readonly<Record<ListField, (value: string) => string>> = {
-  issuers: (value) => value,
+  issuers: issuerLabel,
   ratingGrades: (value) => `Rating ${lookup(RATING_GRADE_LABELS, value)}`,
   ratingAgencies: (value) => `Rated by ${lookup(RATING_AGENCY_LABELS, value)}`,
   issuerTypes: (value) => lookup(ISSUER_TYPE_LABELS, value),

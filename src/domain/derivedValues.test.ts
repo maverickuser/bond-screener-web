@@ -97,7 +97,7 @@ const INCONSISTENT_SERIES = {
 
 describe('U-WEB-32 inconsistent values render exactly as sent', () => {
   it('shows the purchase sums and sentences as sent, never recomputed', () => {
-    expect(purchaseRows(INCONSISTENT.cashFlows).map((row) => row.value)).toEqual([
+    expect(purchaseRows(INCONSISTENT.cashFlows, true).map((row) => row.value)).toEqual([
       'about ₹5,000.00',
       '₹7,000.00',
       '−₹777.00',
@@ -131,7 +131,7 @@ describe('U-WEB-32 inconsistent values render exactly as sent', () => {
     vi.stubGlobal('Date', Object.assign(clock, { now: clock }));
     vi.stubGlobal('performance', { now: clock });
     expect(() => {
-      purchaseRows(INCONSISTENT.cashFlows);
+      purchaseRows(INCONSISTENT.cashFlows, true);
       plainWords({ ...INCONSISTENT, bond: { ...BOND, matured: true } });
       priceAgeLine(INCONSISTENT);
       liquidityText(INCONSISTENT_SERIES);
@@ -175,12 +175,14 @@ describe('U-WEB-32 the domain modules of decision 0012 import nothing that reads
       './enums.ts',
       './faceValue.ts',
       './format.ts',
+      './issuerNames.ts',
       './liquidity.ts',
       './plainWords.ts',
       './priceAge.ts',
       './scheduleRepair.ts',
       './viewTypes.ts',
       './volumePeriod.ts',
+      './yield.ts',
     ]);
   });
 });

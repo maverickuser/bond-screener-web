@@ -514,7 +514,7 @@ describe('U-WEB-14 ResultsTable group rows (AC-11)', () => {
 });
 
 describe('U-WEB-14 ResultsTable cards (AC-19)', () => {
-  it('renders cards with a labelled field per shown column and the period select', () => {
+  it('renders cards with a labelled field per shown column, the volume with its period', () => {
     const props = renderTable({ layout: 'cards', columns: COLUMN_SET_COLUMNS.income });
     const cards = screen.getAllByRole('listitem');
 
@@ -531,17 +531,26 @@ describe('U-WEB-14 ResultsTable cards (AC-19)', () => {
       'Coupon · pays',
       'Matures',
       'Price · face value',
-      'Traded volume',
+      'Traded, 1 month',
       'Income per ₹1 lakh face value / yr',
     ]);
     expect(within(card).getAllByRole('definition')[6]?.textContent).toBe('₹9,000.00');
-    fireEvent.change(screen.getByRole('combobox', { name: 'Traded volume period' }), {
-      target: { value: '1D' },
-    });
-    expect(props.onVolumePeriodChange.mock.calls).toEqual([['1D']]);
-    const label = document.querySelector('label.period-select');
-    expect(label?.textContent?.startsWith('Traded volume ')).toBe(true);
-    expect(label?.querySelector('select')?.getAttribute('aria-label')).toBe('Traded volume period');
+    // The period select is in the toolbar's View panel (decision 0043), not above the cards
+    expect(screen.queryByRole('combobox', { name: 'Traded volume period' })).toBeNull();
+    expect(props.onVolumePeriodChange).not.toHaveBeenCalled();
+  });
+
+  it('opens a card from a tap on its text, but not from a mark or inside its detail', () => {
+    renderTable({ layout: 'cards' });
+    const card = screen.getAllByRole('listitem')[0] as HTMLElement;
+    const button = card.querySelector(':scope > button') as HTMLElement;
+
+    fireEvent.click(card.querySelector('.card-meta') as HTMLElement);
+    expect(button.getAttribute('aria-expanded')).toBe('true');
+    fireEvent.click(card.querySelector('.bond-detail') as HTMLElement);
+    expect(button.getAttribute('aria-expanded')).toBe('true');
+    fireEvent.click(card);
+    expect(button.getAttribute('aria-expanded')).toBe('false');
   });
 
   it('opens a card detail from its focusable button with aria-expanded', () => {

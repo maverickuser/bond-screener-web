@@ -1,8 +1,9 @@
 // A bond's detail (LLD 4.2, AC-7, AC-13), in a row or on the bond's page. In a row (decision 0008,
 // the reference design's row expansion): every AC-13 field, the Cash flow section, every agency's
 // current rating and a "View full details" link to the bond's page. On the page: the How to buy
-// card (decision 0003) first, with the price-age, matured and thin-trading lines (decision 0012),
-// then the same fields with the outstanding face value, and the ratings. Both show the recorded
+// Cash flow section, a short set of fields with the rest behind "Show all details" (decision 0043),
+// the How to buy card (decision 0003) with the price-age, matured and thin-trading lines (decision
+// 0012), and the ratings. Both show the recorded
 // default with each agency rating it D, and "Not on record" for fields with no source.
 import { useId, useState, type ReactNode } from 'react';
 import { agencyText, defaultNotes, ratingText } from '../domain/cells';
@@ -65,6 +66,10 @@ export interface BondDetailProps {
 
 /** FULL_DETAILS_LABEL is the row detail's link to the bond's page, as in the reference design. */
 export const FULL_DETAILS_LABEL = 'View full details →';
+
+/** ALL_DETAILS_LABEL and FEWER_DETAILS_LABEL open and close the rest of the page's fields. */
+export const ALL_DETAILS_LABEL = 'Show all details';
+export const FEWER_DETAILS_LABEL = 'Show fewer details';
 
 /** COPY_LABELS are the Copy button's text before a copy, after it worked and after it failed. */
 export const COPY_LABELS = {
@@ -166,14 +171,17 @@ function Field({
   label,
   value,
   sub = null,
+  hidden = false,
 }: {
   readonly label: string;
   readonly value: string;
   readonly sub?: string | readonly string[] | null;
+  /** hidden keeps a field in the list but out of sight until "Show all details". */
+  readonly hidden?: boolean;
 }) {
   const lines = typeof sub === 'string' ? [sub] : (sub ?? []);
   return (
-    <div className="detail-field">
+    <div className="detail-field" hidden={hidden}>
       <dt>{label}</dt>
       <dd>
         {value}
@@ -188,7 +196,8 @@ function Field({
 }
 
 /**
- * BondDetail renders, on the page only, the How to buy card, then the detail as a description list: ISIN, BSE scrip code, the lead rating with
+ * BondDetail renders the detail as a description list (on the page after the Cash flow section, short
+ * first, then the How to buy card): ISIN, BSE scrip code, the lead rating with
  * its agency, date and outlook, then every agency's current rating; backing, repayment priority,
  * issuer type; the last day's volume, price date, price and face value; income per ₹1 lakh face
  * value; on the page, the outstanding face value from `outstandingFaceValue` (a row has none:
@@ -212,44 +221,76 @@ export function BondDetail({
 }: BondDetailProps) {
   const lead = bond.rating;
   const notes = defaultNotes(bond);
+  // On the page, the fields outside the short set wait behind "Show all details" (decision 0043)
+  const [showAll, setShowAll] = useState(false);
+  const rest = !pageLink && !showAll;
   const fields = (
     <>
-      <dl>
+      <dl id={`${id}-fields`}>
         {leadFields.map((field) => (
           <Field key={field.label} label={field.label} value={field.value} />
         ))}
         <Field label="ISIN" value={bond.isin} />
-        <Field label="BSE scrip code" value={bond.bseScripCode ?? NOT_ON_RECORD} />
-        <Field label="Rating" value={ratingText(lead)} />
-        <Field label="Rating agency" value={lead === null ? NOT_ON_RECORD : agencyText(lead)} />
-        <Field label="Rating date" value={formatDate(lead?.ratingDate ?? null)} />
-        <Field label="Outlook" value={lead?.outlook ?? NOT_ON_RECORD} />
+        <Field hidden={rest} label="BSE scrip code" value={bond.bseScripCode ?? NOT_ON_RECORD} />
+        <Field hidden={rest} label="Rating" value={ratingText(lead)} />
+        <Field
+          hidden={rest}
+          label="Rating agency"
+          value={lead === null ? NOT_ON_RECORD : agencyText(lead)}
+        />
+        <Field hidden={rest} label="Rating date" value={formatDate(lead?.ratingDate ?? null)} />
+        <Field hidden={rest} label="Outlook" value={lead?.outlook ?? NOT_ON_RECORD} />
         <Field label="Security" value={BACKING_LABELS[bond.backing]} />
         <Field
+          hidden={rest}
           label="Repayment priority"
           value={REPAYMENT_PRIORITY_LABELS[bond.repaymentPriority]}
         />
-        <Field label="Issuer type" value={ISSUER_TYPE_LABELS[bond.issuerType]} />
+        <Field hidden={rest} label="Issuer type" value={ISSUER_TYPE_LABELS[bond.issuerType]} />
         <Field
+          hidden={rest}
           label="Credit enhancement"
           value={
             bond.creditEnhanced ? 'Yes: a current rating is marked CE or SO' : 'None on record'
           }
         />
-        <Field label="Last-day volume" value={formatNumber(bond.lastTrade.tradedVolume)} />
-        <Field label="Last price date" value={formatDate(bond.lastTrade.tradeDate)} />
-        <Field label="Price of one bond" value={formatRupees(bond.lastTrade.closePrice)} />
-        <Field label="Face value" value={formatFaceValue(bond.lastTrade.faceValue)} />
         <Field
+          hidden={rest}
+          label="Last-day volume"
+          value={formatNumber(bond.lastTrade.tradedVolume)}
+        />
+        <Field hidden={rest} label="Last price date" value={formatDate(bond.lastTrade.tradeDate)} />
+        <Field
+          hidden={rest}
+          label="Price of one bond"
+          value={formatRupees(bond.lastTrade.closePrice)}
+        />
+        <Field hidden={rest} label="Face value" value={formatFaceValue(bond.lastTrade.faceValue)} />
+        <Field
+          hidden={rest}
           label="Income per ₹1 lakh face value / yr"
           value={formatRupees(bond.incomePerLakhFaceValuePerYear)}
         />
         {pageLink && (
           <>
-            <Field label="BSE short name" value={bond.bseShortName ?? NOT_ON_RECORD} />
-            {bond.industry !== null && <Field label="Industry" value={bond.industry} />}
-            <Field label="Tax treatment" value={taxTreatmentText(bond.taxTreatment)} />
-            <Field label="Issuer's shares" value={sharesListedText(bond.sharesListed)} />
+            <Field
+              hidden={rest}
+              label="BSE short name"
+              value={bond.bseShortName ?? NOT_ON_RECORD}
+            />
+            {bond.industry !== null && (
+              <Field hidden={rest} label="Industry" value={bond.industry} />
+            )}
+            <Field
+              hidden={rest}
+              label="Tax treatment"
+              value={taxTreatmentText(bond.taxTreatment)}
+            />
+            <Field
+              hidden={rest}
+              label="Issuer's shares"
+              value={sharesListedText(bond.sharesListed)}
+            />
           </>
         )}
         {outstandingFaceValue !== undefined && (
@@ -260,13 +301,32 @@ export function BondDetail({
           />
         )}
         {yieldRows.map((row) => (
-          <Field key={row.label} label={row.label} value={row.value} />
+          <Field hidden={rest} key={row.label} label={row.label} value={row.value} />
         ))}
         {fieldRows.map((row, index) => (
           // Guarantors share a label, so the key carries the position
-          <Field key={`${index}-${row.label}`} label={row.label} value={row.value} sub={row.sub} />
+          <Field
+            hidden={rest}
+            key={`${index}-${row.label}`}
+            label={row.label}
+            value={row.value}
+            sub={row.sub}
+          />
         ))}
       </dl>
+      {!pageLink && (
+        <button
+          type="button"
+          className="all-details"
+          aria-expanded={showAll}
+          aria-controls={`${id}-fields`}
+          onClick={() => {
+            setShowAll(!showAll);
+          }}
+        >
+          {showAll ? FEWER_DETAILS_LABEL : ALL_DETAILS_LABEL}
+        </button>
+      )}
       {bond.defaultOnRecord && (
         <div className="detail-default">
           <p>Default on record</p>
@@ -312,17 +372,17 @@ export function BondDetail({
     // The bond's page: one card or accordion per section, in the order of its tabs
     return (
       <div className="bond-detail bond-detail-page" id={id}>
-        <HowToBuy bond={bond} copyText={copyText} howToBuyLines={howToBuyLines} />
         {cashFlow}
+        <section className="bond-card-panel" id="bond-details" aria-labelledby={`${id}-details`}>
+          <h2 id={`${id}-details`}>Bond details</h2>
+          {fields}
+        </section>
+        <HowToBuy bond={bond} copyText={copyText} howToBuyLines={howToBuyLines} />
         <section className="bond-card-panel" id="bond-ratings" aria-labelledby={`${id}-ratings`}>
           <h2 id={`${id}-ratings`}>Ratings</h2>
           {ratings}
         </section>
         {security}
-        <section className="bond-card-panel" id="bond-details" aria-labelledby={`${id}-details`}>
-          <h2 id={`${id}-details`}>Bond details</h2>
-          {fields}
-        </section>
       </div>
     );
   }

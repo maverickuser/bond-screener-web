@@ -13,7 +13,12 @@ import {
   TAX_TREATMENTS,
 } from '../domain/enums';
 import type { TopicId } from '../domain/explanations';
-import { emptyFilters, type RangeKind, type ScreenerFilters } from '../domain/filters';
+import {
+  emptyFilters,
+  type BoundRange,
+  type RangeKind,
+  type ScreenerFilters,
+} from '../domain/filters';
 import { formatNumber } from '../domain/format';
 import { histogramBars } from '../domain/histogram';
 import {
@@ -29,7 +34,7 @@ import {
 } from '../domain/labels';
 import { toggleValue, type ListField } from '../domain/tags';
 import type { FacetsView } from '../domain/viewTypes';
-import { ChipGroup } from './ChipGroup';
+import { Chip, ChipGroup } from './ChipGroup';
 import { IndustryFilter } from './IndustryFilter';
 import { InfoButton } from './InfoButton';
 import { IssuerFilter } from './IssuerFilter';
@@ -150,6 +155,45 @@ function RailSection({
   );
 }
 
+/**
+ * MATURITY_CHOICES are the one-tap times to maturity (decision 0043), each a bound pair of the
+ * years range, so it uses the same URL parameters; a top of 10 means no upper bound.
+ */
+export const MATURITY_CHOICES: readonly (readonly [label: string, range: BoundRange])[] = [
+  ['Up to 1 year', ['0', '1']],
+  ['1–3 years', ['1', '3']],
+  ['3–5 years', ['3', '5']],
+  ['5 years or more', ['5', '10']],
+];
+
+/** MaturityChoices renders the one-tap chips; pressing the chosen one again clears the range. */
+function MaturityChoices({
+  value,
+  onChange,
+}: {
+  readonly value: BoundRange;
+  readonly onChange: (value: BoundRange) => void;
+}) {
+  return (
+    <div className="chips maturity-choices" role="group" aria-label="Matures in">
+      {MATURITY_CHOICES.map(([label, range]) => {
+        const pressed = String(value) === String(range);
+        return (
+          <Chip
+            key={label}
+            label={label}
+            count={undefined}
+            pressed={pressed}
+            onToggle={() => {
+              onChange(pressed ? emptyFilters().maturityYears : range);
+            }}
+          />
+        );
+      })}
+    </div>
+  );
+}
+
 /** FlagField renders a checkbox for one flag filter, with an optional info button beside its label. */
 function FlagField({
   label,
@@ -261,7 +305,14 @@ export function FilterRail({
       <RailSection
         title="Time to maturity"
         chosen={chosenRange('maturityYears') + Number(filters.includeMatured)}
+        open
       >
+        <MaturityChoices
+          value={filters.maturityYears}
+          onChange={(maturityYears) => {
+            onChange({ ...filters, maturityYears });
+          }}
+        />
         {range('maturityYears')}
         <FlagField
           label="Include bonds that have already matured"

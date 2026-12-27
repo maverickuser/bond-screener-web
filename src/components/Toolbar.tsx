@@ -1,5 +1,6 @@
 // The results toolbar (LLD 4.2, AC-10, AC-11, AC-12): the sort select, the group, compact and hide
 // filters toggles, and the columns menu.
+import { useRef, useState, type ReactNode } from 'react';
 import type { ColumnId } from '../domain/columns';
 import {
   isReversed,
@@ -23,6 +24,10 @@ export interface ToolbarProps {
   readonly onFiltersHiddenChange: (hidden: boolean) => void;
   readonly columns: readonly ColumnId[];
   readonly onColumnsChange: (columns: readonly ColumnId[]) => void;
+  /** compactView folds the secondary controls behind one "View" button (phones, decision 0043). */
+  readonly compactView?: boolean;
+  /** viewExtras are further controls shown in the View panel: the traded-volume period. */
+  readonly viewExtras?: ReactNode;
 }
 
 /** ToggleProps describe one toolbar toggle button. */
@@ -49,11 +54,46 @@ function Toggle({ label, pressed, onChange }: ToggleProps) {
 }
 
 /**
+ * ViewPanel renders the "View" button, which shows and hides the secondary controls below it. Esc
+ * inside the panel, unless a control there handled it, closes it and returns focus to the button.
+ */
+function ViewPanel({ children }: { readonly children: ReactNode }) {
+  const [open, setOpen] = useState(false);
+  const buttonRef = useRef<HTMLButtonElement>(null);
+  return (
+    <div
+      className="view-control"
+      onKeyDown={(event) => {
+        if (open && event.key === 'Escape' && !event.defaultPrevented) {
+          event.preventDefault();
+          setOpen(false);
+          buttonRef.current?.focus();
+        }
+      }}
+    >
+      <button
+        type="button"
+        ref={buttonRef}
+        aria-expanded={open}
+        onClick={() => {
+          setOpen(!open);
+        }}
+      >
+        View
+      </button>
+      {open && <div className="view-panel">{children}</div>}
+    </div>
+  );
+}
+
+/**
  * Toolbar renders the sort select with one option per sort key, the "Group by issuer", "Compact
  * rows" and "Hide filters" toggles, and the columns menu. Choosing an option sends that key with
  * its default order (left absent), which its label names. While a column header has reversed the
  * order, the select shows an extra selected option naming it ("Coupon low to high"), so it never
- * claims the default and re-choosing the default option sends a change.
+ * claims the default and re-choosing the default option sends a change. With `compactView` the
+ * toggles, the columns menu and `viewExtras` sit behind "View"; "Hide filters" is left out there,
+ * because phones have no filter rail to hide.
  */
 export function Toolbar({
   sort,
@@ -66,7 +106,16 @@ export function Toolbar({
   onFiltersHiddenChange,
   columns,
   onColumnsChange,
+  compactView = false,
+  viewExtras,
 }: ToolbarProps) {
+  const groupToggle = (
+    <Toggle label="Group by issuer" pressed={grouped} onChange={onGroupedChange} />
+  );
+  const compactToggle = (
+    <Toggle label="Compact rows" pressed={compact} onChange={onCompactChange} />
+  );
+  const columnsMenu = <ColumnsMenu columns={columns} onChange={onColumnsChange} />;
   const reversed = isReversed(sort);
   const reversedValue = `${sort.key}-reversed`;
   return (
@@ -93,10 +142,21 @@ export function Toolbar({
           ])}
         </select>
       </label>
-      <Toggle label="Group by issuer" pressed={grouped} onChange={onGroupedChange} />
-      <Toggle label="Compact rows" pressed={compact} onChange={onCompactChange} />
-      <Toggle label="Hide filters" pressed={filtersHidden} onChange={onFiltersHiddenChange} />
-      <ColumnsMenu columns={columns} onChange={onColumnsChange} />
+      {compactView ? (
+        <ViewPanel>
+          {groupToggle}
+          {compactToggle}
+          {columnsMenu}
+          {viewExtras}
+        </ViewPanel>
+      ) : (
+        <>
+          {groupToggle}
+          {compactToggle}
+          <Toggle label="Hide filters" pressed={filtersHidden} onChange={onFiltersHiddenChange} />
+          {columnsMenu}
+        </>
+      )}
     </div>
   );
 }

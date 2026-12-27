@@ -34,3 +34,22 @@ export function popoverPosition(
     left: clamp(button.left - MARGIN, popover.width, viewport.width),
   };
 }
+
+/** Box is a rectangle's edges in viewport coordinates. */
+export interface Box {
+  readonly top: number;
+  readonly bottom: number;
+  readonly left: number;
+  readonly right: number;
+}
+
+/** isOutOfView reports whether the button lies wholly outside a box that shows it. */
+export function isOutOfView(button: Box, bounds: readonly Box[]): boolean {
+  return bounds.some(
+    (box) =>
+      button.bottom < box.top ||
+      button.top > box.bottom ||
+      button.right < box.left ||
+      button.left > box.right,
+  );
+}

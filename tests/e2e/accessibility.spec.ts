@@ -74,6 +74,7 @@ for (const theme of THEMES) {
     await expect(page.locator('.bond-card .detail-field').first()).toBeVisible();
     expect(await axeViolations(page)).toEqual([]);
 
+    await page.getByRole('button', { name: 'View', exact: true }).click();
     await page.getByRole('button', { name: 'Group by issuer' }).click();
     await page.locator('.group-card > button').first().click();
     await expect(page.locator('.group-more button')).toBeVisible();
@@ -297,6 +298,8 @@ test('I-WEB-11: at 360 px Tab reaches every control of the page, and of the draw
   await open(page, baseURL, 'dark', SHORT_LIST);
   await expect(page.locator('.bond-card')).toHaveCount(5);
 
+  await page.getByRole('button', { name: 'View', exact: true }).click();
+  await expect(page.getByRole('combobox', { name: 'Traded volume period' })).toBeVisible();
   await tabThrough(page, tabKey(browserName));
   expect(await unreached(page, 'body')).toEqual([]);
 

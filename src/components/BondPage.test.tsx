@@ -224,14 +224,14 @@ describe('U-WEB-25: the bond page (decision 0006)', () => {
     renderPage();
     const tab = (name: string) =>
       within(screen.getByRole('navigation', { name: 'Sections' })).getByRole('link', { name });
-    expect(tab('How to buy').getAttribute('aria-current')).toBe('location');
+    expect(tab('Cash flows').getAttribute('aria-current')).toBe('location');
     const security = section('Security and collateral').querySelector('details');
     expect(security?.open).toBe(false);
     expect(section('Cash flows').querySelector('details')?.open).toBe(true);
     fireEvent.click(tab('Collateral'));
     expect(security?.open).toBe(true);
     for (const { id } of SECTIONS) {
-      const top = id === 'bond-buy' || id === 'bond-cash-flows' ? 0 : 900;
+      const top = id === 'bond-cash-flows' || id === 'bond-details' ? 0 : 900;
       vi.spyOn(document.getElementById(id) as HTMLElement, 'getBoundingClientRect').mockReturnValue(
         {
           top,
@@ -239,8 +239,8 @@ describe('U-WEB-25: the bond page (decision 0006)', () => {
       );
     }
     fireEvent.scroll(document);
-    expect(tab('Cash flows').getAttribute('aria-current')).toBe('location');
-    expect(tab('How to buy').getAttribute('aria-current')).toBeNull();
+    expect(tab('Bond details').getAttribute('aria-current')).toBe('location');
+    expect(tab('Cash flows').getAttribute('aria-current')).toBeNull();
   });
 
   it('shows the issuer, coupon, issue and maturity dates and the detail fields without a link to itself', () => {
@@ -708,7 +708,7 @@ describe('U-WEB-53 the bond page with a repaired or mismatched schedule (decisio
     expect(document.body.textContent).not.toContain('including the repairs');
   });
 
-  it('keeps the note without payments, and warns by the totals of a mismatch', () => {
+  it('keeps the note without payments, and states no total to be received on a mismatch', () => {
     const bond = {
       ...BOND,
       scheduleNote: { status: 'MISMATCH', title: 'Differs', text: 'Why.' } as const,
@@ -720,7 +720,8 @@ describe('U-WEB-53 the bond page with a repaired or mismatched schedule (decisio
     renderPage({ detail: { ...DETAIL, bond } });
     const flows = section('Cash flows').textContent;
     expect(flows).toContain("as scheduled with NSDL, which does not match the bond's terms");
-    expect(flows).toContain("This comes from a schedule that does not match the bond's terms.");
+    expect(flows).not.toContain('Total you receive');
+    expect(flows).not.toContain('You earn');
     expect(flows).not.toContain('repairs marked');
   });
 });

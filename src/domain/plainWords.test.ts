@@ -11,7 +11,10 @@ import {
   purchaseListLabel,
   purchaseRows,
   type PlainWordsSource,
+  leadSentence,
+  sumsAreSound,
 } from './plainWords';
+import type { BondDetailView } from './viewTypes';
 import type { BondView, PaymentView } from './viewTypes';
 
 const BOND = {
@@ -29,8 +32,25 @@ const PAYMENT: PaymentView = {
   forQuantity: { interest: 360, principal: 4000, total: 4360 },
 };
 
+/** AVAILABLE is a headline yield that is there, so the sums may be stated. */
+const AVAILABLE = {
+  status: 'AVAILABLE',
+  reason: null,
+  xirr: { value: 0.09, percent: 9, reason: null },
+} as PlainWordsSource['yieldToMaturity'];
+
+/** unavailable is a headline yield missing for `reason`. */
+function unavailable(reason: string): PlainWordsSource['yieldToMaturity'] {
+  return {
+    ...AVAILABLE,
+    status: 'UNAVAILABLE',
+    reason,
+  } as PlainWordsSource['yieldToMaturity'];
+}
+
 const SOURCE: PlainWordsSource = {
   bond: BOND,
+  yieldToMaturity: AVAILABLE,
   lastTradeAgeDays: 1,
   cashFlows: {
     quantity: 4,
@@ -58,7 +78,7 @@ const NO_PRICE =
 
 describe('U-WEB-28 purchaseRows', () => {
   it('shows You pay "about ₹…", Total you receive and You earn for MORE as sent', () => {
-    expect(purchaseRows(SOURCE.cashFlows)).toEqual([
+    expect(purchaseRows(SOURCE.cashFlows, true)).toEqual([
       { label: 'You pay', value: 'about ₹4,006.00' },
       { label: 'Total you receive', value: '₹4,360.00' },
       { label: 'You earn', value: '₹354.00' },
@@ -72,15 +92,18 @@ describe('U-WEB-28 purchaseRows', () => {
       youEarn: -98825,
       youGetBack: { comparedWithYouPay: 'LESS', by: 98825 },
     });
-    expect(purchaseRows(less.cashFlows)[2]).toEqual({ label: 'You earn', value: '−₹98,825.00' });
-    expect(purchaseRows(less.cashFlows)[2]?.value.codePointAt(0)).toBe(0x2212);
+    expect(purchaseRows(less.cashFlows, true)[2]).toEqual({
+      label: 'You earn',
+      value: '−₹98,825.00',
+    });
+    expect(purchaseRows(less.cashFlows, true)[2]?.value.codePointAt(0)).toBe(0x2212);
     const same = withFlows({ youEarn: 0, youGetBack: { comparedWithYouPay: 'SAME', by: 0 } });
-    expect(purchaseRows(same.cashFlows)[2]).toEqual({ label: 'You earn', value: '₹0.00' });
+    expect(purchaseRows(same.cashFlows, true)[2]).toEqual({ label: 'You earn', value: '₹0.00' });
   });
 
   it('reads each null as LLD 4.2 says', () => {
     const none = withFlows({ youPay: null, youReceive: null, youEarn: null, youGetBack: null });
-    expect(purchaseRows(none.cashFlows).map((row) => row.value)).toEqual([
+    expect(purchaseRows(none.cashFlows, true).map((row) => row.value)).toEqual([
       'Not on record: no trade price',
       'Not on record',
       'Not on record',
@@ -111,11 +134,12 @@ describe('U-WEB-28 plainWords', () => {
     expect(plainWords(same)[2]).toBe('You get back about what you paid.');
   });
 
-  it('adds sentence 0 for a matured bond, and still shows the values', () => {
+  it('adds sentence 0 for a matured bond, and states no total to be received', () => {
     const matured = { ...SOURCE, bond: { ...BOND, matured: true } };
     expect(plainWords(matured)).toEqual([
       'This bond matured on 15 Feb 2028; it may no longer trade.',
-      ...plainWords(SOURCE),
+      PAY,
+      PLAIN_WORDS_CAVEAT,
     ]);
   });
 
@@ -178,7 +202,6 @@ describe('U-WEB-28 plainWords', () => {
 
 describe('U-WEB-50 plainWords on a schedule note (decision 0021)', () => {
   const REPAIRS = 'including the repairs marked in the schedule.';
-  const CAVEAT = "This comes from a schedule that does not match the bond's terms.";
 
   /** noted returns SOURCE with a note of the given status and the given payments. */
   function noted(
@@ -195,10 +218,90 @@ describe('U-WEB-50 plainWords on a schedule note (decision 0021)', () => {
     expect(plainWords(noted('REPAIRED'))).toContain(RECEIVE);
   });
 
-  it('adds the caveat to what is received and compared on a mismatched schedule only', () => {
-    const [, receive, compare] = plainWords(noted('MISMATCH'));
-    expect(receive).toBe(`${RECEIVE} ${CAVEAT}`);
-    expect(compare?.endsWith(CAVEAT)).toBe(true);
-    expect(plainWords(noted('REPAIRED')).join(' ')).not.toContain(CAVEAT);
+  it('states no total and no comparison on a mismatched schedule', () => {
+    expect(plainWords(noted('MISMATCH'))).toEqual([PAY, PLAIN_WORDS_CAVEAT]);
+    expect(purchaseRows(SOURCE.cashFlows, false).map((row) => row.label)).toEqual(['You pay']);
+  });
+});
+
+describe('U-WEB-65 leadSentence (decision 0043)', () => {
+  const bond = {
+    redemptionDate: '2029-05-06',
+    matured: false,
+    defaultOnRecord: false,
+    scheduleNote: null,
+  } as BondDetailView['bond'];
+  const cashFlows = { quantity: 1, youPay: 951, youReceive: 1322.5 } as BondDetailView['cashFlows'];
+
+  it('says what is paid and received, for the quantity, by the month of redemption', () => {
+    expect(leadSentence({ bond, cashFlows, yieldToMaturity: AVAILABLE })).toBe(
+      'Pay about ₹951.00 for 1 bond and receive ₹1,322.50 by May 2029.',
+    );
+    expect(
+      leadSentence({
+        bond,
+        cashFlows: { ...cashFlows, quantity: 4 },
+        yieldToMaturity: AVAILABLE,
+      }),
+    ).toContain('for 4 bonds');
+  });
+
+  it.each([
+    ['no price', {}, { youPay: null }],
+    ['no total', {}, { youReceive: null }],
+    ['no date', { redemptionDate: null }, {}],
+    ['matured', { matured: true }, {}],
+    ['default', { defaultOnRecord: true }, {}],
+    ['mismatch', { scheduleNote: { status: 'MISMATCH' } }, {}],
+  ])('says nothing with %s', (_name, bondChange, flowChange) => {
+    expect(
+      leadSentence({
+        bond: { ...bond, ...bondChange } as BondDetailView['bond'],
+        cashFlows: { ...cashFlows, ...flowChange } as BondDetailView['cashFlows'],
+        yieldToMaturity: AVAILABLE,
+      }),
+    ).toBeNull();
+  });
+
+  it.each(['TOO_CLOSE_TO_MATURITY', 'PRICE_BASIS_UNKNOWN'])(
+    'keeps the sums when the yield is missing only for %s',
+    (reason) => {
+      const yieldToMaturity = unavailable(reason);
+      expect(leadSentence({ bond, cashFlows, yieldToMaturity })).not.toBeNull();
+      expect(plainWords({ ...SOURCE, yieldToMaturity })).toContain(RECEIVE);
+      expect(purchaseRows(SOURCE.cashFlows, sumsAreSound({ bond, yieldToMaturity }))).toHaveLength(
+        3,
+      );
+    },
+  );
+
+  it.each([
+    'MISSING_FUTURE_AMOUNTS',
+    'INCONSISTENT_SCHEDULE',
+    'OUT_OF_RANGE',
+    'NO_PRICE',
+    'SOMETHING_NEW',
+  ])('states no sum to be received when the yield is missing for %s', (reason) => {
+    const yieldToMaturity = unavailable(reason);
+    expect(leadSentence({ bond, cashFlows, yieldToMaturity })).toBeNull();
+    expect(plainWords({ ...SOURCE, yieldToMaturity })).toEqual([PAY, PLAIN_WORDS_CAVEAT]);
+    expect(sumsAreSound({ bond, yieldToMaturity })).toBe(false);
+  });
+
+  it('still explains a total the API did not send', () => {
+    const none = { ...withFlows({ youReceive: null, youGetBack: null }) };
+    const source = { ...none, yieldToMaturity: unavailable('MISSING_FUTURE_AMOUNTS') };
+    expect(plainWords(source)[1]).toContain('what you would receive in all is not known');
+    expect(purchaseRows(source.cashFlows, false)).toHaveLength(3);
+  });
+
+  it('states no sum for an available record without a percent, nor an unexplained absence', () => {
+    for (const change of [
+      { xirr: { value: null, percent: null, reason: 'NOT_CONVERGED' } },
+      { status: 'UNAVAILABLE', reason: null },
+    ]) {
+      const yieldToMaturity = { ...AVAILABLE, ...change } as PlainWordsSource['yieldToMaturity'];
+      expect(sumsAreSound({ bond, yieldToMaturity })).toBe(false);
+    }
   });
 });

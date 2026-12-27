@@ -88,6 +88,7 @@ test('I-WEB-10: at 360 px nothing scrolls horizontally, with cards, an open deta
   expect(await horizontalOverflow(page)).toEqual({ extra: 0, scrolledTo: 0 });
   await page.getByRole('button', { name: 'Close filters' }).click();
 
+  await page.getByRole('button', { name: 'View', exact: true }).click();
   await page.getByRole('button', { name: 'Group by issuer' }).click();
   await expect(page.locator('.group-card')).toHaveCount(FIXTURES.groupsPage1.groups.length - 1);
   await page.locator('.group-card > button').first().click();

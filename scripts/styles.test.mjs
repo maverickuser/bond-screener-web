@@ -124,6 +124,8 @@ const BACKGROUNDS = {
   '.bond-card-panel': ['text', 'surface'],
   '.bond-main .plain-words': ['text', 'info-bg'],
   '.liquidity-bar': [null, 'accent'],
+  '.bond-lead': ['text', 'surface'],
+  '.bond-lead .bond-lead-stale': ['warn-text', 'warn-bg'],
 };
 
 /** UI_PAIRS are borders and focus rings against their backgrounds: AA needs 3:1 (WCAG 1.4.11). */
@@ -341,7 +343,7 @@ describe('component styles (W16b)', () => {
   });
 
   it('styles cards, the detail and the result states with palette pairs', () => {
-    expect(rulesFor('.bond-card')).toContain('border: 1px solid var(--border);');
+    expect(rulesFor('.bond-card')).toContain('border-bottom: 1px solid var(--line);');
     expect(rulesFor('.bond-detail')).toContain('background: var(--surface);');
     expect(rulesFor('.detail-default')).toContain('color: var(--danger);');
     expect(rulesFor('.tag-default')).toMatch(

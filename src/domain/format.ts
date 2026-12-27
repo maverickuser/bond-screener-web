@@ -91,6 +91,12 @@ export function parseIsoDate(date: IsoDate): readonly [number, number, number] |
   return month >= 1 && month <= 12 && day >= 1 && day <= daysInMonth(year, month) ? parts : null;
 }
 
+/** formatMonth returns a date's month and year, "May 2029", or "Not on record" as formatDate does. */
+export function formatMonth(date: IsoDate): string {
+  const parts = parseIsoDate(date);
+  return parts === null ? NOT_ON_RECORD : `${MONTH_NAMES[parts[1] - 1] ?? ''} ${parts[0]}`;
+}
+
 /** formatDate returns a date as "8 Jun 2029", or "Not on record" for null or a malformed date. */
 export function formatDate(date: IsoDate | null): string {
   const parts = date === null ? null : parseIsoDate(date);

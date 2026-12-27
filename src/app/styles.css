@@ -543,7 +543,13 @@ button[aria-disabled='true'] {
   .info-button {
     width: 2.75rem;
     height: 2.75rem;
-    margin: -0.875rem -0.5rem;
+    /* No side margin, so neighbouring marks' targets never overlap (decision 0043) */
+    margin: -0.875rem 0;
+  }
+
+  /* Room between the value's mark and the schedule note's mark under it */
+  .bond-key small:has(.info) {
+    margin-top: 0.875rem;
   }
 }
 
@@ -812,10 +818,6 @@ button[aria-disabled='true'] {
   font-weight: 400;
 }
 
-.bond-card > dl > .field-ytm {
-  grid-column: 1 / -1;
-}
-
 .bond-card .field-ytm .cell-main {
   font-size: var(--text-lg);
 }
@@ -915,21 +917,139 @@ th.col-volume select {
   color: var(--text-muted);
 }
 
-/* Cards at 700 px or less. */
+/* Compact rows at 700 px or less (decision 0043). */
 .result-cards,
 .group-bonds {
-  display: grid;
-  gap: 0.75rem;
-  margin: 0.75rem 0 0;
+  margin: 0;
   padding: 0;
   list-style: none;
 }
 
+.group-bonds {
+  margin-left: 0.75rem;
+}
+
 .bond-card,
 .group-card {
-  border: 1px solid var(--border);
-  border-radius: 0.5rem;
-  padding: 0.75rem;
+  border-bottom: 1px solid var(--line);
+  padding: 0.625rem 0;
+}
+
+/* A bond: its name and figures on the left, the yield and its reason on the right. */
+.bond-card {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-content: start;
+  column-gap: 0.75rem;
+  cursor: pointer;
+}
+
+.bond-card.expanded {
+  box-shadow: inset 3px 0 0 var(--accent);
+  padding-left: 0.625rem;
+}
+
+.bond-card > * {
+  grid-column: 1;
+}
+
+.bond-card > .card-yield {
+  grid-column: 2;
+  grid-row: 1 / span 3;
+  display: block;
+  margin: 0;
+  text-align: right;
+}
+
+.card-yield dt {
+  font-size: var(--text-xs);
+}
+
+/* "Not applicable" with its mark, and the few words under it, are one line each. */
+.card-yield .cell-sub {
+  white-space: nowrap;
+}
+
+.bond-card > .card-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.125rem 0.375rem;
+  margin: 0.125rem 0 0;
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+}
+
+/* The break between the rating and coupon line and the price line. */
+.card-meta::after {
+  content: '';
+  order: 3;
+  flex-basis: 100%;
+}
+
+.card-meta > div {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  order: 7;
+  gap: 0.25rem;
+}
+
+.card-meta > .field-rating {
+  order: 1;
+}
+
+.card-meta > .field-coupon {
+  order: 2;
+}
+
+.card-meta > .field-price {
+  order: 4;
+}
+
+.card-meta > .field-maturity {
+  order: 5;
+}
+
+.card-meta > .field-volume {
+  order: 6;
+  flex-basis: 100%;
+}
+
+.card-meta > .field-price::after {
+  content: '·';
+  content: '·' / '';
+  margin-left: 0.125rem;
+}
+
+.card-meta .cell-sub {
+  display: inline;
+  margin: 0;
+  font-size: var(--text-sm);
+}
+
+.card-meta .field-coupon .cell-sub,
+.card-meta .field-maturity .cell-sub {
+  margin-left: 0.25rem;
+}
+
+/* Read, not seen: the values that say what they are, and what the row's detail repeats. */
+.card-meta > :is(.field-rating, .field-coupon, .field-price, .field-maturity) > dt,
+.card-meta > .field-rating .cell-sub,
+.card-meta > .field-price .cell-sub,
+.bond-card > button :is(.bond-isin, .bond-industry) {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.bond-card > .bond-detail {
+  grid-column: 1 / -1;
+  margin-top: 0.5rem;
+  cursor: auto;
 }
 
 /* A row's or card's disclosure button reads as the text it holds; the row or card is the target. */
@@ -1980,4 +2100,174 @@ th.col-volume select {
 .liquidity-bar-out {
   background: transparent;
   border: 1px solid var(--accent);
+}
+
+/* A compact top (decision 0043): the title, search and glossary on one line, the notices on one
+   more, and the presets beside the match summary and toolbar. */
+.site-top .site-title {
+  align-items: center;
+  gap: 0.5rem 1.25rem;
+}
+
+.site-top .site-title h1 {
+  margin: 0;
+}
+
+.site-notices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.375rem;
+  margin: 0.5rem 0 0.75rem;
+}
+
+.site-notices .notice {
+  flex: 1 1 22rem;
+  align-items: center;
+  margin: 0;
+  padding-block: 0;
+}
+
+.results-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+}
+
+.results-bar {
+  flex: 1 1 24rem;
+}
+
+.active-tags {
+  flex-basis: 100%;
+}
+
+.view-control {
+  display: contents;
+}
+
+.view-panel {
+  display: flex;
+  flex-basis: 100%;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.375rem;
+}
+
+.view-panel .period-select {
+  margin: 0;
+}
+
+@media (max-width: 700px) {
+  .site-top .site-title h1 {
+    flex: 1 1 auto;
+    font-size: var(--text-lg);
+  }
+
+  .site-top .glossary-button {
+    font-size: var(--text-xs);
+  }
+
+  .site-top .search-box {
+    flex-basis: 12rem;
+  }
+
+  .site-notices {
+    margin-block: 0.5rem;
+  }
+
+  .site-notices .notice {
+    flex-basis: 100%;
+    font-size: var(--text-xs);
+  }
+
+  .match-summary {
+    gap: 0.25rem;
+    font-size: var(--text-xs);
+  }
+}
+
+/* Chip counts are quiet where there is a pointer: a badge on the chip pointed at or focused. It
+   stays in the chip's accessible name; touch screens, which cannot point, show every count. */
+@media (hover: hover) {
+  .filter-rail .chips .chip {
+    position: relative;
+  }
+
+  .filter-rail .chips .chip-count {
+    position: absolute;
+    z-index: 1;
+    top: -0.625rem;
+    right: -0.25rem;
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    padding: 0 0.3125rem;
+    background: var(--bg);
+    color: var(--text-muted);
+    font-size: var(--text-xs);
+    font-weight: 400;
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  .filter-rail .chips .chip:is(:hover, :focus-visible) .chip-count {
+    opacity: 1;
+  }
+}
+
+.maturity-choices {
+  margin: 0 0 0.75rem;
+}
+
+/* The bond page's first sentence and the rest of its fields (decision 0043). */
+.bond-lead {
+  margin: 0.875rem 0;
+  border-radius: 0.75rem;
+  padding: 1rem 1.125rem;
+  background: var(--surface);
+}
+
+.bond-lead p {
+  margin: 0;
+}
+
+.bond-lead-sentence {
+  font-size: var(--text-lg);
+  font-weight: 600;
+  line-height: var(--leading-snug);
+}
+
+.bond-lead .bond-lead-note {
+  margin-top: 0.375rem;
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+}
+
+.bond-lead .bond-lead-stale {
+  border-radius: 0.375rem;
+  padding: 0.25rem 0.5rem;
+  background: var(--warn-bg);
+  color: var(--warn-text);
+}
+
+button.all-details {
+  margin-top: 0.75rem;
+  border: 0;
+  padding: 0.5rem 0;
+  background: none;
+  color: var(--accent);
+}
+
+/* At 360 px the title and glossary still share a line, and so do the sort select and View. */
+@media (max-width: 380px) {
+  .site-top .site-title {
+    column-gap: 0.75rem;
+  }
+
+  .site-top .site-title h1 {
+    font-size: var(--text-md);
+  }
+
+  .toolbar .sort-select select {
+    max-width: 12rem;
+  }
 }
