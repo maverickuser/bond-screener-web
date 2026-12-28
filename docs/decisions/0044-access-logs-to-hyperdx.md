@@ -9,7 +9,7 @@ The owner wants the website's logs searchable in HyperDX with the backend's (dat
 
 ## Decision
 
-- CloudFront standard logging v2 writes JSON to the `bond-screener-web-access` log group in ap-south-1, kept 30 days.
+- CloudFront standard logging v2 writes JSON to the `bond-screener-web-access` log group in us-east-1, kept 30 days. A group in ap-south-1 was tried first: AWS refuses cross-region delivery to CloudWatch Logs.
 - The fields are named one by one. The viewer's address and port, `x-forwarded-for` and cookies are not among them, so they never reach AWS logs or HyperDX.
 - The query string, referrer and user agent are logged. A search typed on the site is in the query string.
 - data-processing-service's forwarder subscribes the group, after this repository has created it.

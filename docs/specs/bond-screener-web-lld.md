@@ -517,7 +517,7 @@ One Terraform root, `infra/application`, because every resource is disposable: t
 | `aws_sns_topic.alarms` (us-east-1) | `bond-screener-web-alarms`, without a customer-managed key (CloudWatch cannot publish to a topic encrypted with the AWS-managed SNS key; messages carry only alarm state); `aws_sns_topic_subscription.alarm_email`, protocol `email`, only when `var.alert_email` is set (default `null`; it stays unset for the pilot, an accepted risk) |
 | `aws_cloudwatch_metric_alarm.cloudfront_5xx` (us-east-1) | Name `bond-screener-web-cloudfront-5xx`, description naming the runbook (section 9.4); `AWS/CloudFront` `5xxErrorRate`, dimensions `DistributionId`, `Region = Global`; Average; period 60 s; 5 of 5 datapoints above 1 (percent); missing data not breaching; alarm and OK actions to the topic. This is the webapp's only alarm |
 
-Access logs (decision 0044, `access-logs.tf`): `aws_cloudwatch_log_group.access`, `bond-screener-web-access` in `var.aws_region`, kept 30 days, with its resource policy; the delivery source, destination (JSON) and delivery in us-east-1. The delivery names its fields and never `c-ip`, `c-port`, `x-forwarded-for` or cookies. data-processing-service's log forwarder subscribes the group and sends it to HyperDX.
+Access logs (decision 0044, `access-logs.tf`): `aws_cloudwatch_log_group.access`, `bond-screener-web-access` in us-east-1 (CloudWatch does not deliver CloudFront logs across regions), kept 30 days, with its resource policy; the delivery source, destination (JSON) and delivery in us-east-1. The delivery names its fields and never `c-ip`, `c-port`, `x-forwarded-for` or cookies. data-processing-service's log forwarder subscribes the group and sends it to HyperDX.
 
 `aws_cloudfront_distribution.site` settings:
 
@@ -641,7 +641,7 @@ smoke   (if active, after deploy): scripts/smoke.sh (S-WEB-01) against https://b
 ### 9.4 Observability and runbook
 
 - The browser sends no telemetry. Server-side signals are CloudFront's default metrics, its access logs and data-processing-service's screener metrics.
-- **Access logs** are searched in HyperDX as service `bondplatform-web`, or in the `bond-screener-web-access` log group in `ap-south-1`. data-processing-service's log forwarder subscribes the group, so this repository deploys first; removing the group needs it taken off the forwarder's list first. Expected cost is near zero at about 14,000 requests a month (measured over the 30 days to 2026-12-28).
+- **Access logs** are searched in HyperDX as service `bondplatform-web`, or in the `bond-screener-web-access` log group in `us-east-1`. data-processing-service's log forwarder subscribes the group, so this repository deploys first; removing the group needs it taken off the forwarder's list first. Expected cost is near zero at about 14,000 requests a month (measured over the 30 days to 2026-12-28).
 - **`cloudfront_5xx` alarm.** Edge 5xx come from either origin. Check them in order:
   1. For the site origin: the OAC settings and the bucket policy's `AWS:SourceArn` (a recreated distribution changes it; reapply Terraform through the workflow).
   2. For `/v1/screener/*`: data-processing-service's screener 5xx alarms and its `503` log lines.
