@@ -214,7 +214,7 @@ run "i_inf_02_viewer_side_uses_the_us_east_1_certificate" {
       aws_cloudfront_distribution.site.web_acl_id == null &&
       length(aws_cloudfront_distribution.site.logging_config) == 0
     )
-    error_message = "No web ACL (AWS WAF deferred) and no access logging (it would record IP addresses)."
+    error_message = "No web ACL (AWS WAF deferred) and no legacy logging, which records every field (see I-INF-07)."
   }
 }
 
@@ -622,4 +622,26 @@ run "an_api_domain_name_that_is_not_a_dns_name_is_refused" {
     api_domain_name = "https://processing.kagent.app"
   }
   expect_failures = [var.api_domain_name]
+}
+
+run "i_inf_07_access_logs_leave_out_the_viewer_address" {
+  command = plan
+
+  assert {
+    condition = (
+      length(aws_cloudwatch_log_delivery.access.record_fields) > 0 &&
+      length(setintersection(aws_cloudwatch_log_delivery.access.record_fields, ["c-ip", "c-port", "x-forwarded-for", "cs(Cookie)"])) == 0
+    )
+    error_message = "Access logs select their fields, and none holds the viewer's address, port or cookies."
+  }
+
+  assert {
+    condition = (
+      aws_cloudwatch_log_group.access.name == "bond-screener-web-access" &&
+      aws_cloudwatch_log_group.access.retention_in_days == 30 &&
+      aws_cloudwatch_log_delivery_source.access.log_type == "ACCESS_LOGS" &&
+      aws_cloudwatch_log_delivery_destination.access.output_format == "json"
+    )
+    error_message = "JSON access logs go to the log group, kept 30 days."
+  }
 }

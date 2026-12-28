@@ -517,9 +517,11 @@ One Terraform root, `infra/application`, because every resource is disposable: t
 | `aws_sns_topic.alarms` (us-east-1) | `bond-screener-web-alarms`, without a customer-managed key (CloudWatch cannot publish to a topic encrypted with the AWS-managed SNS key; messages carry only alarm state); `aws_sns_topic_subscription.alarm_email`, protocol `email`, only when `var.alert_email` is set (default `null`; it stays unset for the pilot, an accepted risk) |
 | `aws_cloudwatch_metric_alarm.cloudfront_5xx` (us-east-1) | Name `bond-screener-web-cloudfront-5xx`, description naming the runbook (section 9.4); `AWS/CloudFront` `5xxErrorRate`, dimensions `DistributionId`, `Region = Global`; Average; period 60 s; 5 of 5 datapoints above 1 (percent); missing data not breaching; alarm and OK actions to the topic. This is the webapp's only alarm |
 
+Access logs (decision 0044, `access-logs.tf`): `aws_cloudwatch_log_group.access`, `bond-screener-web-access` in `var.aws_region`, kept 30 days, with its resource policy; the delivery source, destination (JSON) and delivery in us-east-1. The delivery names its fields and never `c-ip`, `c-port`, `x-forwarded-for` or cookies. data-processing-service's log forwarder subscribes the group and sends it to HyperDX.
+
 `aws_cloudfront_distribution.site` settings:
 
-- **Viewer side.** Alias `bonds.kagent.app`; the certificate above, `TLSv1.2_2021`, SNI; HTTP/2 and HTTP/3; IPv6; `PriceClass_All`; default root object `index.html`; no access logging (it would record IP addresses); no web ACL (AWS WAF deferred, tech debt).
+- **Viewer side.** Alias `bonds.kagent.app`; the certificate above, `TLSv1.2_2021`, SNI; HTTP/2 and HTTP/3; IPv6; `PriceClass_All`; default root object `index.html`; access logs as in decision 0044 (standard logging v2, without the viewer's address); no web ACL (AWS WAF deferred, tech debt).
 - **Origins.**
   - `site`: the bucket, through OAC.
   - `screener-api`: `var.api_domain_name` (default `processing.kagent.app`), HTTPS only on port 443, `TLSv1.2`, origin read timeout 30 s. It has one custom origin header, `X-Screener-Origin-Secret`, set to the SSM value.
@@ -685,5 +687,5 @@ The catalogue with IDs is [testing-strategy.md](../engineering/testing-strategy.
 | I-WEB-27 (decision 0019) | 4.2 |
 | U-WEB-54, I-WEB-31 (decision 0022) | 4.2 |
 | U-WEB-50 to U-WEB-53, I-WEB-29, I-WEB-30 (decision 0021) | 3.1, 4.2, 5 |
-| I-INF-01 to I-INF-06 | 8, 9.3 |
+| I-INF-01 to I-INF-07 | 8, 9.3 |
 | S-WEB-01 (release only) | 9.3 |
