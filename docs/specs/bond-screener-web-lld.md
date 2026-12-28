@@ -485,7 +485,7 @@ Other rules:
 
 - The build emits no inline script or `<style>` element. Dynamic sizes (histogram bars, slider fill) are set through React's `style` property, which writes the CSSOM and is allowed under `style-src 'self'`.
 - The Inter font files are served from this origin (`public/fonts/`, SIL Open Font License 1.1, licence file committed). W10b commits `Inter-Regular.woff2` (400) and `Inter-SemiBold.woff2` (600) with `font-display: swap`, byte-identical copies of the `web/` files of the `inter-ui` npm package 4.1.1 (the Inter 4.1 release's web fonts), and its `LICENSE.txt` as `public/fonts/OFL.txt`. `inter-ui` is an exact-pinned development dependency only, so a test can check the copies against it; nothing from it is bundled.
-- No PII: nothing is collected, stored (preferences hold only UI choices) or sent beyond the query parameters.
+- No PII: nothing is collected, stored (preferences hold only UI choices) or sent beyond the query parameters. CloudFront's access logs (section 8, decision 0044) keep each request's path, query string (a typed search included), referrer, user agent and country, never the viewer's address, port, `x-forwarded-for` or cookies; they are kept 30 days in CloudWatch and sent to HyperDX, a third party.
 - The origin secret (section 8) exists only in Terraform state and the CloudFront origin configuration. It is never in the repository, the build, or any browser request.
 
 ## 7. Performance
@@ -566,7 +566,8 @@ Permissions, least privilege, scoped to this repository's resources where the se
 
 - **S3:** create and configure the state bucket and the site bucket (bucket, public access block, ownership, encryption, policy, tagging); `GetObject`, `PutObject`, `DeleteObject`, `ListBucket` on both.
 - **SSM:** `ssm:GetParameter` on the parameter `/data-processing-service/screener-origin-secret` in `ap-south-1`. The parameter uses the AWS-managed `aws/ssm` key. Whether the role also needs `kms:Decrypt` on that key, through `kms:ViaService` for SSM, is checked when the role is created; the S-WEB-01 smoke fails if decryption is refused.
-- **CloudFront:** distribution, origin access control, cache policies and response headers policies (create, get, update, delete, tag); `CreateInvalidation`, `GetInvalidation`.
+- **CloudFront:** distribution, origin access control, cache policies and response headers policies (create, get, update, delete, tag); `CreateInvalidation`, `GetInvalidation`; `AllowVendedLogDeliveryForResource` on the distribution, for the access-log delivery.
+- **CloudWatch Logs:** the `bond-screener-web-access` log group, its retention and tags, `PutResourcePolicy`, and the delivery source, destination and delivery in us-east-1.
 - **ACM in us-east-1:** request, describe, delete, list and tag certificates.
 - **Route 53:** `GetHostedZone`, `ListResourceRecordSets`, `ChangeResourceRecordSets` on the `kagent.app` zone only; `GetChange`.
 - **CloudWatch in us-east-1:** `PutMetricAlarm`, `DescribeAlarms`, `DeleteAlarms`, `ListTagsForResource`, `TagResource`.
@@ -639,7 +640,8 @@ smoke   (if active, after deploy): scripts/smoke.sh (S-WEB-01) against https://b
 
 ### 9.4 Observability and runbook
 
-- The site sends no telemetry. Server-side signals are CloudFront's default metrics and data-processing-service's screener metrics.
+- The browser sends no telemetry. Server-side signals are CloudFront's default metrics, its access logs and data-processing-service's screener metrics.
+- **Access logs** are searched in HyperDX as service `bondplatform-web`, or in the `bond-screener-web-access` log group in `ap-south-1`. data-processing-service's log forwarder subscribes the group, so this repository deploys first; removing the group needs it taken off the forwarder's list first. Expected cost is near zero at about 14,000 requests a month (measured over the 30 days to 2026-12-28).
 - **`cloudfront_5xx` alarm.** Edge 5xx come from either origin. Check them in order:
   1. For the site origin: the OAC settings and the bucket policy's `AWS:SourceArn` (a recreated distribution changes it; reapply Terraform through the workflow).
   2. For `/v1/screener/*`: data-processing-service's screener 5xx alarms and its `503` log lines.
