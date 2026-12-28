@@ -1,4 +1,5 @@
-# Access logs (decision 0044): standard logging v2 to a log group in var.aws_region, from which
+# Access logs (decision 0044): standard logging v2 to a log group in us-east-1, the only region
+# CloudWatch delivers CloudFront logs to (no cross-region delivery), from which
 # data-processing-service's log forwarder sends them to HyperDX. The viewer's address is never
 # logged: no c-ip, x-forwarded-for or cookie field is selected.
 locals {
@@ -26,11 +27,13 @@ locals {
 }
 
 resource "aws_cloudwatch_log_group" "access" {
+  provider          = aws.us_east_1
   name              = local.access_log_group_name
   retention_in_days = 30
 }
 
 resource "aws_cloudwatch_log_resource_policy" "access" {
+  provider    = aws.us_east_1
   policy_name = local.access_log_group_name
   policy_document = jsonencode({
     Version = "2012-10-17"
@@ -44,7 +47,7 @@ resource "aws_cloudwatch_log_resource_policy" "access" {
   })
 }
 
-# CloudFront's delivery API is in us-east-1 only, whatever the destination's region.
+# CloudFront's delivery API is in us-east-1 only.
 resource "aws_cloudwatch_log_delivery_source" "access" {
   provider     = aws.us_east_1
   name         = "bond-screener-web-access"
