@@ -27,13 +27,16 @@ locals {
 }
 
 resource "aws_cloudwatch_log_group" "access" {
-  provider          = aws.us_east_1
+  provider = aws.us_east_1
+  # Set, not only implied by the provider: state keeps a resource's region, so only this moves it.
+  region            = "us-east-1"
   name              = local.access_log_group_name
   retention_in_days = 30
 }
 
 resource "aws_cloudwatch_log_resource_policy" "access" {
   provider    = aws.us_east_1
+  region      = "us-east-1"
   policy_name = local.access_log_group_name
   policy_document = jsonencode({
     Version = "2012-10-17"
