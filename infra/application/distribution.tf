@@ -72,8 +72,8 @@ resource "aws_cloudfront_response_headers_policy" "site" {
   }
 }
 
-# The site distribution, with the /v1/screener/* behaviour to data-processing-service's API. No
-# access logging (it would record IP addresses) and no web ACL (AWS WAF deferred, tech debt).
+# The site distribution, with the /v1/screener/* behaviour to data-processing-service's API.
+# Access logs are set up in access-logs.tf, without viewer addresses. No web ACL (AWS WAF deferred, tech debt).
 # The plan shows the screener origin's custom header as (sensitive value): it is the origin secret.
 resource "aws_cloudfront_distribution" "site" {
   enabled             = true

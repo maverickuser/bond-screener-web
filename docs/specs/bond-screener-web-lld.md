@@ -485,7 +485,7 @@ Other rules:
 
 - The build emits no inline script or `<style>` element. Dynamic sizes (histogram bars, slider fill) are set through React's `style` property, which writes the CSSOM and is allowed under `style-src 'self'`.
 - The Inter font files are served from this origin (`public/fonts/`, SIL Open Font License 1.1, licence file committed). W10b commits `Inter-Regular.woff2` (400) and `Inter-SemiBold.woff2` (600) with `font-display: swap`, byte-identical copies of the `web/` files of the `inter-ui` npm package 4.1.1 (the Inter 4.1 release's web fonts), and its `LICENSE.txt` as `public/fonts/OFL.txt`. `inter-ui` is an exact-pinned development dependency only, so a test can check the copies against it; nothing from it is bundled.
-- No PII: nothing is collected, stored (preferences hold only UI choices) or sent beyond the query parameters.
+- No PII: nothing is collected, stored (preferences hold only UI choices) or sent beyond the query parameters. CloudFront's access logs (section 8, decision 0044) keep each request's path, query string (a typed search included), referrer, user agent and country, never the viewer's address, port, `x-forwarded-for` or cookies; they are kept 30 days in CloudWatch and sent to HyperDX, a third party.
 - The origin secret (section 8) exists only in Terraform state and the CloudFront origin configuration. It is never in the repository, the build, or any browser request.
 
 ## 7. Performance
@@ -517,9 +517,11 @@ One Terraform root, `infra/application`, because every resource is disposable: t
 | `aws_sns_topic.alarms` (us-east-1) | `bond-screener-web-alarms`, without a customer-managed key (CloudWatch cannot publish to a topic encrypted with the AWS-managed SNS key; messages carry only alarm state); `aws_sns_topic_subscription.alarm_email`, protocol `email`, only when `var.alert_email` is set (default `null`; it stays unset for the pilot, an accepted risk) |
 | `aws_cloudwatch_metric_alarm.cloudfront_5xx` (us-east-1) | Name `bond-screener-web-cloudfront-5xx`, description naming the runbook (section 9.4); `AWS/CloudFront` `5xxErrorRate`, dimensions `DistributionId`, `Region = Global`; Average; period 60 s; 5 of 5 datapoints above 1 (percent); missing data not breaching; alarm and OK actions to the topic. This is the webapp's only alarm |
 
+Access logs (decision 0044, `access-logs.tf`): `aws_cloudwatch_log_group.access`, `bond-screener-web-access` in `var.aws_region`, kept 30 days, with its resource policy; the delivery source, destination (JSON) and delivery in us-east-1. The delivery names its fields and never `c-ip`, `c-port`, `x-forwarded-for` or cookies. data-processing-service's log forwarder subscribes the group and sends it to HyperDX.
+
 `aws_cloudfront_distribution.site` settings:
 
-- **Viewer side.** Alias `bonds.kagent.app`; the certificate above, `TLSv1.2_2021`, SNI; HTTP/2 and HTTP/3; IPv6; `PriceClass_All`; default root object `index.html`; no access logging (it would record IP addresses); no web ACL (AWS WAF deferred, tech debt).
+- **Viewer side.** Alias `bonds.kagent.app`; the certificate above, `TLSv1.2_2021`, SNI; HTTP/2 and HTTP/3; IPv6; `PriceClass_All`; default root object `index.html`; access logs as in decision 0044 (standard logging v2, without the viewer's address); no web ACL (AWS WAF deferred, tech debt).
 - **Origins.**
   - `site`: the bucket, through OAC.
   - `screener-api`: `var.api_domain_name` (default `processing.kagent.app`), HTTPS only on port 443, `TLSv1.2`, origin read timeout 30 s. It has one custom origin header, `X-Screener-Origin-Secret`, set to the SSM value.
@@ -564,7 +566,8 @@ Permissions, least privilege, scoped to this repository's resources where the se
 
 - **S3:** create and configure the state bucket and the site bucket (bucket, public access block, ownership, encryption, policy, tagging); `GetObject`, `PutObject`, `DeleteObject`, `ListBucket` on both.
 - **SSM:** `ssm:GetParameter` on the parameter `/data-processing-service/screener-origin-secret` in `ap-south-1`. The parameter uses the AWS-managed `aws/ssm` key. Whether the role also needs `kms:Decrypt` on that key, through `kms:ViaService` for SSM, is checked when the role is created; the S-WEB-01 smoke fails if decryption is refused.
-- **CloudFront:** distribution, origin access control, cache policies and response headers policies (create, get, update, delete, tag); `CreateInvalidation`, `GetInvalidation`.
+- **CloudFront:** distribution, origin access control, cache policies and response headers policies (create, get, update, delete, tag); `CreateInvalidation`, `GetInvalidation`; `AllowVendedLogDeliveryForResource` on the distribution, for the access-log delivery.
+- **CloudWatch Logs:** the `bond-screener-web-access` log group, its retention and tags, `PutResourcePolicy`, and the delivery source, destination and delivery in us-east-1.
 - **ACM in us-east-1:** request, describe, delete, list and tag certificates.
 - **Route 53:** `GetHostedZone`, `ListResourceRecordSets`, `ChangeResourceRecordSets` on the `kagent.app` zone only; `GetChange`.
 - **CloudWatch in us-east-1:** `PutMetricAlarm`, `DescribeAlarms`, `DeleteAlarms`, `ListTagsForResource`, `TagResource`.
@@ -637,7 +640,8 @@ smoke   (if active, after deploy): scripts/smoke.sh (S-WEB-01) against https://b
 
 ### 9.4 Observability and runbook
 
-- The site sends no telemetry. Server-side signals are CloudFront's default metrics and data-processing-service's screener metrics.
+- The browser sends no telemetry. Server-side signals are CloudFront's default metrics, its access logs and data-processing-service's screener metrics.
+- **Access logs** are searched in HyperDX as service `bondplatform-web`, or in the `bond-screener-web-access` log group in `ap-south-1`. data-processing-service's log forwarder subscribes the group, so this repository deploys first; removing the group needs it taken off the forwarder's list first. Expected cost is near zero at about 14,000 requests a month (measured over the 30 days to 2026-12-28).
 - **`cloudfront_5xx` alarm.** Edge 5xx come from either origin. Check them in order:
   1. For the site origin: the OAC settings and the bucket policy's `AWS:SourceArn` (a recreated distribution changes it; reapply Terraform through the workflow).
   2. For `/v1/screener/*`: data-processing-service's screener 5xx alarms and its `503` log lines.
@@ -685,5 +689,5 @@ The catalogue with IDs is [testing-strategy.md](../engineering/testing-strategy.
 | I-WEB-27 (decision 0019) | 4.2 |
 | U-WEB-54, I-WEB-31 (decision 0022) | 4.2 |
 | U-WEB-50 to U-WEB-53, I-WEB-29, I-WEB-30 (decision 0021) | 3.1, 4.2, 5 |
-| I-INF-01 to I-INF-06 | 8, 9.3 |
+| I-INF-01 to I-INF-07 | 8, 9.3 |
 | S-WEB-01 (release only) | 9.3 |
