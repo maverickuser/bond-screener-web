@@ -1,7 +1,7 @@
 # 0016 — Custom chart dates and a volume range
 
 Date: 2026-12-20
-Status: accepted (the owner asked for the prototype's custom dates and volume range)
+Status: accepted (the owner asked for the prototype's custom dates and volume range); [0045](0045-price-yield-trading-chart.md) (approved 2027-01-02) keeps both on its new chart, where the range marks volume bars only
 
 ## Context
 

@@ -9,7 +9,7 @@ data-processing-service found that about one BSE close in ten already includes a
 
 ## Decision
 
-- `domain/yield.ts` gains `priceBasisText(yieldToMaturity)`: the fixed lines of LLD 4.2 ("Price basis"), chosen by the two enums; `null` for `CLEAN` or `null`. `ytmKeyFigure` returns it as `basis`; `BondPage` shows it under "Price of {date}". No arithmetic and no comparison of values (the module rules of decision 0017 apply).
+- `domain/yield.ts` gains `priceBasisText(basis, source)` (built by [0045](0045-price-yield-trading-chart.md)'s T9 for the chart's line, and reused here): the fixed lines of LLD 4.2 ("Price basis"), chosen by the two enums; `null` for `CLEAN` or `null`. `ytmKeyFigure` returns it as `basis`; `BondPage` shows it under "Price of {date}". No arithmetic and no comparison of values (the module rules of decision 0017 apply).
 - The lines are plain words (design review, 2026-12-22): "BSE price includes interest earned since the last payment (checked against BSE's reported trades)", "… (worked out from its price history)", and for a cumulative bond "BSE price includes interest built up since issue (cumulative bond)". `DIRTY` never comes with `DEFAULT`; `CLEAN` shows nothing, whatever its source.
 - The `ytm` info topic's text covers every basis and says "When we cannot tell, we assume it does not." (LLD 4.2); its example is unchanged.
 - The shape check requires the two new properties from W-1; a rollback reverts W-2 and W-1 before data-processing-service's D-4.

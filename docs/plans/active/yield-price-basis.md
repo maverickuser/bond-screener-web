@@ -16,7 +16,7 @@ Mirrored from the lead plan: G1 approved 2026-12-22; G2 approved 2026-12-22; G3 
 
 1. **W-0 Design documents** (`docs/yield-price-basis-web`): LLD, decision 0019, test IDs, this plan. After `bond-page-data`'s W-0.
 2. **W-1 Resync to 1.10.0**, after the lead plan's R-GATE and `bond-page-data`'s W-1: `scripts/sync_dps_openapi.sh`, regenerated types, view types and shape checks with `priceBasis` and `priceBasisSource`, fixtures (C-WEB-01, C-WEB-02), `make check-contracts DPS_DIR=<checkout>` as PR evidence. Renders nothing new. Rollback: revert W-2 and this PR before data-processing-service reverts its D-4.
-3. **W-2 Render**: `priceBasisText`, `ytmKeyFigure.basis`, the line in `BondPage`, the `ytm` topic text. U-WEB-47, U-WEB-48, I-WEB-27. Closes this plan (move to `docs/plans/completed/`, status file).
+3. **W-2 Render**: `ytmKeyFigure.basis`, the line in `BondPage`, the `ytm` topic text. It reuses `priceBasisText(basis, source)`, which T9 of the [bond trading chart plan](bond-trading-chart.md) builds in `domain/yield.ts`, so W-2 merges after that T9. U-WEB-47 (the `ytmKeyFigure` case), U-WEB-48, I-WEB-27. Closes this plan (move to `docs/plans/completed/`, status file).
 
 ## PRs
 

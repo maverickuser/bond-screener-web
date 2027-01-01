@@ -40,6 +40,8 @@ for (const theme of THEMES) {
     page,
     baseURL,
   }) => {
+    // Four axe runs over 50 rows pass the default 30 s in Firefox on a slow CI runner
+    test.setTimeout(90_000);
     await open(page, baseURL, theme);
     await expect(page.locator('.bond-row')).toHaveCount(50);
     await page.locator('.bond-row .row-toggle').first().click();
