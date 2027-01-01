@@ -1,0 +1,57 @@
+// A line pane of the trading chart (decision 0045): the close price or the yield to maturity, drawn
+// at the API's percentages as sent. The chart's table and day names carry its figures, so the
+// drawing itself is hidden from assistive technology.
+import { formatRupees } from '../domain/format';
+import { segmentPath } from '../domain/tradingChart';
+import type { ChartPaneView } from '../domain/viewTypes';
+import { yieldPercentText } from '../domain/yield';
+
+/** LINES are the two lines' fixed texts and how each words a tick's value, in full. */
+const LINES = {
+  price: { title: 'Close price', none: 'No price to show', tickText: formatRupees },
+  yield: {
+    title: 'Yield to maturity',
+    none: 'No yield to show',
+    tickText: (percent: number) => yieldPercentText({ percent }),
+  },
+} as const;
+
+/** LinePaneProps hold one line as sent, null when no day has a value. */
+export interface LinePaneProps {
+  readonly line: keyof typeof LINES;
+  readonly pane: ChartPaneView | null;
+}
+
+/** LinePane draws the ticks, one path per segment (so a gap stays a gap) and the end marker. */
+export function LinePane({ line, pane }: LinePaneProps) {
+  const { title, none, tickText } = LINES[line];
+  // The marker is a dot at the last point, drawn twice: a halo, then the line's colour
+  const end = pane === null ? '' : segmentPath({ dot: true, points: [pane.end] });
+  return (
+    <figure className="chart-pane">
+      <figcaption className="chart-title">{title}</figcaption>
+      {pane === null ? (
+        <p className="chart-scale">{none}</p>
+      ) : (
+        <div className={`chart-plot chart-plot-${line}`} aria-hidden="true">
+          {pane.ticks.map((tick) => (
+            <div key={tick.value} className="chart-tick" style={{ top: `${tick.yPercent}%` }}>
+              <span className="chart-tick-label">{tickText(tick.value)}</span>
+            </div>
+          ))}
+          <svg className="chart-line" viewBox="0 0 100 100" preserveAspectRatio="none">
+            {pane.segments.map((segment, index) => (
+              <path
+                key={index}
+                className={segment.dot ? 'chart-dot' : undefined}
+                d={segmentPath(segment)}
+              />
+            ))}
+            <path className="chart-end-halo" d={end} />
+            <path className="chart-end" d={end} />
+          </svg>
+        </div>
+      )}
+    </figure>
+  );
+}
