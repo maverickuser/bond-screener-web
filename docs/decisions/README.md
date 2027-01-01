@@ -33,6 +33,7 @@ File name: `NNNN-short-title.md`, numbered from `0001`. Each number is used once
 - [0042 — Text for "price basis unknown"](0042-price-basis-unknown-text.md)
 - [0043 — A compact top, compact phone rows, a one-sentence bond page and readable issuer names](0043-compact-top-phone-rows-and-readable-names.md)
 - [0044 — Send access logs to HyperDX](0044-access-logs-to-hyperdx.md)
+- [0045 — One price, yield and trading chart, drawn from the API's values](0045-price-yield-trading-chart.md)
 
 ## Template
 
