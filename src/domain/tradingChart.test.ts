@@ -166,13 +166,13 @@ describe('U-WEB-69 the price-basis line', () => {
 describe('U-WEB-74 a day’s readout and accessible name', () => {
   it('lists every value as sent, money in rupees', () => {
     expect(dayReadout(DAY)).toBe(
-      '24 Dec 2026: 1,25,000 bonds traded, ₹1,001.50, YTM 7.60%, 12 trades, turnover ₹12,51,87,500.00',
+      '24 Dec 2026: 1,25,000 bonds traded, price ₹1,001.50, YTM 7.60%, 12 trades, turnover ₹12,51,87,500.00',
     );
   });
 
   it('uses the singular for one bond and one trade', () => {
     expect(dayReadout({ ...DAY, units: 1, numberOfTrades: 1, turnover: 1001.5 })).toBe(
-      '24 Dec 2026: 1 bond traded, ₹1,001.50, YTM 7.60%, 1 trade, turnover ₹1,001.50',
+      '24 Dec 2026: 1 bond traded, price ₹1,001.50, YTM 7.60%, 1 trade, turnover ₹1,001.50',
     );
   });
 
@@ -242,9 +242,23 @@ describe('U-WEB-74 the size-filter line', () => {
     [null, ''],
   ])('words the range %o', (given, words) => {
     expect(sizeFilterText(COUNT, given)).toBe(
-      `12 of 40 traded days are within your range${words}; the others are outlined.`,
+      `12 of 40 traded days are within your range${words}; any others are outlined.`,
     );
   });
+
+  it.each([
+    [0, 40, '0 of 40 traded days are'],
+    [1, 40, '1 of 40 traded days is'],
+    [1, 1, '1 of 1 traded days is'],
+    [40, 40, '40 of 40 traded days are'],
+  ])(
+    'agrees with %s of %s days, and stays true when no day is outlined',
+    (inRange, tradedDays, words) => {
+      expect(sizeFilterText({ inRange, tradedDays }, range(100, null))).toBe(
+        `${words} within your range (at least 100); any others are outlined.`,
+      );
+    },
+  );
 
   it('is absent without a size filter', () => {
     expect(sizeFilterText(null, null)).toBeNull();

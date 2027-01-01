@@ -5,12 +5,7 @@
 import { issuerLabel } from './issuerNames';
 import { formatDate, formatRupees, NOT_ON_RECORD } from './format';
 import { daysAgoText } from './priceAge';
-import type {
-  PriceBasis,
-  PriceBasisSource,
-  YieldCompounding,
-  YieldReason,
-} from './enums';
+import type { PriceBasis, PriceBasisSource, YieldCompounding, YieldReason } from './enums';
 import type { BondDetailView, BondView, YieldFigureView } from './viewTypes';
 
 /** TWO_DECIMALS shows a percent with exactly two fraction digits, which the API already rounded to. */

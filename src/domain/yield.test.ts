@@ -1,12 +1,7 @@
 // U-WEB-36 to U-WEB-38 (decision 0017): the yield text. Percents are shown as the API sent them,
 // every reason has its text, and nothing is worked out from `value`.
 import { describe, expect, it } from 'vitest';
-import {
-  PRICE_BASIS_SOURCES,
-  YIELD_COMPOUNDINGS,
-  YIELD_REASONS,
-  type YieldReason,
-} from './enums';
+import { PRICE_BASIS_SOURCES, YIELD_COMPOUNDINGS, YIELD_REASONS, type YieldReason } from './enums';
 import type { BondDetailView, BondView, YieldFigureView } from './viewTypes';
 import {
   compoundingLabel,

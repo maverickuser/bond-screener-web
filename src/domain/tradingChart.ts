@@ -109,7 +109,7 @@ function readoutYield(ytm: ChartYieldView): string {
 }
 
 /**
- * dayReadout returns a day's figures in one line: "24 Dec 2026: 125 bonds traded, ₹1,001.50, YTM
+ * dayReadout returns a day's figures in one line: "24 Dec 2026: 125 bonds traded, price ₹1,001.50, YTM
  * 7.69%, 3 trades, turnover ₹1,25,187.50", or "24 Dec 2026: No trade". A value the API sent as null
  * is left out, never 0.
  */
@@ -120,7 +120,7 @@ export function dayReadout(day: ChartDayView): string {
   }
   const parts = [
     countText(day.units, 'bond traded', 'bonds traded'),
-    day.closePrice === null ? null : formatRupees(day.closePrice),
+    day.closePrice === null ? null : `price ${formatRupees(day.closePrice)}`,
     day.ytm === null ? null : readoutYield(day.ytm),
     day.numberOfTrades === null ? null : countText(day.numberOfTrades, 'trade', 'trades'),
     day.turnover === null ? null : `turnover ${formatRupees(day.turnover)}`,
@@ -195,9 +195,12 @@ export function sizeFilterText(
   sizeFilter: TradingChartView['sizeFilter'],
   range: VolumesView['range'],
 ): string | null {
-  return sizeFilter === null
-    ? null
-    : `${formatNumber(sizeFilter.inRange)} of ${formatNumber(sizeFilter.tradedDays)} traded days are within your range${rangeText(range)}; the others are outlined.`;
+  if (sizeFilter === null) {
+    return null;
+  }
+  const { inRange, tradedDays } = sizeFilter;
+  const verb = inRange === 1 ? 'is' : 'are';
+  return `${formatNumber(inRange)} of ${formatNumber(tradedDays)} traded days ${verb} within your range${rangeText(range)}; any others are outlined.`;
 }
 
 /**
