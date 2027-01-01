@@ -547,6 +547,8 @@ export interface VolumesView {
     readonly barCount: number;
   } | null;
   readonly statistics: LiquidityStatisticsView;
+  /** chart is null unless the bars are daily (decision 0045, since 1.18.0). */
+  readonly chart: TradingChartView | null;
 }
 
 /** NeighbourView is the bond before or after a bond in the list (decision 0018). */

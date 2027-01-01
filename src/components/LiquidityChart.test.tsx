@@ -40,6 +40,7 @@ const VOLUMES: VolumesView = {
     longestNoTradeDays: 18,
     lastTradedDay: '2026-11-27',
   },
+  chart: null,
 };
 
 /** required returns a value the test expects to exist, and fails the test when it does not. */

@@ -258,6 +258,95 @@ describe('C-WEB-02: checkFixtures', () => {
     );
   });
 
+  it('decision 0045: the volumes fixtures carry a chart that agrees with their bars, null for monthly bars only', async () => {
+    const files = (await readdir(FIXTURES)).filter((file) => file.startsWith('volumes'));
+    for (const file of files) {
+      const { bars, bucket, chart, totalUnits } = JSON.parse(
+        await readFile(join(FIXTURES, file), 'utf8'),
+      );
+      expect(chart === null, file).toBe(bucket !== 'DAY');
+      if (chart === null) {
+        continue;
+      }
+      expect(
+        chart.days.map((day) => [day.date, day.units]),
+        file,
+      ).toEqual(bars.map((bar) => [bar.firstDay, bar.units]));
+      expect(chart.tiles.bondsTraded.total, file).toBe(totalUnits);
+      const shown = (pane) => pane?.segments.flatMap(({ points }) => points.map((p) => p.xPercent));
+      const placed = (days) => (days.length === 0 ? undefined : days.map((day) => day.xPercent));
+      expect(shown(chart.price), file).toEqual(
+        placed(chart.days.filter((day) => day.closePrice !== null)),
+      );
+      expect(shown(chart.yield), file).toEqual(
+        placed(chart.days.filter((day) => typeof day.ytm?.percent === 'number')),
+      );
+      for (const figure of [chart.tiles.ytm, ...chart.days.map((day) => day.ytm)]) {
+        expect(figure === null || (figure.percent === null) === (figure.reason !== null)).toBe(
+          true,
+        );
+      }
+    }
+  });
+
+  it('decision 0045: the volumes fixtures cover the chart cases the trading chart draws', async () => {
+    const read = async (name) =>
+      JSON.parse(await readFile(join(FIXTURES, `volumes${name}.json`), 'utf8')).chart;
+    const traded = (chart) => chart.days.filter((day) => day.traded);
+
+    const threeMonths = await read('');
+    expect(threeMonths.yield.segments.some(({ dot }) => dot)).toBe(true);
+    expect(traded(threeMonths).some((day) => day.ytm.reason !== null)).toBe(true);
+    expect(traded(threeMonths).some((day) => day.closePrice === null)).toBe(true);
+    expect(
+      traded(threeMonths).some((day) => day.numberOfTrades === null && day.turnover === null),
+    ).toBe(true);
+    expect(threeMonths.days.some((day) => day.aboveCap)).toBe(true);
+
+    const everyDay = await read('-every-day');
+    expect(traded(everyDay)).toHaveLength(66);
+    expect(everyDay.price.segments).toHaveLength(1);
+    const ranked = everyDay.days.flatMap((day, index) => (day.topRank === null ? [] : [index]));
+    expect(ranked).toEqual([40, 41, 42]);
+
+    expect((await read('-hidden-yield')).tiles).toMatchObject({
+      lastPrice: { value: 998.25 },
+      ytm: { percent: null, reason: 'OUT_OF_RANGE', changeBps: null },
+    });
+    expect(await read('-no-close')).toMatchObject({
+      hasTrade: true,
+      tiles: { lastPrice: null, ytm: { reason: 'NO_PRICE' } },
+      price: null,
+      yield: null,
+    });
+    expect(await read('-not-traded')).toMatchObject({
+      hasTrade: false,
+      tiles: { bondsTraded: { typical: null }, daysTraded: { lastTradedDay: null }, ytm: null },
+      volume: { cap: null, typical: null },
+      price: null,
+    });
+    expect((await read('-size-filter')).sizeFilter).toEqual({ inRange: 18, tradedDays: 37 });
+
+    const issuer = await read('-issuer-3m');
+    expect(traded(issuer).length).toBeGreaterThan(0);
+    expect(issuer.tiles).toMatchObject({ lastPrice: null, ytm: null });
+    expect(issuer.days.every((day) => day.ytm === null && day.turnover === null)).toBe(true);
+
+    expect((await read('-6m')).days).toHaveLength(132);
+    const highPrice = await read('-6m-high-price');
+    expect(highPrice.days).toHaveLength(132);
+    expect(highPrice.tiles.lastPrice.value).toBe(1012345.67);
+    expect(highPrice).toMatchObject({ priceBasis: 'DIRTY', priceBasisSource: 'INFERRED' });
+
+    // A Monday right after a labelled Friday has no phone label; the last trade has no close
+    const thin = await read('-friday-monday');
+    const on = (date) => thin.days.find((day) => day.date === date);
+    expect(on('2026-09-04')).toMatchObject({ traded: true, phoneLabel: true });
+    expect(on('2026-09-07')).toMatchObject({ traded: true, phoneLabel: false });
+    expect(thin.tiles.lastPrice.date).toBe('2026-11-16');
+    expect(thin.tiles.daysTraded.lastTradedDay).toBe('2026-11-18');
+  });
+
   it('decision 0018: the position fixtures cover first, middle and not in the list', async () => {
     const read = async (file) => JSON.parse(await readFile(join(FIXTURES, file), 'utf8'));
     const [first, middle, out] = await Promise.all(
