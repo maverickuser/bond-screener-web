@@ -31,7 +31,7 @@ Rollback: revert T13 to T8, newest first, before the service's T5.
 |---|---|---|---|
 | T7 | `docs/bond-trading-chart-web` | [#75](https://github.com/maverickuser/bond-screener-web/pull/75) | merged (ebcb56d) |
 | T8 | `feat/bond-trading-chart-contract` | [#76](https://github.com/maverickuser/bond-screener-web/pull/76) | in review |
-| T9 | `feat/bond-trading-chart-text` | | planned |
+| T9 | `feat/bond-trading-chart-text` | | committed, not in review yet |
 | T10 | `feat/bond-trading-chart-panes` | | planned |
 | T11 | `feat/bond-trading-chart-interaction` | | planned |
 | T12 | `feat/bond-trading-chart-switch` | | planned |
@@ -48,3 +48,4 @@ In the lead plan.
 - 2027-01-02: T7 in review as [#75](https://github.com/maverickuser/bond-screener-web/pull/75); review gaps fixed (price-basis function moved into T9, empty and missing tile values, "outside your range" in names and table, status records).
 - 2027-01-02: T8 first half committed on `feat/bond-trading-chart-contract`: view types, shape check (U-WEB-68) and fixtures, checked against the service's draft of 1.18.0, plus a note on I-WEB-11's timeout, raised in #75. C-WEB-01's `ScreenerVolumes` comparisons fail until the resync, so it does not merge before T5 is live.
 - 2027-01-02: data-processing-service's T5 is live: a public GET of a bond's volumes answered 200 with `chart`. T8 second half built: the copy, types and view types are at 1.18.0.
+- 2027-01-02: T9 built on `feat/bond-trading-chart-text`, on T8's first half: the chart's text, `priceBasisText`, the arithmetic lint rule, the tiles, the price-basis line and the table. No page uses them yet. Their classes (`chart-tiles`, `chart-tile`, `chart-basis`, `chart-table`) have no styles yet; they need them before T12.

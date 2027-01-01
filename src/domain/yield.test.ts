@@ -1,11 +1,17 @@
 // U-WEB-36 to U-WEB-38 (decision 0017): the yield text. Percents are shown as the API sent them,
 // every reason has its text, and nothing is worked out from `value`.
 import { describe, expect, it } from 'vitest';
-import { YIELD_COMPOUNDINGS, YIELD_REASONS, type YieldReason } from './enums';
+import {
+  PRICE_BASIS_SOURCES,
+  YIELD_COMPOUNDINGS,
+  YIELD_REASONS,
+  type YieldReason,
+} from './enums';
 import type { BondDetailView, BondView, YieldFigureView } from './viewTypes';
 import {
   compoundingLabel,
   figureText,
+  priceBasisText,
   yieldDetailRows,
   yieldPercentText,
   reasonMarkName,
@@ -358,5 +364,30 @@ describe('U-WEB-55 the reason behind "Not applicable"', () => {
   it('marks an available record that sent no percent', () => {
     const key = ytmKeyFigure(detail({ ...AVAILABLE, xirr: none('CALCULATION_ERROR') }));
     expect(key).toMatchObject({ main: 'Not applicable', mark: { text: SENTENCE } });
+  });
+});
+
+describe('U-WEB-47 the price basis line', () => {
+  const INCLUDES = 'BSE price includes interest earned since the last payment';
+  const ACCRETED = 'BSE price includes interest built up since issue (cumulative bond)';
+
+  it('says how a price with interest was decided', () => {
+    expect(priceBasisText('DIRTY', 'SOURCE')).toBe(
+      `${INCLUDES} (checked against BSE's reported trades)`,
+    );
+    expect(priceBasisText('DIRTY', 'INFERRED')).toBe(
+      `${INCLUDES} (worked out from its price history)`,
+    );
+  });
+
+  it('leaves out how it was decided for a pair the API never sends', () => {
+    expect(priceBasisText('DIRTY', 'DEFAULT')).toBe(INCLUDES);
+    expect(priceBasisText('DIRTY', null)).toBe(INCLUDES);
+  });
+
+  it.each([...PRICE_BASIS_SOURCES, null])('ignores the source %s for other bases', (source) => {
+    expect(priceBasisText('ACCRETED', source)).toBe(ACCRETED);
+    expect(priceBasisText('CLEAN', source)).toBeNull();
+    expect(priceBasisText(null, source)).toBeNull();
   });
 });

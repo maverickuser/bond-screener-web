@@ -53,6 +53,17 @@ const WHOLE_OR_MONEY = new Intl.NumberFormat('en-IN', {
   trailingZeroDisplay: 'stripIfInteger',
 });
 
+/** SIGNED is EXACT_NUMBER with a sign on every value but 0. */
+const SIGNED = new Intl.NumberFormat('en-IN', {
+  maximumFractionDigits: 100,
+  signDisplay: 'exceptZero',
+});
+
+/** formatChange returns a change as sent with its sign: "+1.25", "−0.5" with the typographic minus, or "0". */
+export function formatChange(change: number): string {
+  return SIGNED.format(`${change}`).replace('-', '\u2212');
+}
+
 /** formatRupees returns an amount in rupees as "₹1,14,200.50", or "Not on record". */
 export function formatRupees(value: number | null): string {
   return value === null ? NOT_ON_RECORD : `₹${MONEY.format(`${value}`)}`;

@@ -2,6 +2,7 @@
 // and values shown with the fraction digits sent (AC-8, AC-13). The no-label guard is in scripts/.
 import { describe, expect, it } from 'vitest';
 import {
+  formatChange,
   formatDate,
   formatFaceValue,
   formatNumber,
@@ -103,5 +104,17 @@ describe('formatRatedAOrBetter', () => {
     [0, 0, null],
   ])('shows %s matching with %s rated A or better as %s', (matching, ratedAOrBetter, text) => {
     expect(formatRatedAOrBetter({ matching, ratedAOrBetter })).toBe(text);
+  });
+});
+
+describe('formatChange', () => {
+  it.each<[number, string]>([
+    [1.25, '+1.25'],
+    [-0.5, '−0.5'],
+    [0, '0'],
+    [-0, '0'],
+    [1234.5, '+1,234.5'],
+  ])('shows a change of %s as %s', (change, text) => {
+    expect(formatChange(change)).toBe(text);
   });
 });
