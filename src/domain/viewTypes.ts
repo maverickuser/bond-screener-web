@@ -405,6 +405,122 @@ export interface LiquidityStatisticsView {
   readonly lastTradedDay: IsoDate | null;
 }
 
+/** ChartYieldView is a day's yield to maturity; percent is null exactly when a reason hides it. */
+export interface ChartYieldView {
+  readonly percent: number | null;
+  readonly reason: YieldReason | null;
+}
+
+/**
+ * ChartDayView is one BSE market day of the trading chart (ScreenerChartDay, decision 0045). Its
+ * positions are percentages of the plot, used as sent. closePrice, ytm, numberOfTrades and turnover
+ * are null on a day without a trade and on every day of the ISSUER scope.
+ */
+export interface ChartDayView {
+  readonly date: IsoDate;
+  readonly xPercent: number;
+  readonly tooltipAlign: 'START' | 'MIDDLE' | 'END';
+  /** labelRow is the row of the day's date label; null without one. */
+  readonly labelRow: 'TOP' | 'BOTTOM' | null;
+  readonly phoneLabel: boolean;
+  /** monthLabel starts at the day (START) or ends at the plot's right edge (END); null without one. */
+  readonly monthLabel: 'START' | 'END' | null;
+  readonly phoneMonthLabel: 'START' | 'END' | null;
+  readonly traded: boolean;
+  readonly units: number;
+  readonly barHeightPercent: number;
+  readonly aboveCap: boolean;
+  /** topRank is set on the three above-cap days with the most units, 1 the largest. */
+  readonly topRank: 1 | 2 | 3 | null;
+  /** outsideRange is null without a size filter and on a day without a trade. */
+  readonly outsideRange: boolean | null;
+  readonly closePrice: number | null;
+  readonly ytm: ChartYieldView | null;
+  readonly numberOfTrades: number | null;
+  /** turnover is in rupees; null when not recorded, never 0 for missing. */
+  readonly turnover: number | null;
+}
+
+/** ChartPointView is a point of a line pane, in percent from its left and top edges. */
+export interface ChartPointView {
+  readonly xPercent: number;
+  readonly yPercent: number;
+}
+
+/** ChartTickView is one labelled value of a line pane's scale. */
+export interface ChartTickView {
+  readonly value: number;
+  readonly yPercent: number;
+}
+
+/** ChartSegmentView is a run of consecutive days with a value; dot says the run has one point. */
+export interface ChartSegmentView {
+  readonly dot: boolean;
+  readonly points: readonly ChartPointView[];
+}
+
+/** ChartPaneView is the price or yield line (ScreenerChartPane); end is the last point drawn. */
+export interface ChartPaneView {
+  readonly ticks: readonly ChartTickView[];
+  readonly segments: readonly ChartSegmentView[];
+  readonly end: ChartPointView;
+}
+
+/** ChartLastPriceView is the last close in the window and its change from the first, since `since`. */
+export interface ChartLastPriceView {
+  readonly value: number;
+  readonly date: IsoDate;
+  readonly changePercent: number | null;
+  readonly since: IsoDate | null;
+}
+
+/** ChartYtmTileView is the latest traded day's yield and its change in basis points since `since`. */
+export interface ChartYtmTileView extends ChartYieldView {
+  readonly date: IsoDate;
+  readonly changeBps: number | null;
+  readonly since: IsoDate | null;
+}
+
+/** ChartTilesView are the figures above the trading chart. */
+export interface ChartTilesView {
+  readonly bondsTraded: { readonly total: number; readonly typical: number | null };
+  readonly daysTraded: {
+    readonly traded: number;
+    readonly marketDays: number;
+    readonly lastTradedDay: IsoDate | null;
+  };
+  /** lastPrice is null when no traded day has a close, and for the ISSUER scope. */
+  readonly lastPrice: ChartLastPriceView | null;
+  /** ytm is null in a window without a trade, and for the ISSUER scope. */
+  readonly ytm: ChartYtmTileView | null;
+}
+
+/**
+ * TradingChartView is the price, yield and trading chart of a daily volume series
+ * (ScreenerTradingChart, decision 0045, since read OpenAPI 1.18.0). The API works out every value,
+ * position and flag; the site draws them as sent.
+ */
+export interface TradingChartView {
+  readonly hasTrade: boolean;
+  /** slotPercent is the width of one day's column; 0 without a market day. */
+  readonly slotPercent: number;
+  /** days are the window's market days, oldest first. */
+  readonly days: readonly ChartDayView[];
+  readonly tiles: ChartTilesView;
+  /** volume.cap is the units at the top of the scale; null, like typical, without a traded day. */
+  readonly volume: {
+    readonly cap: number | null;
+    readonly typical: { readonly units: number; readonly heightPercent: number } | null;
+  };
+  /** price and yield are null when no day has a value. */
+  readonly price: ChartPaneView | null;
+  readonly yield: ChartPaneView | null;
+  readonly priceBasis: PriceBasis | null;
+  readonly priceBasisSource: PriceBasisSource | null;
+  /** sizeFilter counts the traded days inside the reader's size range; null without one. */
+  readonly sizeFilter: { readonly inRange: number; readonly tradedDays: number } | null;
+}
+
 /** VolumesView is the body of GET /v1/screener/bonds/{isin}/volumes (DPS decision 0015). */
 export interface VolumesView {
   readonly latestTradeDate: IsoDate;
