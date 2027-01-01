@@ -1,7 +1,7 @@
 # 0007 — The bond page's liquidity chart
 
 Date: 2026-12-18
-Status: accepted
+Status: accepted; the chart is replaced by [0045](0045-price-yield-trading-chart.md) (approved 2027-01-02), and stays live until that plan's W-3
 
 ## Context
 
