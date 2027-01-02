@@ -4,7 +4,7 @@ Factual record of what is built, verified and deployed against the [bond screene
 
 Rules: a PR link is added only when the PR exists. `State` is one of `not started`, `committed`, `in review`, `merged`. `Verified checks` lists what actually ran and passed, and where. Planned or mocked work is never marked deployed or live-tested.
 
-Last updated: 2027-01-02 (the chart's dots over its tick labels and a dashed line across gaps, decision 0047, on `fix/chart-label-over-dot`, not deployed yet)
+Last updated: 2027-01-02 (a site icon, on `fix/site-icon`, not deployed yet; before it, the chart's dots over its tick labels and a dashed line across gaps, decision 0047, deployed)
 
 | Task | Stack | Branch | State | PR link | Verified checks | Notes |
 |---|---|---|---|---|---|---|
