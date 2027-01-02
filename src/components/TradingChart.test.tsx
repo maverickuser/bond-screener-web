@@ -105,9 +105,11 @@ describe('U-WEB-71: selecting a day', () => {
     expect(cursors.map((cursor) => cursor.style.left)).toEqual(
       Array.from({ length: 3 }, () => `${day.xPercent}%`),
     );
+    expect(cursors.every((cursor) => cursor.getAttribute('aria-hidden') === 'true')).toBe(true);
     const tooltip = required(container.querySelector<HTMLElement>('.chart-tooltip'));
     const { date, main, details } = dayTooltip(day);
     expect(tooltip.textContent).toBe(`${date}${main}${details}`);
+    expect(tooltip.getAttribute('aria-hidden')).toBe('true');
     expect(tooltip.style.left).toBe(`${day.xPercent}%`);
     expect(tooltip.style.bottom).toBe(`${day.barHeightPercent}%`);
     expect(tooltip.className).toContain(`chart-align-${day.tooltipAlign.toLowerCase()}`);
@@ -359,6 +361,19 @@ describe('U-WEB-72: the issuer scope and the states', () => {
   });
 });
 
+describe('U-WEB-72: a failed call after an answer', () => {
+  it('says so and offers Try again above the chart it keeps', () => {
+    const { container, onRetry } = renderChart(answerOf(everyDay), { status: 'error' });
+    const alert = screen.getByRole('alert');
+    expect(alert.textContent).toContain('The chart could not be loaded.');
+    expect(columns()).toHaveLength(66);
+    const panes = required(container.querySelector('.chart-panes'));
+    expect(alert.compareDocumentPosition(panes)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+    fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
+    expect(onRetry).toHaveBeenCalledOnce();
+  });
+});
+
 describe('U-WEB-73: periods, whose trading and More filters', () => {
   /** periods returns the period buttons. */
   function periods(): HTMLElement[] {
@@ -384,6 +399,11 @@ describe('U-WEB-73: periods, whose trading and More filters', () => {
     expect(periods().filter((b) => b.getAttribute('aria-pressed') === 'true')).toEqual([]);
     fireEvent.click(screen.getByRole('button', { name: '3M' }));
     expect(onChange.mock.calls).toEqual([[{ ...query, period: '3M', from: '', to: '' }]]);
+  });
+
+  it('presses no period with only an own end date', () => {
+    renderChart(answerOf(everyDay), { query: { ...DEFAULT_CHART, to: '2026-10-01' } });
+    expect(periods().filter((b) => b.getAttribute('aria-pressed') === 'true')).toEqual([]);
   });
 
   it('asks for nothing when the period shown is pressed again', () => {
