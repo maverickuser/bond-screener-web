@@ -8,6 +8,8 @@ import {
   chartTiles,
   dayName,
   dayReadout,
+  gapNote,
+  gapPaths,
   segmentPath,
   sizeFilterText,
 } from './tradingChart';
@@ -292,5 +294,32 @@ describe('U-WEB-74 a segment’s path', () => {
   it('draws a pane’s end marker as a dot', () => {
     const end = { xPercent: 99.24, yPercent: 41.18 };
     expect(segmentPath({ dot: true, points: [end] })).toBe('M 99.24 41.18 h0');
+  });
+});
+
+describe('gaps in a line', () => {
+  const at = (xPercent: number, yPercent: number) => ({ xPercent, yPercent });
+  const run = { dot: false, points: [at(1, 2), at(3, 4)] };
+  const lone = { dot: true, points: [at(50, 60)] };
+  const pane = (segments: (typeof run)[]) => ({ ticks: [], segments, end: at(99, 9) });
+
+  it('joins each segment’s last point to the next one’s first, as sent', () => {
+    expect(gapPaths([run, lone, run])).toEqual(['M 3 4 L 50 60', 'M 50 60 L 1 2']);
+    expect(gapPaths([run])).toEqual([]);
+    expect(gapPaths([])).toEqual([]);
+  });
+
+  it('draws nothing to or from a segment without points', () => {
+    expect(gapPaths([run, { dot: false, points: [] }, run])).toEqual([]);
+  });
+
+  it('explains the dashed line only when a line of the bond has a gap', () => {
+    const note =
+      'Dashed line: days with no price or yield, usually because the bond did not trade.';
+    expect(gapNote({ price: pane([run, lone]), yield: null }, 'BOND')).toBe(note);
+    expect(gapNote({ price: pane([run]), yield: pane([run, lone]) }, 'BOND')).toBe(note);
+    expect(gapNote({ price: pane([run]), yield: pane([run]) }, 'BOND')).toBeNull();
+    expect(gapNote({ price: null, yield: null }, 'BOND')).toBeNull();
+    expect(gapNote({ price: pane([run, lone]), yield: null }, 'ISSUER')).toBeNull();
   });
 });

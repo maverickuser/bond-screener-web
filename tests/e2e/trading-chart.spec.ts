@@ -143,6 +143,72 @@ test('I-WEB-38: the issuer choice asks for the issuer and shows two tiles and th
   expect(volumeQueries(traffic)).toEqual(['', 'scope=ISSUER']);
 });
 
+test('I-WEB-38: a lone day behind a tick label still shows its dot, and a dashed line crosses the gap', async ({
+  page,
+  baseURL,
+}) => {
+  // As on the live site on 2027-01-02: two trades, the first at the top price label on a phone
+  const first = { xPercent: 16, yPercent: 7 };
+  const last = { xPercent: 27.4, yPercent: 93 };
+  const price = {
+    ...everyDay.chart.price,
+    segments: [first, last].map((point) => ({ dot: true, points: [point] })),
+    ticks: [
+      { value: 960.07, yPercent: 88 },
+      { value: 1077.93, yPercent: 12 },
+    ],
+    end: last,
+  };
+  const body = { ...everyDay, chart: { ...everyDay.chart, price } };
+  await page.setViewportSize({ width: 390, height: 900 });
+  const { chart } = await openChart(page, baseURL, 'page', answering(body));
+  // The two days are joined by a dashed line, which the note explains (decision 0047)
+  await expect(chart.locator('.chart-plot-price .chart-gap')).toHaveAttribute(
+    'd',
+    'M 16 7 L 27.4 93',
+  );
+  await expect(chart.locator('.chart-gap-note')).toHaveText(
+    'Dashed line: days with no price or yield, usually because the bond did not trade.',
+  );
+  const plot = chart.locator('.chart-plot-price');
+  await plot.scrollIntoViewIfNeeded();
+  const at = await plot.evaluate((node, { xPercent, yPercent }) => {
+    const box = node.getBoundingClientRect();
+    const label = [...node.querySelectorAll('.chart-tick-label')].at(-1)?.getBoundingClientRect();
+    const x = box.left + (box.width * xPercent) / 100;
+    const y = box.top + (box.height * yPercent) / 100;
+    const behind =
+      label !== undefined && x > label.left && x < label.right && y > label.top && y < label.bottom;
+    return { x, y, behind };
+  }, first);
+  expect(at.behind).toBe(true);
+
+  // The colour painted at the dot's centre is the line's, not the label's or its halo's
+  const png = await page.screenshot({
+    clip: { x: Math.round(at.x) - 1, y: Math.round(at.y) - 1, width: 2, height: 2 },
+  });
+  const colours = await plot.evaluate(
+    async (node, bytes) => {
+      const context = new OffscreenCanvas(1, 1).getContext('2d');
+      const path = node.querySelector('.chart-dot');
+      if (context === null || path === null) {
+        return null;
+      }
+      const image = await createImageBitmap(new Blob([new Uint8Array(bytes)]));
+      context.drawImage(image, 0, 0, 1, 1);
+      const painted = [...context.getImageData(0, 0, 1, 1).data];
+      context.fillStyle = getComputedStyle(path).stroke;
+      context.fillRect(0, 0, 1, 1);
+      return { painted, line: [...context.getImageData(0, 0, 1, 1).data] };
+    },
+    [...png],
+  );
+  expect(colours).not.toBeNull();
+  colours?.line.forEach((value, index) => {
+    expect(Math.abs((colours.painted[index] ?? 0) - value)).toBeLessThanOrEqual(12);
+  });
+});
+
 for (const place of PLACES) {
   test(`I-WEB-39: a day is read by hover or tap, under a tick label too, and by keyboard, on the ${place}`, async ({
     page,

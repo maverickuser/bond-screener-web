@@ -4,7 +4,7 @@
 import { useId, useRef, useState } from 'react';
 import { TRADING_CHART_PERIODS, type ChartQuery } from '../domain/chartQuery';
 import { formatNumber } from '../domain/format';
-import { dayReadout, sizeFilterText } from '../domain/tradingChart';
+import { dayReadout, gapNote, sizeFilterText } from '../domain/tradingChart';
 import type { IsoDate, TradingChartView, VolumesView } from '../domain/viewTypes';
 import { ChartFilters } from './ChartFilters';
 import { LinePane } from './LinePane';
@@ -95,6 +95,7 @@ function ChartPanes({ chart, volumes }: { chart: TradingChartView; volumes: Volu
   const selected = days.find((day) => day.date === selectedDate) ?? null;
   const shown = selected ?? days.at(-1);
   const selection = { days, slotPercent, selected, onSelect: setSelectedDate };
+  const note = gapNote(chart, volumes.scope);
   const sizeFilter = sizeFilterText(chart.sizeFilter, volumes.range);
   return (
     <>
@@ -110,6 +111,7 @@ function ChartPanes({ chart, volumes }: { chart: TradingChartView; volumes: Volu
         )}
         <VolumePane volume={chart.volume} {...selection} />
       </div>
+      {note !== null && <p className="chart-gap-note">{note}</p>}
       <PriceBasisLine chart={chart} scope={volumes.scope} />
       {sizeFilter !== null && <p className="chart-size-filter">{sizeFilter}</p>}
       <TradingChartTable chart={chart} scope={volumes.scope} />

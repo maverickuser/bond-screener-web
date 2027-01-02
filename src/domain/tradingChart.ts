@@ -226,6 +226,33 @@ export function segmentPath(segment: ChartSegmentView): string {
   return segment.dot ? `M ${points} h0` : `M ${points}`;
 }
 
+/**
+ * gapPaths returns the path across each gap of a line: from a segment's last point to the next one's
+ * first, both as sent (decision 0047).
+ */
+export function gapPaths(segments: readonly ChartSegmentView[]): string[] {
+  return segments.slice(1).flatMap((next, index) => {
+    const from = [...(segments[index]?.points ?? [])].pop();
+    const to = next.points[0];
+    return from === undefined || to === undefined
+      ? []
+      : [segmentPath({ dot: false, points: [from, to] })];
+  });
+}
+
+/** GAP_NOTE explains the dashed line: its days have no value, so it is not a price or a yield. */
+const GAP_NOTE =
+  'Dashed line: days with no price or yield, usually because the bond did not trade.';
+
+/** gapNote returns GAP_NOTE when a line of the bond's chart crosses a gap, or null. */
+export function gapNote(
+  chart: Pick<TradingChartView, 'price' | 'yield'>,
+  scope: VolumeScope,
+): string | null {
+  const lines = scope === 'ISSUER' ? [] : [chart.price, chart.yield];
+  return lines.some((pane) => pane !== null && pane.segments.length > 1) ? GAP_NOTE : null;
+}
+
 /** DayTooltip is the chosen day's figures as the tooltip's three lines; details can be empty. */
 export interface DayTooltip {
   readonly date: string;
