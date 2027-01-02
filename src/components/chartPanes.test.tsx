@@ -96,6 +96,13 @@ describe('LinePane', () => {
     expect(new Set(pane.segments.map((segment) => segment.dot))).toEqual(new Set([true, false]));
   });
 
+  it('hides the drawing, which the table and day names word, but not the title', () => {
+    const pane = paneOf(CHARTS.withGaps.price);
+    const { container } = render(<LinePane line="price" pane={pane} />);
+    expect(container.querySelector('.chart-plot')?.getAttribute('aria-hidden')).toBe('true');
+    expect(screen.getByText('Close price').closest('[aria-hidden]')).toBeNull();
+  });
+
   it('labels each tick at its yPercent, a price in full', () => {
     const pane = paneOf(CHARTS.highPrice.price);
     const { container } = render(<LinePane line="price" pane={pane} />);
@@ -182,6 +189,16 @@ describe('VolumePane', () => {
       ['▲1.2M', 'chart-top chart-top-1 chart-align-middle', '62.88%'],
       ['▲22K', 'chart-top chart-top-2 chart-align-middle', '64.39%'],
     ]);
+  });
+
+  it('hides the top labels and both sets of dates from assistive technology, but not the title', () => {
+    const { days, volume } = CHARTS.everyDay;
+    const container = renderVolume(days, volume);
+    const hidden = (selector: string) =>
+      all(container, selector).map((element) => element.getAttribute('aria-hidden'));
+    expect(hidden('.chart-top')).toEqual(['true', 'true', 'true']);
+    expect(hidden('.chart-dates')).toEqual(['true', 'true']);
+    expect(container.querySelector('figcaption')?.closest('[aria-hidden]')).toBeNull();
   });
 
   it('aligns a top label at either edge inwards, as the API says', () => {

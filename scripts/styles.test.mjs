@@ -491,6 +491,38 @@ describe('trading chart panes (decision 0045)', () => {
     expect(rulesFor('.chart-bar')).toContain('min-height: 2px;');
   });
 
+  it('draws a lone day and the end marker as dots larger than the line, the marker on a halo', () => {
+    expect(rulesFor('.chart-line path')).toContain('stroke-width: 2px;');
+    expect(rulesFor('.chart-line .chart-dot')).toContain('stroke-width: 5px;');
+    expect(rulesFor('.chart-line .chart-end')).toContain('stroke-width: 8px;');
+    expect(rulesFor('.chart-line .chart-end-halo')).toContain('stroke-width: 12px;');
+  });
+
+  it('centres columns, dates and middle labels on their day, and ends an END label at it', () => {
+    for (const centred of ['.chart-day', '.chart-date', '.chart-align-middle']) {
+      expect(rulesFor(centred), centred).toContain('transform: translateX(-50%);');
+    }
+    expect(rulesFor('.chart-align-end')).toContain('transform: translateX(-100%);');
+  });
+
+  it('gives every pane the full width of the shared box, so a day has one x position', () => {
+    expect(rulesFor('.chart-line')).toMatch(/(?:^|\s)width: 100%;/);
+    // Any other property could move or narrow one pane; rules inside media queries count too
+    const allowed = ['position', 'height', 'margin', 'margin-top', 'border-bottom'];
+    const panes = [...CSS.matchAll(/([^{}]+)\{([^{}]*)\}/g)].filter(([, head]) =>
+      /\.chart-(?:pane|plot(?:-\w+)?)\s*(?:,|$)/.test(head.trim()),
+    );
+    expect(panes.length).toBeGreaterThanOrEqual(4);
+    for (const [, head, body] of panes) {
+      for (const [, property, value] of body.matchAll(/([\w-]+):\s*([^;]+);/g)) {
+        expect(allowed, `${head.trim()} sets ${property}`).toContain(property);
+        if (property === 'margin') {
+          expect(value, `${head.trim()} has no side margin`).toMatch(/^0(?: 0 \S+)?$/);
+        }
+      }
+    }
+  });
+
   it('outlines bars outside the range without changing their fill', () => {
     expect(rulesFor('.chart-bar-outside').trim()).toBe('outline: 1px dashed var(--text);');
   });
