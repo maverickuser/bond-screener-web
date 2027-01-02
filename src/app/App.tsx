@@ -47,7 +47,7 @@ function landingOf(deps: AppDeps): Landing {
   const preferences = loadPreferences(deps.store);
   const { grouped, volumePeriod } = preferences;
   return {
-    inputs: { filters, sort, volumePeriod, grouped, issuerSearch: '' },
+    inputs: { filters, sort, volumePeriod, grouped },
     preferences,
     writer: createUrlWriter(deps.history, deps.timers),
   };
@@ -256,15 +256,7 @@ function Screener({ deps, lifecycle, landing }: ScreenerProps) {
           options={toolbar}
         />
       }
-      rail={
-        <FilterRail
-          filters={inputs.filters}
-          facets={facets.data}
-          issuerSearch={inputs.issuerSearch}
-          onIssuerSearchChange={lifecycle.setIssuerSearch}
-          onChange={changeFilters}
-        />
-      }
+      rail={<FilterRail filters={inputs.filters} facets={facets.data} onChange={changeFilters} />}
       results={
         <section
           className="results-area"

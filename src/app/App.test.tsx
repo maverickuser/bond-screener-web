@@ -574,20 +574,6 @@ describe('App: filters, sort and the URL (LLD 3.3)', () => {
     await flush(QUERY_DEBOUNCE_MS);
     expect(client.calls).toHaveLength(6);
   });
-
-  it('issuer search in the rail sends only a facets call with the text', async () => {
-    await loaded();
-    fireEvent.change(screen.getByRole('searchbox', { name: 'Find an issuer' }), {
-      target: { value: 'pow' },
-    });
-    await flush(QUERY_DEBOUNCE_MS);
-
-    expect(client.kinds()).toEqual(['bonds', 'facets', 'facets']);
-    expect(client.last('facets').request).toMatchObject({ issuerSearch: 'pow' });
-    expect(screen.getByRole<HTMLInputElement>('searchbox', { name: 'Find an issuer' }).value).toBe(
-      'pow',
-    );
-  });
 });
 
 describe('App: preferences and layout (AC-12, AC-18, AC-19)', () => {
@@ -730,17 +716,21 @@ describe('App: list states (AC-15, AC-16)', () => {
     expect(history.current).toBe('');
   });
 
-  it('a failed issuer search shows the error while the rows stay', async () => {
+  it('counts that fail alone show the error with Retry while the rows stay', async () => {
     await loaded();
-    fireEvent.change(screen.getByRole('searchbox', { name: 'Find an issuer' }), {
-      target: { value: 'pow' },
+    fireEvent.click(screen.getByRole('button', { name: 'Pays monthly' }));
+    await flush(QUERY_DEBOUNCE_MS);
+    fireEvent.change(screen.getByRole('combobox', { name: 'Sort by' }), {
+      target: { value: 'coupon' },
     });
     await flush(QUERY_DEBOUNCE_MS);
+    await answer('bonds', page(['C']));
     client.last('facets').reject(new ApiError('server', 500));
     await flush();
 
     expect(screen.getByRole('alert')).toBeTruthy();
-    expect(shownIsins()).toEqual(['A', 'B']);
+    expect(screen.getByRole('button', { name: 'Retry' })).toBeTruthy();
+    expect(shownIsins()).toEqual(['C']);
   });
 
   it('an empty list shows the empty state, with suggestions only while facets are loaded', async () => {
@@ -749,18 +739,14 @@ describe('App: list states (AC-15, AC-16)', () => {
     await flush();
     await answer('bonds', page([]));
     const none = facets(0);
+    expect(screen.getByRole('heading', { name: 'No bonds match all of these' })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: /^Remove ‘Rating AAA’/ })).toBeNull();
     await answer('facets', {
       ...none,
       groups: { ...none.groups, ratingGrade: [{ value: 'AA', count: 7 }] },
     });
     expect(screen.getByRole('heading', { name: 'No bonds match all of these' })).toBeTruthy();
     expect(screen.getByRole('button', { name: /^Remove ‘Rating AAA’/ })).toBeTruthy();
-
-    fireEvent.change(screen.getByRole('searchbox', { name: 'Find an issuer' }), {
-      target: { value: 'pow' },
-    });
-    expect(screen.getByRole('heading', { name: 'No bonds match all of these' })).toBeTruthy();
-    expect(screen.queryByRole('button', { name: /^Remove ‘Rating AAA’/ })).toBeNull();
   });
 });
 

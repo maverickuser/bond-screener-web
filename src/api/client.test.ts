@@ -257,8 +257,8 @@ const bondsRequest: BondsRequest = {
   mode: { kind: 'groups' },
 };
 
-/** facetsRequest is a facets request with an issuer search. */
-const facetsRequest: FacetsRequest = { filters: emptyFilters(), issuerSearch: 'tata' };
+/** facetsRequest is a facets request with a search. */
+const facetsRequest: FacetsRequest = { filters: { ...emptyFilters(), q: 'tata' } };
 
 /** Call is one recorded fetch call. */
 interface Call {
@@ -364,10 +364,10 @@ describe('HttpScreenerClient requests', () => {
     expect(timers.pending()).toBe(0);
   });
 
-  it('gets facets with the filters and issuerSearch only', async () => {
+  it('gets facets with the filters only', async () => {
     const { client, calls } = clientAnswering(() => json(facetsBody()));
     await expect(client.getFacets(facetsRequest, signal())).resolves.toEqual(facetsBody());
-    expect(calls[0]?.url).toBe('/v1/screener/facets?issuerSearch=tata');
+    expect(calls[0]?.url).toBe('/v1/screener/facets?q=tata');
     expect(calls[0]?.init.credentials).toBe('omit');
   });
 

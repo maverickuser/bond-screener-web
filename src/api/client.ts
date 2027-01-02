@@ -81,7 +81,7 @@ export class HttpScreenerClient implements ScreenerClient {
     return this.getJson(bondsUrl(request), signal, isBondPage);
   }
 
-  /** getFacets calls GET /v1/screener/facets with the filters and issuerSearch only. */
+  /** getFacets calls GET /v1/screener/facets with the filters only. */
   getFacets(request: FacetsRequest, signal: AbortSignal): Promise<FacetsView> {
     return this.getJson(facetsUrl(request), signal, isFacets);
   }

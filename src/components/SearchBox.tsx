@@ -32,7 +32,7 @@ export interface SearchBoxProps {
 /**
  * SearchBox renders the search input, which refuses text past MAX_SEARCH_LENGTH, and the issuers
  * whose names (as sent or as shown) contain the typed text (trimmed, ignoring case), not yet selected, in the facets' order. With
- * MAX_ISSUERS selected, suggestions are disabled.
+ * MAX_ISSUERS selected, suggestions are disabled and a note says why.
  */
 export function SearchBox({
   filters,
@@ -87,6 +87,9 @@ export function SearchBox({
             </li>
           ))}
         </ul>
+      )}
+      {full && suggestions.length > 0 && (
+        <p className="chip-note">{`At most ${MAX_ISSUERS} issuers can be selected.`}</p>
       )}
     </span>
   );

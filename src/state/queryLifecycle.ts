@@ -1,6 +1,6 @@
 // The query lifecycle (LLD 4.1, AC-3, AC-16): changes are debounced 250 ms, then the changed calls
 // are sent (bonds page 1 and facets in parallel for a filter change, bonds only for sort, period and
-// grouping, facets only for issuer search). Superseded calls are aborted and their responses
+// grouping). Superseded calls are aborted and their responses
 // discarded; 429/503 and network errors are retried through withRetries while the state says
 // "retrying"; paging, group expansion and each further page of a group are one bonds call each.
 // Framework-free: app subscribes.
@@ -25,8 +25,6 @@ export interface QueryInputs {
   readonly volumePeriod: VolumePeriod;
   /** grouped lists one row per issuer (`groupBy=issuer`). */
   readonly grouped: boolean;
-  /** issuerSearch narrows the facets' issuers list; empty sends none. */
-  readonly issuerSearch: string;
 }
 
 /** RetryReason says why a call is being retried: busy (429 or 503) or a network error. */
@@ -91,7 +89,6 @@ export interface QueryLifecycle {
   setSort(sort: ScreenerSort): void;
   setVolumePeriod(volumePeriod: VolumePeriod): void;
   setGrouped(grouped: boolean): void;
-  setIssuerSearch(issuerSearch: string): void;
   /** loadMore requests the next page when the list is loaded, has a nextToken and no page call runs; it is also the page Retry. */
   loadMore(): void;
   /** retry resends the failed bonds and facets calls. */
@@ -307,8 +304,7 @@ export function createQueryLifecycle(deps: LifecycleDeps, initial: QueryInputs):
   const sendFacets = (query: Query): void => {
     markFacetsLoading();
     queries.set('facets', query);
-    const { filters, issuerSearch } = state.inputs;
-    const request = issuerSearch === '' ? { filters } : { filters, issuerSearch };
+    const request = { filters: state.inputs.filters };
     send(
       'facets',
       (signal) => client.getFacets(request, signal),
@@ -334,15 +330,13 @@ export function createQueryLifecycle(deps: LifecycleDeps, initial: QueryInputs):
   };
 
   /**
-   * change applies `inputs` and restarts the debounce. The affected results are marked loading and
+   * change applies `inputs` and restarts the debounce. The bonds, and with `facets` the counts, are marked loading and
    * their calls aborted at once, so an earlier result is never shown as current (AC-16).
    */
-  const change = (inputs: Partial<QueryInputs>, bonds: boolean, facets: boolean): void => {
+  const change = (inputs: Partial<QueryInputs>, facets = false): void => {
     update({ inputs: { ...state.inputs, ...inputs } });
-    if (bonds) {
-      dirty.bonds = true;
-      markBondsLoading();
-    }
+    dirty.bonds = true;
+    markBondsLoading();
     if (facets) {
       dirty.facets = true;
       markFacetsLoading();
@@ -463,11 +457,10 @@ export function createQueryLifecycle(deps: LifecycleDeps, initial: QueryInputs):
       }
       flush();
     }),
-    setFilters: live((filters: ScreenerFilters) => change({ filters }, true, true)),
-    setSort: live((sort: ScreenerSort) => change({ sort }, true, false)),
-    setVolumePeriod: live((volumePeriod: VolumePeriod) => change({ volumePeriod }, true, false)),
-    setGrouped: live((grouped: boolean) => change({ grouped }, true, false)),
-    setIssuerSearch: live((issuerSearch: string) => change({ issuerSearch }, false, true)),
+    setFilters: live((filters: ScreenerFilters) => change({ filters }, true)),
+    setSort: live((sort: ScreenerSort) => change({ sort })),
+    setVolumePeriod: live((volumePeriod: VolumePeriod) => change({ volumePeriod })),
+    setGrouped: live((grouped: boolean) => change({ grouped })),
     loadMore: live(loadMore),
     retry: live(() => {
       const bonds = state.list.status === 'error';

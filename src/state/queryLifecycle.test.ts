@@ -129,7 +129,6 @@ const INITIAL: QueryInputs = {
   sort: DEFAULT_SORT,
   volumePeriod: '1M',
   grouped: false,
-  issuerSearch: '',
 };
 
 /** fakeTimers adapts Vitest's fake timers to the Timers port. */
@@ -222,20 +221,6 @@ describe('U-WEB-03: debounce, calls per change, abort and discard', () => {
     expect(client.last('bonds').request).toMatchObject({ mode: { kind: 'groups' } });
   });
 
-  it('issuer-search typing sends only a facets call with issuerSearch, debounced', async () => {
-    await loaded();
-    lifecycle.setIssuerSearch('ad');
-    await settle(50);
-    lifecycle.setIssuerSearch('adi');
-    await settle(QUERY_DEBOUNCE_MS);
-    expect(client.kinds()).toEqual(['bonds', 'facets', 'facets']);
-    expect(client.last('facets').request).toEqual({
-      filters: INITIAL.filters,
-      issuerSearch: 'adi',
-    });
-    expect(lifecycle.getState().list.status).toBe('loaded');
-  });
-
   it('a new change aborts in-flight calls and marks the list and counts loading at once', async () => {
     setup();
     lifecycle.start();
@@ -286,7 +271,7 @@ describe('U-WEB-03: debounce, calls per change, abort and discard', () => {
     await loaded();
     lifecycle.setFilters(filters('x'));
     await settle(QUERY_DEBOUNCE_MS);
-    lifecycle.setIssuerSearch('a');
+    lifecycle.setFilters(filters('y'));
     lifecycle.dispose();
     await settle(QUERY_DEBOUNCE_MS);
     expect(client.calls).toHaveLength(4);
@@ -359,7 +344,6 @@ describe('U-WEB-03: debounce, calls per change, abort and discard', () => {
     lifecycle.setSort({ key: 'coupon' });
     lifecycle.setVolumePeriod('3M');
     lifecycle.setGrouped(false);
-    lifecycle.setIssuerSearch('a');
     lifecycle.loadMore();
     lifecycle.retry();
     lifecycle.expand('g1');
@@ -417,13 +401,11 @@ describe('U-WEB-04: retry states', () => {
     expect(lifecycle.getState().list).toMatchObject({ status: 'loaded', retrying: null });
   });
 
-  it('a busy facets call shows busy on the counts and keeps the narrowed issuer search', async () => {
+  it('a busy facets call shows busy on the counts and keeps the filters', async () => {
     await loaded();
-    lifecycle.setIssuerSearch('adi');
-    await settle(QUERY_DEBOUNCE_MS);
     lifecycle.setFilters(filters('x'));
     await settle(QUERY_DEBOUNCE_MS);
-    expect(client.last('facets').request).toEqual({ filters: filters('x'), issuerSearch: 'adi' });
+    expect(client.last('facets').request).toEqual({ filters: filters('x') });
     client.last('facets').reject(new ApiError('throttled', 429));
     await settle();
     expect(lifecycle.getState().facets).toMatchObject({ status: 'loading', retrying: 'busy' });
@@ -479,16 +461,6 @@ describe('U-WEB-04: retry states', () => {
     expect(lifecycle.getState().facets.status).toBe('loaded');
   });
 
-  it('a failed issuer search clears the counts and keeps the rows', async () => {
-    await loaded();
-    lifecycle.setIssuerSearch('a');
-    await settle(QUERY_DEBOUNCE_MS);
-    client.last('facets').reject(new ApiError('server', 500));
-    await settle();
-    expect(lifecycle.getState().facets.status).toBe('error');
-    expect(lifecycle.getState().list.status).toBe('loaded');
-  });
-
   it('Retry resends the failed calls and loads', async () => {
     await loaded();
     lifecycle.setFilters(filters('x'));
@@ -505,14 +477,19 @@ describe('U-WEB-04: retry states', () => {
     expect(lifecycle.getState().facets.status).toBe('loaded');
   });
 
-  it('Retry after a failed issuer search resends only facets', async () => {
+  it('Retry after only the counts failed resends only facets', async () => {
     await loaded();
-    lifecycle.setIssuerSearch('a');
+    lifecycle.setFilters(filters('x'));
     await settle(QUERY_DEBOUNCE_MS);
+    lifecycle.setSort({ key: 'coupon' });
+    await settle(QUERY_DEBOUNCE_MS);
+    client.last('bonds').resolve(page(['B']));
     client.last('facets').reject(new ApiError('server', 500));
     await settle();
+    expect(lifecycle.getState().list.status).toBe('loaded');
+    expect(lifecycle.getState().facets.status).toBe('error');
     lifecycle.retry();
-    expect(client.kinds()).toEqual(['bonds', 'facets', 'facets', 'facets']);
+    expect(client.kinds()).toEqual(['bonds', 'facets', 'bonds', 'facets', 'bonds', 'facets']);
   });
 
   it('an abort during the retry wait stops the call: no resend and no state change', async () => {
@@ -588,20 +565,6 @@ describe('U-WEB-04: retry states', () => {
     expect(lifecycle.getState().list).toMatchObject({ status: 'loading', error: null });
     await settle(QUERY_DEBOUNCE_MS);
     expect(client.last('bonds').request).toMatchObject({ sort: { key: 'coupon' } });
-  });
-
-  it('a failed bonds call of a filter change leaves a debouncing issuer search loading', async () => {
-    await loaded();
-    lifecycle.setFilters(filters('x'));
-    await settle(QUERY_DEBOUNCE_MS);
-    const q1Bonds = client.last('bonds');
-    lifecycle.setIssuerSearch('a');
-    q1Bonds.reject(new ApiError('server', 500));
-    await settle();
-    expect(lifecycle.getState().list.status).toBe('error');
-    expect(lifecycle.getState().facets).toMatchObject({ status: 'loading', error: null });
-    await settle(QUERY_DEBOUNCE_MS);
-    expect(client.last('facets').request).toEqual({ filters: filters('x'), issuerSearch: 'a' });
   });
 
   it('a failed facets call of a filter change aborts a page call of its rows', async () => {

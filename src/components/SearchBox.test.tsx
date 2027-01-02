@@ -85,12 +85,13 @@ describe('U-WEB-18 SearchBox', () => {
     expect(screen.queryByRole('list')).toBeNull();
   });
 
-  it(`disables suggestions once ${MAX_ISSUERS} issuers are selected`, () => {
+  it(`disables suggestions, and says why, once ${MAX_ISSUERS} issuers are selected`, () => {
     const names = Array.from({ length: MAX_ISSUERS }, (_, i) => `Other ${i}`);
     const onChange = renderBox({ ...emptyFilters(), q: 'bank', issuers: names });
 
     const suggestion = screen.getByRole('button', { name: 'HDFC Bank Limited 1 bond' });
     expect(suggestion.hasAttribute('disabled')).toBe(true);
+    expect(screen.getByText('At most 20 issuers can be selected.')).toBeDefined();
     fireEvent.click(suggestion);
     expect(onChange).not.toHaveBeenCalled();
   });
