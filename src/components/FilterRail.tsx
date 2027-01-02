@@ -1,5 +1,5 @@
 // The filter rail (LLD 4.2, AC-4, AC-5, AC-7): the design's sections of chips, ranges, the industry
-// and industry filters and the two flags. Every count comes from the facets.
+// filter and the two flags. Every count comes from the facets.
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import {
   BACKINGS,
@@ -222,7 +222,7 @@ function FlagField({
 
 /**
  * FilterRail renders every filter of the screener. Each change calls onChange with the whole new
- * filter set; It is not a landmark:
+ * filter set. It is not a landmark:
  * the layout's aside labelled "Filters", or the drawer's dialog, names the region it sits in.
  */
 export function FilterRail({ filters, facets, onChange }: FilterRailProps) {
@@ -315,7 +315,7 @@ export function FilterRail({ filters, facets, onChange }: FilterRailProps) {
       </RailSection>
       <RailSection
         title="Issuer"
-        chosen={filters.issuers.length + filters.issuerTypes.length + filters.sharesListed.length}
+        chosen={filters.issuerTypes.length + filters.sharesListed.length}
         open
       >
         {chips('issuerType')}

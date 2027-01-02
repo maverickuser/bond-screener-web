@@ -74,7 +74,7 @@ src/
                           random.ts (the random source), queryLifecycle.ts (debounce, abort, paging,
                           retry states)
   components/             presentational React components: the info mark (InfoMark.tsx) and its popover (popoverPosition.ts), the info button, the schedule repair marks (ScheduleRepair.tsx), the
-                          filter rail (chip groups, ranges, issuer and industry filters), the search box, the
+                          filter rail (chip groups, ranges, industry filter), the search box, the
                           results header (presets, summary, active tags), the toolbar with its
                           columns menu, the results table (sortable headers, group rows,
                           cards, row detail, infinite-scroll sentinel, paging states), the

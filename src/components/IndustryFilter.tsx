@@ -49,9 +49,9 @@ export function IndustryFilter({
     );
   };
   return (
-    <fieldset className="issuer-filter industry-filter">
+    <fieldset className="industry-filter">
       <legend>Industries</legend>
-      <span className="issuer-list">
+      <span className="industry-list">
         {listed.map((industry) => toggle(industry.name, industry.count))}
         <Chip
           label="Not known"
@@ -64,7 +64,7 @@ export function IndustryFilter({
         {unlisted.map((name) => toggle(name, undefined))}
       </span>
       {full && (
-        <p className="issuer-limit">{`At most ${MAX_INDUSTRIES} industries can be selected.`}</p>
+        <p className="industry-limit">{`At most ${MAX_INDUSTRIES} industries can be selected.`}</p>
       )}
     </fieldset>
   );

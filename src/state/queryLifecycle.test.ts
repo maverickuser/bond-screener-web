@@ -477,6 +477,21 @@ describe('U-WEB-04: retry states', () => {
     expect(lifecycle.getState().facets.status).toBe('loaded');
   });
 
+  it('Retry after only the counts failed resends only facets', async () => {
+    await loaded();
+    lifecycle.setFilters(filters('x'));
+    await settle(QUERY_DEBOUNCE_MS);
+    lifecycle.setSort({ key: 'coupon' });
+    await settle(QUERY_DEBOUNCE_MS);
+    client.last('bonds').resolve(page(['B']));
+    client.last('facets').reject(new ApiError('server', 500));
+    await settle();
+    expect(lifecycle.getState().list.status).toBe('loaded');
+    expect(lifecycle.getState().facets.status).toBe('error');
+    lifecycle.retry();
+    expect(client.kinds()).toEqual(['bonds', 'facets', 'bonds', 'facets', 'bonds', 'facets']);
+  });
+
   it('an abort during the retry wait stops the call: no resend and no state change', async () => {
     await loaded();
     lifecycle.setSort({ key: 'coupon' });

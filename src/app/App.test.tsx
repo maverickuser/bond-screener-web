@@ -716,6 +716,23 @@ describe('App: list states (AC-15, AC-16)', () => {
     expect(history.current).toBe('');
   });
 
+  it('counts that fail alone show the error with Retry while the rows stay', async () => {
+    await loaded();
+    fireEvent.click(screen.getByRole('button', { name: 'Pays monthly' }));
+    await flush(QUERY_DEBOUNCE_MS);
+    fireEvent.change(screen.getByRole('combobox', { name: 'Sort by' }), {
+      target: { value: 'coupon' },
+    });
+    await flush(QUERY_DEBOUNCE_MS);
+    await answer('bonds', page(['C']));
+    client.last('facets').reject(new ApiError('server', 500));
+    await flush();
+
+    expect(screen.getByRole('alert')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Retry' })).toBeTruthy();
+    expect(shownIsins()).toEqual(['C']);
+  });
+
   it('an empty list shows the empty state, with suggestions only while facets are loaded', async () => {
     history.current = 'ratingGrade=AAA&q=zzz';
     render(<App deps={deps} />);

@@ -364,7 +364,7 @@ describe('HttpScreenerClient requests', () => {
     expect(timers.pending()).toBe(0);
   });
 
-  it('gets facets with the filters and issuerSearch only', async () => {
+  it('gets facets with the filters only', async () => {
     const { client, calls } = clientAnswering(() => json(facetsBody()));
     await expect(client.getFacets(facetsRequest, signal())).resolves.toEqual(facetsBody());
     expect(calls[0]?.url).toBe('/v1/screener/facets?q=tata');

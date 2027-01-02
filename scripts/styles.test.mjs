@@ -368,15 +368,15 @@ describe('the filter rail is a dense panel (decision 0011)', () => {
     expect(rulesFor('.chip')).toContain('min-height: 1.75rem;');
     expect(rulesFor('.chip-note')).toContain('font-size: var(--text-xs);');
     expect(rulesFor('.flag-field')).toContain('font-size: var(--text-xs);');
-    expect(rulesFor('.issuer-filter > legend')).toContain('font-size: var(--text-xs);');
+    expect(rulesFor('.industry-filter > legend')).toContain('font-size: var(--text-xs);');
     expect(rulesFor(".filter-rail input:not([type='range']):not([type='checkbox'])")).toContain(
       'font-size: var(--text-xs);',
     );
   });
 
   it('lists issuers as left-aligned rows and keeps touch screens at 14 and 16 px', () => {
-    expect(rulesFor('.issuer-list')).toContain('flex-direction: column;');
-    expect(rulesFor('.issuer-list .chip')).toMatch(
+    expect(rulesFor('.industry-list')).toContain('flex-direction: column;');
+    expect(rulesFor('.industry-list .chip')).toMatch(
       /justify-content: space-between;[\s\S]*text-align: left;/,
     );
     expect(CSS).toMatch(
