@@ -655,4 +655,9 @@ describe('index.html', () => {
     expect(html).toContain('<link rel="stylesheet" href="/src/app/styles.css" />');
     expect(html).not.toMatch(/<style[\s>]/);
   });
+
+  it('carries its own icon, so browsers do not ask for a /favicon.ico that is not there', async () => {
+    const html = await readFile(join(ROOT, 'index.html'), 'utf8');
+    expect(html).toMatch(/<link\s+rel="icon"\s+href="data:image\/svg\+xml,/);
+  });
 });
