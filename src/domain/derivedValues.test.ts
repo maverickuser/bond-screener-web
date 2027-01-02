@@ -147,8 +147,8 @@ describe('U-WEB-32 the domain modules of decision 0012 import nothing that reads
       const source = SOURCES[path];
       expect(source, path).toBeTypeOf('string');
       const code = (source ?? '').replace(/\/\/.*$|\/\*[\s\S]*?\*\//gm, '');
-      // A quoted word, such as the table's "Date" heading, reads no clock
-      expect(code.replace(/'[^'\n]*'/g, "''"), path).not.toMatch(
+      // The table's "Date" heading reads no clock
+      expect(code.replaceAll("'Date', 'Bonds traded'", ''), path).not.toMatch(
         /\bDate\b|\bperformance\b|\bTemporal\b/,
       );
       queue.push(...importsOf(code));
