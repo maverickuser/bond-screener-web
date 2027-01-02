@@ -2244,7 +2244,10 @@ th.col-volume select {
   font-weight: 600;
 }
 
-@media (max-width: 700px) {
+/* The two rows need 686 px of plot to leave 4 px between two dates of a row (the API keeps them 1/35
+   of the plot apart), which the bond page has from 791 px, a 15 px scrollbar included; below that the
+   phone's one row is shown. */
+@media (max-width: 790px) {
   .chart-dates-wide {
     display: none;
   }
@@ -2252,7 +2255,64 @@ th.col-volume select {
   .chart-dates-phone {
     display: block;
   }
+}
 
+/* The figures above the chart: as many equal tiles in a row as fit a long price on one line. */
+.chart-tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr));
+  gap: 0.625rem;
+  margin: 1rem 0;
+}
+
+.chart-tile {
+  border: 1px solid var(--line);
+  border-radius: 0.625rem;
+  padding: 0.625rem 0.75rem;
+}
+
+.chart-tile dt,
+.chart-tile small {
+  color: var(--text-muted);
+  font-size: var(--text-xs);
+}
+
+.chart-tile dd {
+  margin: 0;
+  font-size: var(--text-lg);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.chart-tile small {
+  display: block;
+  font-weight: 400;
+}
+
+/* The lines under the panes: what the price includes, and the days in the reader's range. */
+.chart-basis,
+.chart-size-filter {
+  margin: 0 0 0.75rem;
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+}
+
+/* The table scrolls sideways in its own box, and its summary stays in view while it does. */
+.chart-table {
+  overflow-x: auto;
+}
+
+.chart-table > summary {
+  position: sticky;
+  left: 0;
+}
+
+/* A date stays on one line; "(outside your range)" wraps under it. */
+.chart-table tbody th {
+  min-width: 6.5rem;
+}
+
+@media (max-width: 700px) {
   .chart-tooltip {
     max-width: 8rem;
   }

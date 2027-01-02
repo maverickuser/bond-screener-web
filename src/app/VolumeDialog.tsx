@@ -1,6 +1,6 @@
 // The chart dialog's wiring: the volume series of the bond whose figure was chosen.
 import { ChartDialog } from '../components/ChartDialog';
-import { LiquidityChart } from '../components/LiquidityChart';
+import { TradingChart } from '../components/TradingChart';
 import { bondCellText } from '../domain/cells';
 import type { BondView } from '../domain/viewTypes';
 import type { AppDeps } from './deps';
@@ -20,7 +20,7 @@ export function VolumeDialog({
   return (
     <ChartDialog title={`${bondCellText('bond', bond)} · ${bond.isin}`} onClose={onClose}>
       {/* The list does not know how many bonds the issuer has, so the choice names no count */}
-      <LiquidityChart {...chart} issuerBondCount={bond.issuerName === null ? null : 'all'} />
+      <TradingChart {...chart} issuerBondCount={bond.issuerName === null ? null : 'all'} />
     </ChartDialog>
   );
 }

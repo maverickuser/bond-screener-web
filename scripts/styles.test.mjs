@@ -544,14 +544,32 @@ describe('trading chart panes (decision 0045)', () => {
     expect(rulesFor('.chart-top-3')).toContain('bottom: 100%;');
   });
 
-  it('pads the box by 0.5rem at most, and swaps the date labels at the phone breakpoint', () => {
+  it('pads the box by 0.5rem at most, and swaps the date labels where two rows no longer fit', () => {
     expect(rulesFor('.chart-panes')).toContain('padding-inline: 0.5rem;');
     expect(rulesFor('.chart-panes')).toContain('font-size: var(--text-xs);');
     expect(rulesFor('.chart-date-bottom')).toContain('top: 1rem;');
     expect(rulesFor('.chart-dates-phone')).toContain('display: none;');
     expect(CSS).toMatch(
-      /@media \(max-width: 700px\) \{\s*\.chart-dates-wide \{\s*display: none;\s*\}\s*\.chart-dates-phone \{\s*display: block;/,
+      /@media \(max-width: 790px\) \{\s*\.chart-dates-wide \{\s*display: none;\s*\}\s*\.chart-dates-phone \{\s*display: block;/,
     );
+  });
+});
+
+describe('trading chart figures and table (decision 0045)', () => {
+  it('lays the tiles out in equal columns as wide as a long price, each in a rounded --line box', () => {
+    const tiles = rulesFor('.chart-tiles');
+    expect(tiles).toContain('grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr));');
+    expect(rulesFor('.chart-tile')).toContain('border: 1px solid var(--line);');
+    expect(rulesFor('.chart-tile dd')).toContain('font-size: var(--text-lg);');
+    for (const quiet of ['.chart-tile dt', '.chart-tile small', '.chart-basis']) {
+      expect(rulesFor(quiet), quiet).toContain('color: var(--text-muted);');
+    }
+  });
+
+  it('scrolls the table in its own box, with the summary staying in view', () => {
+    expect(rulesFor('.chart-table')).toContain('overflow-x: auto;');
+    expect(rulesFor('.chart-table > summary')).toContain('position: sticky;');
+    expect(rulesFor('.chart-table > summary')).toContain('left: 0;');
   });
 });
 

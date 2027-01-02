@@ -98,12 +98,12 @@ export function ChartFilters({
   return (
     <form className="chart-filters" onSubmit={apply} noValidate>
       <fieldset>
-        <legend>Your own dates (instead of “Over”)</legend>
+        <legend>Your own dates (instead of a period)</legend>
         <Entry label="From" type="date" value={draft.from} onChange={set('from')} />
         <Entry label="To" type="date" value={draft.to} onChange={set('to')} />
       </fieldset>
       <fieldset>
-        <legend>Bonds traded per bar</legend>
+        <legend>Bonds traded in a day</legend>
         <Entry label="At least" type="number" value={draft.minUnits} onChange={set('minUnits')} />
         <Entry label="At most" type="number" value={draft.maxUnits} onChange={set('maxUnits')} />
       </fieldset>

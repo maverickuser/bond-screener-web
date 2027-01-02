@@ -13,9 +13,10 @@ import bondDetailRepaired from './fixtures/bond-detail-repaired.json' with { typ
 import bondsSchedule from './fixtures/bonds-schedule.json' with { type: 'json' };
 import bondDetailTooClose from './fixtures/bond-detail-too-close.json' with { type: 'json' };
 import bondDetail from './fixtures/bond-detail.json' with { type: 'json' };
-import volumesIssuer from './fixtures/volumes-issuer-12m-month.json' with { type: 'json' };
+import volumesIssuer from './fixtures/volumes-issuer-3m.json' with { type: 'json' };
 import volumesNotTraded from './fixtures/volumes-not-traded.json' with { type: 'json' };
-import volumes12mDay from './fixtures/volumes-12m-day.json' with { type: 'json' };
+import volumesSixMonths from './fixtures/volumes-6m.json' with { type: 'json' };
+import volumesSizeFilter from './fixtures/volumes-size-filter.json' with { type: 'json' };
 import volumes from './fixtures/volumes.json' with { type: 'json' };
 import bondsEmpty from './fixtures/bonds-empty.json' with { type: 'json' };
 import bondsPage1 from './fixtures/bonds-page-1.json' with { type: 'json' };
@@ -159,11 +160,12 @@ function bodyOf(
     if (isin === bondDetailNoFaceValue.bond.isin && params.toString() === '') {
       return volumesNotTraded;
     }
-    // The defaults answer the bond's 3 months by day; two other choices have their own fixtures
+    // The defaults answer the bond's 3 months; 6 months, the issuer and one size range have their own
     const answers: Readonly<Record<string, unknown>> = {
       '': volumes,
-      'period=12M': volumes12mDay,
-      'bucket=MONTH&period=12M&scope=ISSUER': volumesIssuer,
+      'period=6M': volumesSixMonths,
+      'scope=ISSUER': volumesIssuer,
+      'maxUnits=10&minUnits=5': volumesSizeFilter,
     };
     return answers[params.toString()] ?? null;
   }

@@ -1,7 +1,7 @@
-// The liquidity chart's state (decision 0007): which series is asked for, its call's state and the
+// The trading chart's state (decision 0045): which series is asked for, its call's state and the
 // last answer, kept while another query loads. Used by the bond page and the list's chart dialog.
 import { useEffect, useState } from 'react';
-import type { LiquidityChartProps } from '../components/LiquidityChart';
+import type { TradingChartProps } from '../components/TradingChart';
 import { DEFAULT_CHART } from '../domain/chartQuery';
 import type { VolumesView } from '../domain/viewTypes';
 import type { AppDeps } from './deps';
@@ -14,10 +14,10 @@ export function useVolumeChart(
   deps: AppDeps,
   isin: string,
   enabled: boolean,
-): Omit<LiquidityChartProps, 'issuerBondCount'> {
+): Omit<TradingChartProps, 'issuerBondCount'> {
   const [query, setQuery] = useState(DEFAULT_CHART);
   const [attempt, setAttempt] = useState(0);
-  const [status, setStatus] = useState<LiquidityChartProps['status']>('loading');
+  const [status, setStatus] = useState<TradingChartProps['status']>('loading');
   const [volumes, setVolumes] = useState<VolumesView | null>(null);
 
   useEffect(() => {

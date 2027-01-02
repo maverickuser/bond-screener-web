@@ -22,6 +22,14 @@ function typed(from: string, to: string, min: string, max: string) {
 }
 
 describe('ChartFilters', () => {
+  it('names the two pairs without the old chart’s "Over" and bars', () => {
+    render(<ChartFilters query={QUERY} onChange={vi.fn()} />);
+    expect(screen.getAllByRole('group').map((group) => group.firstChild?.textContent)).toEqual([
+      'Your own dates (instead of a period)',
+      'Bonds traded in a day',
+    ]);
+  });
+
   it('sends the entries as typed, and Clear goes back to the period', () => {
     const onChange = vi.fn<(query: ChartQuery) => void>();
     render(<ChartFilters query={QUERY} onChange={onChange} />);

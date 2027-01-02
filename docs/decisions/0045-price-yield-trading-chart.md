@@ -15,7 +15,7 @@ The Trading section showed volume bars beside a table of traded quantity by peri
 - "Show as a table" stays, with price, YTM, trades and turnover.
 - A day is selected by pointer, press or keyboard; focus moves between sibling columns, so no index or pixel arithmetic is needed.
 - `src/domain/tradingChart*.ts` bans arithmetic by lint with the arithmetic selectors of `yield*.ts`, not its ban on reading `value`.
-- Day labels are 12 px (`--text-xs`) in two rows on wider screens and one on phones; the three top volume labels sit on three lines. No new type size.
+- Day labels are 12 px (`--text-xs`) in two rows on screens over 790 px, where two dates of a row keep 4 px between them, and in one below; the three top volume labels sit on three lines. No new type size.
 - Tick labels sit inside the plot, not in a column beside it, so a price such as ₹10,12,345.67 needs no width of its own and is never shortened. The volume cap and typical day are written in the pane's title.
 - A touch press releases its pointer capture, so dragging across days selects them.
 
