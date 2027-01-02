@@ -231,7 +231,7 @@ describe('U-WEB-18 FilterRail has no issuer list', () => {
   it('leaves finding an issuer to the search at the top, and counts none chosen there', () => {
     renderRail({ ...emptyFilters(), issuers: ['Tata Capital Limited'] });
 
-    expect(screen.queryByText(/^Issuer \(1\)/)).toBeNull();
+    expect(document.querySelector('.rail-count')).toBeNull();
 
     expect(screen.queryByRole('group', { name: 'Issuers' })).toBeNull();
     expect(screen.queryByRole('searchbox', { name: 'Find an issuer' })).toBeNull();
