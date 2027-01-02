@@ -3,7 +3,9 @@
 import { describe, expect, it } from 'vitest';
 import {
   formatChange,
+  formatCompact,
   formatDate,
+  formatDayOfMonth,
   formatFaceValue,
   formatNumber,
   formatPercent,
@@ -116,5 +118,23 @@ describe('formatChange', () => {
     [1234.5, '+1,234.5'],
   ])('shows a change of %s as %s', (change, text) => {
     expect(formatChange(change)).toBe(text);
+  });
+});
+
+describe('formatCompact and formatDayOfMonth (decision 0045)', () => {
+  it.each([
+    [125, '125'],
+    [950, '950'],
+    [1500, '1.5K'],
+    [22340, '22K'],
+    [1234567, '1.2M'],
+  ])('shortens %d to %s', (units, text) => {
+    expect(formatCompact(units)).toBe(text);
+  });
+
+  it('gives the day of the month without a leading zero, and "Not on record" for no real date', () => {
+    expect(formatDayOfMonth('2026-12-08')).toBe('8');
+    expect(formatDayOfMonth('2026-12-24')).toBe('24');
+    expect(formatDayOfMonth('2026-02-30')).toBe('Not on record');
   });
 });

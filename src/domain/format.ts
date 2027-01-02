@@ -64,6 +64,14 @@ export function formatChange(change: number): string {
   return SIGNED.format(`${change}`).replace('-', '\u2212');
 }
 
+/** COMPACT shortens a count for a label with no room for it in full (decision 0045). */
+const COMPACT = new Intl.NumberFormat('en-US', { notation: 'compact' });
+
+/** formatCompact returns a count as "950", "1.5K", "22K" or "1.2M"; its full value is shown elsewhere. */
+export function formatCompact(value: number): string {
+  return COMPACT.format(value);
+}
+
 /** formatRupees returns an amount in rupees as "₹1,14,200.50", or "Not on record". */
 export function formatRupees(value: number | null): string {
   return value === null ? NOT_ON_RECORD : `₹${MONEY.format(`${value}`)}`;
@@ -100,6 +108,12 @@ export function parseIsoDate(date: IsoDate): readonly [number, number, number] |
   const parts = [Number(match[1]), Number(match[2]), Number(match[3])] as const;
   const [year, month, day] = parts;
   return month >= 1 && month <= 12 && day >= 1 && day <= daysInMonth(year, month) ? parts : null;
+}
+
+/** formatDayOfMonth returns a date's day of the month, "8", or "Not on record" as formatDate does. */
+export function formatDayOfMonth(date: IsoDate): string {
+  const parts = parseIsoDate(date);
+  return parts === null ? NOT_ON_RECORD : `${parts[2]}`;
 }
 
 /** formatMonth returns a date's month and year, "May 2029", or "Not on record" as formatDate does. */

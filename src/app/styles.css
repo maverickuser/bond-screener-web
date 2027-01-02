@@ -72,6 +72,8 @@
   --danger-bg: light-dark(#fdecea, #3b1716);
   --warn-text: light-dark(#6b4500, #f6d68b);
   --warn-bg: light-dark(#fff4d6, #33290f);
+  /* --chart-yield draws the trading chart's yield line only: a graphic (3:1), never text. */
+  --chart-yield: light-dark(#e96634, #d95926);
   --backdrop: light-dark(rgb(0 0 0 / 45%), rgb(0 0 0 / 65%));
   --info-bg: light-dark(#e7effb, #1c2f4d);
   --grade-aaa: light-dark(#d3e3fa, #22406b);
@@ -1983,6 +1985,221 @@ th.col-volume select {
 
 .liquidity-band-note {
   color: var(--text-muted);
+}
+
+/* The trading chart's panes (decision 0045). Every left, top, bottom, width and height in percent is
+   the API's, set inline. The panes share one box, so a day has one x position; its side padding
+   holds the first and last labels. Nothing drawn over the day columns takes the pointer. */
+.chart-panes {
+  padding-inline: 0.5rem;
+  font-size: var(--text-xs);
+  font-variant-numeric: tabular-nums;
+  line-height: 1rem;
+}
+
+.chart-pane {
+  margin: 0 0 1rem;
+}
+
+.chart-title {
+  margin-bottom: 0.25rem;
+  font-weight: 600;
+}
+
+.chart-scale {
+  margin: 0;
+  color: var(--text-muted);
+  font-weight: 400;
+}
+
+.chart-plot {
+  position: relative;
+  height: 6.25rem;
+}
+
+.chart-plot-price {
+  height: 8.75rem;
+}
+
+/* The margin is the three label lines above the cap, one for each rank. */
+.chart-plot-volume {
+  margin-top: 3rem;
+  border-bottom: 1px solid var(--line);
+}
+
+.chart-line,
+.chart-tick,
+.chart-tick-label,
+.chart-typical,
+.chart-top {
+  position: absolute;
+  pointer-events: none;
+}
+
+.chart-tick,
+.chart-typical {
+  right: 0;
+  left: 0;
+  border-top: 1px solid var(--line);
+}
+
+/* A tick's label sits just above its line, inside the plot and over the drawing, on a --bg halo. */
+.chart-tick-label {
+  bottom: 0;
+  left: 0;
+  z-index: 1;
+  color: var(--text-muted);
+  text-shadow:
+    1px 1px 1px var(--bg),
+    -1px 1px 1px var(--bg),
+    1px -1px 1px var(--bg),
+    -1px -1px 1px var(--bg),
+    0 0 3px var(--bg),
+    0 0 3px var(--bg);
+}
+
+/* Strokes keep their width while the viewBox stretches; round caps make a zero-length path a dot. */
+.chart-line {
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.chart-line path {
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 2px;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+}
+
+.chart-plot-yield path {
+  stroke: var(--chart-yield);
+}
+
+.chart-line .chart-dot {
+  stroke-width: 5px;
+}
+
+.chart-line .chart-end {
+  stroke-width: 8px;
+}
+
+.chart-line .chart-end-halo {
+  stroke: var(--bg);
+  stroke-width: 12px;
+}
+
+.chart-day {
+  position: absolute;
+  height: 100%;
+  transform: translateX(-50%);
+}
+
+/* A traded day always shows, however few its units. */
+.chart-bar {
+  position: absolute;
+  inset: auto 0 0;
+  width: 80%;
+  max-width: 1.5rem;
+  min-height: 2px;
+  margin-inline: auto;
+  border-radius: 0.25rem 0.25rem 0 0;
+  background: var(--border);
+}
+
+/* A small mark under each traded day, from the baseline towards its date. */
+.chart-bar::after {
+  position: absolute;
+  top: 100%;
+  left: 50%;
+  height: 0.25rem;
+  border-left: 1px solid var(--text-muted);
+  content: '';
+  pointer-events: none;
+}
+
+.chart-bar-above {
+  background: var(--accent);
+}
+
+.chart-bar-outside {
+  outline: 1px dashed var(--text);
+}
+
+/* The halo carries the line's contrast over the bars, as --bg is 3:1 or more on both bar colours. */
+.chart-typical {
+  border-top: 1px dashed var(--text);
+  box-shadow: 0 0 0 1px var(--bg);
+}
+
+.chart-top {
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+
+.chart-top-1 {
+  bottom: calc(100% + 2rem);
+}
+
+.chart-top-2 {
+  bottom: calc(100% + 1rem);
+}
+
+.chart-top-3 {
+  bottom: 100%;
+}
+
+.chart-align-middle {
+  transform: translateX(-50%);
+}
+
+.chart-align-end {
+  transform: translateX(-100%);
+}
+
+/* Dates: two rows of days and one of months; on a phone one row of days and one of months. */
+.chart-dates {
+  position: relative;
+  height: 3rem;
+  margin-top: 0.25rem;
+}
+
+.chart-dates-phone {
+  display: none;
+  height: 2rem;
+}
+
+.chart-date,
+.chart-month {
+  position: absolute;
+}
+
+.chart-date {
+  top: 0;
+  color: var(--text-muted);
+  transform: translateX(-50%);
+}
+
+.chart-date-bottom {
+  top: 1rem;
+}
+
+.chart-month {
+  bottom: 0;
+  white-space: nowrap;
+  font-weight: 600;
+}
+
+@media (max-width: 700px) {
+  .chart-dates-wide {
+    display: none;
+  }
+
+  .chart-dates-phone {
+    display: block;
+  }
 }
 
 /* The top row and notices run across the page; search sits beside the title (prototype) */

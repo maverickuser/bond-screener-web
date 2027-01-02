@@ -84,7 +84,8 @@ src/
                           and dialog (Glossary.tsx), the rating pill (RatingPill.tsx), the
                           modal focus trap (focusTrap.ts), the dismissible notices (Notice.tsx), the bond page (BondPage.tsx), its
                           liquidity chart (LiquidityChart.tsx), the trading chart's tiles (TradingChartTiles.tsx), and its price-basis
-                          line and table (TradingChartTable.tsx), not used by a page yet, the row detail's Cash flow
+                          line, table (TradingChartTable.tsx) and price, yield and volume panes (LinePane.tsx,
+                          VolumePane.tsx), not used by a page yet, the row detail's Cash flow
                           section (RowCashFlow.tsx), its number-of-bonds box (QuantityBox.tsx), the list's chart dialog
                           (ChartDialog.tsx) and the purchase rows with "In plain words"
                           that the row's Cash flow section shows; the bond page shows the two apart (PurchaseSummary.tsx)

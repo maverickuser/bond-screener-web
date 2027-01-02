@@ -124,6 +124,8 @@ const BACKGROUNDS = {
   '.bond-card-panel': ['text', 'surface'],
   '.bond-main .plain-words': ['text', 'info-bg'],
   '.liquidity-bar': [null, 'accent'],
+  '.chart-bar': [null, 'border'],
+  '.chart-bar-above': [null, 'accent'],
   '.bond-lead': ['text', 'surface'],
   '.bond-lead .bond-lead-stale': ['warn-text', 'warn-bg'],
 };
@@ -219,7 +221,8 @@ describe('palettes', () => {
 
   it('sets text colours only from checked foregrounds that read on both page backgrounds', () => {
     const foregrounds = new Set(TEXT_PAIRS.map(([fg]) => fg));
-    const backgrounds = new Set([...TEXT_PAIRS.map(([, bg]) => bg), 'backdrop']);
+    // --border paints the trading chart's bars only, which hold no text (see BACKGROUNDS)
+    const backgrounds = new Set([...TEXT_PAIRS.map(([, bg]) => bg), 'backdrop', 'border']);
     const checked = TEXT_PAIRS.map(([fg, bg]) => `${fg} on ${bg}`);
     for (const { selectors, body } of RULES) {
       const name = selectors.join(', ');
@@ -425,6 +428,121 @@ describe('liquidity chart (decision 0007)', () => {
     for (const theme of ['light', 'dark']) {
       expect(contrast(PALETTE.bg[theme], PALETTE.accent[theme])).toBeGreaterThanOrEqual(3);
     }
+  });
+});
+
+describe('trading chart panes (decision 0045)', () => {
+  it('lets nothing drawn over the day columns take the pointer (critique C21)', () => {
+    for (const over of ['line', 'tick', 'tick-label', 'typical', 'top']) {
+      expect(rulesFor(`.chart-${over}`), over).toContain('pointer-events: none;');
+    }
+    expect(rulesFor('.chart-day')).not.toContain('pointer-events');
+  });
+
+  it('draws lines and bars at 3:1 or more on the page and on a panel, in both themes', () => {
+    expect(rulesFor('.chart-line path')).toContain('stroke: var(--accent);');
+    expect(rulesFor('.chart-plot-yield path')).toContain('stroke: var(--chart-yield);');
+    for (const theme of ['light', 'dark']) {
+      for (const graphic of ['accent', 'chart-yield', 'border']) {
+        for (const behind of ['bg', 'surface']) {
+          const ratio = contrast(PALETTE[graphic][theme], PALETTE[behind][theme]);
+          expect(ratio, `${graphic} on ${behind}, ${theme}`).toBeGreaterThanOrEqual(3);
+        }
+      }
+    }
+  });
+
+  it("keeps the yield line's colour to that line, so no warning or text shares it", () => {
+    expect(PALETTE['chart-yield']).toEqual({ light: '#e96634', dark: '#d95926' });
+    const users = RULES.filter(({ body }) => body.includes('var(--chart-yield)'));
+    expect(users.map(({ selectors }) => selectors)).toEqual([['.chart-plot-yield path']]);
+  });
+
+  it('marks each traded day under its bar with a decoration that takes no pointer and has no text', () => {
+    const mark = rulesFor('.chart-bar::after');
+    expect(mark).toContain("content: '';");
+    expect(mark).toContain('top: 100%;');
+    expect(mark).toContain('border-left: 1px solid var(--text-muted);');
+    expect(mark).toContain('pointer-events: none;');
+  });
+
+  it('dashes the typical line on a --bg halo that is 3:1 or more on both bar colours', () => {
+    const line = rulesFor('.chart-typical');
+    expect(line).toContain('border-top: 1px dashed var(--text);');
+    expect(line).toContain('box-shadow: 0 0 0 1px var(--bg);');
+    for (const theme of ['light', 'dark']) {
+      for (const bar of ['accent', 'border']) {
+        expect(contrast(PALETTE.bg[theme], PALETTE[bar][theme]), bar).toBeGreaterThanOrEqual(3);
+      }
+    }
+  });
+
+  it('keeps a tick label readable where the line runs behind it, on a --bg halo on every side', () => {
+    const label = rulesFor('.chart-tick-label');
+    expect(label).toContain('z-index: 1;');
+    for (const corner of ['1px 1px', '-1px 1px', '1px -1px', '-1px -1px']) {
+      expect(label).toContain(` ${corner} 1px var(--bg)`);
+    }
+  });
+
+  it('keeps strokes from stretching and every traded day visible', () => {
+    expect(rulesFor('.chart-line path')).toContain('vector-effect: non-scaling-stroke;');
+    expect(rulesFor('.chart-line path')).toContain('stroke-linecap: round;');
+    expect(rulesFor('.chart-bar')).toContain('min-height: 2px;');
+  });
+
+  it('draws a lone day and the end marker as dots larger than the line, the marker on a halo', () => {
+    expect(rulesFor('.chart-line path')).toContain('stroke-width: 2px;');
+    expect(rulesFor('.chart-line .chart-dot')).toContain('stroke-width: 5px;');
+    expect(rulesFor('.chart-line .chart-end')).toContain('stroke-width: 8px;');
+    expect(rulesFor('.chart-line .chart-end-halo')).toContain('stroke-width: 12px;');
+  });
+
+  it('centres columns, dates and middle labels on their day, and ends an END label at it', () => {
+    for (const centred of ['.chart-day', '.chart-date', '.chart-align-middle']) {
+      expect(rulesFor(centred), centred).toContain('transform: translateX(-50%);');
+    }
+    expect(rulesFor('.chart-align-end')).toContain('transform: translateX(-100%);');
+  });
+
+  it('gives every pane the full width of the shared box, so a day has one x position', () => {
+    expect(rulesFor('.chart-line')).toMatch(/(?:^|\s)width: 100%;/);
+    // Any other property could move or narrow one pane; rules inside media queries count too
+    const allowed = ['position', 'height', 'margin', 'margin-top', 'border-bottom'];
+    const panes = [...CSS.matchAll(/([^{}]+)\{([^{}]*)\}/g)].filter(([, head]) =>
+      /\.chart-(?:pane|plot(?:-\w+)?)\s*(?:,|$)/.test(head.trim()),
+    );
+    expect(panes.length).toBeGreaterThanOrEqual(4);
+    for (const [, head, body] of panes) {
+      for (const [, property, value] of body.matchAll(/([\w-]+):\s*([^;]+);/g)) {
+        expect(allowed, `${head.trim()} sets ${property}`).toContain(property);
+        if (property === 'margin') {
+          expect(value, `${head.trim()} has no side margin`).toMatch(/^0(?: 0 \S+)?$/);
+        }
+      }
+    }
+  });
+
+  it('outlines bars outside the range without changing their fill', () => {
+    expect(rulesFor('.chart-bar-outside').trim()).toBe('outline: 1px dashed var(--text);');
+  });
+
+  it('puts each rank on its own line of the three above the cap', () => {
+    expect(rulesFor('.chart-panes')).toContain('line-height: 1rem;');
+    expect(rulesFor('.chart-plot-volume')).toContain('margin-top: 3rem;');
+    expect(rulesFor('.chart-top-1')).toContain('bottom: calc(100% + 2rem);');
+    expect(rulesFor('.chart-top-2')).toContain('bottom: calc(100% + 1rem);');
+    expect(rulesFor('.chart-top-3')).toContain('bottom: 100%;');
+  });
+
+  it('pads the box by 0.5rem at most, and swaps the date labels at the phone breakpoint', () => {
+    expect(rulesFor('.chart-panes')).toContain('padding-inline: 0.5rem;');
+    expect(rulesFor('.chart-panes')).toContain('font-size: var(--text-xs);');
+    expect(rulesFor('.chart-date-bottom')).toContain('top: 1rem;');
+    expect(rulesFor('.chart-dates-phone')).toContain('display: none;');
+    expect(CSS).toMatch(
+      /@media \(max-width: 700px\) \{\s*\.chart-dates-wide \{\s*display: none;\s*\}\s*\.chart-dates-phone \{\s*display: block;/,
+    );
   });
 });
 
