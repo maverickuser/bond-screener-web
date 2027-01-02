@@ -15,4 +15,5 @@ The price and yield lines broke at every day without a trade. Most bonds trade r
 
 ## Consequences
 
-- The dashed line is not data: a day inside a gap still reads "No trade" when chosen, and the table shows no value for it.
+- The dots and the end marker are drawn over the price and yield labels, so a marker near the left edge can cover part of a label. The table has every figure.
+- The dashed line is not data: a day without a trade still reads "No trade" when chosen, and a traded day without a yield keeps its other figures. The table shows no number for the missing value.

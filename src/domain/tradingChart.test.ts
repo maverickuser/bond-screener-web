@@ -297,7 +297,7 @@ describe('U-WEB-74 a segment’s path', () => {
   });
 });
 
-describe('gaps in a line', () => {
+describe('U-WEB-74: gaps in a line', () => {
   const at = (xPercent: number, yPercent: number) => ({ xPercent, yPercent });
   const run = { dot: false, points: [at(1, 2), at(3, 4)] };
   const lone = { dot: true, points: [at(50, 60)] };
@@ -320,6 +320,9 @@ describe('gaps in a line', () => {
     expect(gapNote({ price: pane([run]), yield: pane([run, lone]) }, 'BOND')).toBe(note);
     expect(gapNote({ price: pane([run]), yield: pane([run]) }, 'BOND')).toBeNull();
     expect(gapNote({ price: null, yield: null }, 'BOND')).toBeNull();
+    // Nothing is drawn to a segment without points, so there is nothing to explain
+    const empty = { dot: false, points: [] };
+    expect(gapNote({ price: pane([run, empty]), yield: null }, 'BOND')).toBeNull();
     expect(gapNote({ price: pane([run, lone]), yield: null }, 'ISSUER')).toBeNull();
   });
 });

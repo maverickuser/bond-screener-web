@@ -1,5 +1,5 @@
 // The trading chart's text (LLD 3.1 and 4.2, decision 0045): its tiles, a day's readout and
-// accessible name, the table, the price-basis and size-filter lines, and a line segment's path. Every
+// accessible name, the table, the price-basis and size-filter lines, the paths of a line's segments and gaps, and the gaps' note. Every
 // figure, date and position is the API's `chart`, shown as sent. A template is chosen by a `null`, a
 // boolean, an enum or an empty list; nothing here computes (the module rules of U-WEB-16 ban
 // arithmetic in this file).
@@ -250,7 +250,8 @@ export function gapNote(
   scope: VolumeScope,
 ): string | null {
   const lines = scope === 'ISSUER' ? [] : [chart.price, chart.yield];
-  return lines.some((pane) => pane !== null && pane.segments.length > 1) ? GAP_NOTE : null;
+  const gaps = lines.flatMap((pane) => (pane === null ? [] : gapPaths(pane.segments)));
+  return gaps.length === 0 ? null : GAP_NOTE;
 }
 
 /** DayTooltip is the chosen day's figures as the tooltip's three lines; details can be empty. */
