@@ -1,5 +1,5 @@
-// C-WEB-01, type half (LLD 5, read OpenAPI 1.10.0 since decision 0019): the W4 view types and the W12a client's return types equal the types
-// generated from the OpenAPI copy. The checks are types, so `make lint` (tsc --noEmit) fails on any
+// C-WEB-01, type half (LLD 5, read OpenAPI 1.18.0 since decision 0045): the W4 view types and the
+// W12a client's return types equal the types generated from the OpenAPI copy. The checks are types, so `make lint` (tsc --noEmit) fails on any
 // drift; the test only keeps Vitest from reporting an empty file.
 import { describe, expectTypeOf, it } from 'vitest';
 import type {
@@ -32,6 +32,8 @@ import type {
   BondYieldView,
   YieldFigureView,
   BondView,
+  ChartDayView,
+  ChartPaneView,
   FacetsView,
   GradeNotch,
   GuarantorView,
@@ -43,6 +45,7 @@ import type {
   ScheduleNoteView,
   Percent,
   RatingView,
+  TradingChartView,
 } from '../domain/viewTypes';
 import type { VolumePeriod } from '../domain/volumePeriod';
 import type { ScreenerClient } from './client';
@@ -116,6 +119,11 @@ describe('C-WEB-01: view types and client return types equal the generated types
     expectTypeOf<SharesListed>().toEqualTypeOf<Schemas['ScreenerSharesListed']>();
     expectTypeOf<OptionTermsView>().toEqualTypeOf<Schemas['ScreenerOptionTerms']>();
     expectTypeOf<GuarantorView>().toEqualTypeOf<Schemas['ScreenerGuarantor']>();
+
+    // Decision 0045: the read OpenAPI 1.18.0 trading chart.
+    expectTypeOf<TradingChartView>().toEqualTypeOf<Schemas['ScreenerTradingChart']>();
+    expectTypeOf<ChartDayView>().toEqualTypeOf<Schemas['ScreenerChartDay']>();
+    expectTypeOf<ChartPaneView>().toEqualTypeOf<Schemas['ScreenerChartPane']>();
 
     expectTypeOf<NeighbourView>().toEqualTypeOf<Schemas['ScreenerNeighbour']>();
     expectTypeOf<BondPositionView>().toEqualTypeOf<Schemas['ScreenerBondPosition']>();

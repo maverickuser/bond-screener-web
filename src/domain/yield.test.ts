@@ -1,12 +1,7 @@
 // U-WEB-36 to U-WEB-38 (decision 0017): the yield text. Percents are shown as the API sent them,
 // every reason has its text, and nothing is worked out from `value`.
 import { describe, expect, it } from 'vitest';
-import {
-  PENDING_YIELD_REASONS,
-  YIELD_COMPOUNDINGS,
-  YIELD_REASONS,
-  type YieldReason,
-} from './enums';
+import { YIELD_COMPOUNDINGS, YIELD_REASONS, type YieldReason } from './enums';
 import type { BondDetailView, BondView, YieldFigureView } from './viewTypes';
 import {
   compoundingLabel,
@@ -65,7 +60,7 @@ const UNAVAILABLE: YieldRecord = {
 };
 
 /** WORDED are the reasons the site has words for. */
-const WORDED = [...YIELD_REASONS, ...PENDING_YIELD_REASONS].sort();
+const WORDED = [...YIELD_REASONS].sort();
 
 /** SENTENCE stands for the API's `noYieldReason`. */
 const SENTENCE = 'Why the service says there is no yield.';
@@ -171,8 +166,7 @@ describe('U-WEB-60 the few words under "Not applicable" (decision 0041)', () => 
 });
 
 describe('U-WEB-61 price basis unknown (decision 0042)', () => {
-  // Not in the generated types yet: the response carries it as text
-  const reason = 'PRICE_BASIS_UNKNOWN' as YieldReason;
+  const reason: YieldReason = 'PRICE_BASIS_UNKNOWN';
   const none = figure(null, reason);
   const long =
     'We cannot tell whether this price includes the interest built up since the last payment, so no yield is shown.';

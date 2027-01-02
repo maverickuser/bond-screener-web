@@ -71,8 +71,10 @@ export interface ScheduleNoteView {
 }
 
 /**
- * PaymentRepairView marks a coupon the schedule repair added or corrected. `publishedInterest` is
- * NSDL's interest on one bond, whatever the quantity asked; null for `ADDED`.
+ * PaymentRepairView marks a payment the service added or corrected: a repaired coupon, a repayment
+ * worked out from the interest (since 1.15.0) or an amount shown for one bond (since 1.16.0).
+ * `publishedInterest` is NSDL's interest on one bond, whatever the quantity asked; null for `ADDED`
+ * and where a correction left the interest as it was.
  */
 export interface PaymentRepairView {
   readonly type: 'ADDED' | 'CORRECTED';

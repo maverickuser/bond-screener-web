@@ -2,13 +2,13 @@
 
 These files are byte-for-byte copies from [data-processing-service](https://github.com/maverickuser/data-processing-service), kept here so the site's types and mock fixtures can be checked against the API it calls (LLD section 5). Never edit them here: change them in data-processing-service, merge there, then re-sync.
 
-Source commit: `f8fab55d47f1c3c2a5c6a158fb078d37bb266a4f` (origin/main, committed 2026-12-25).
+Source commit: `e023d3a5b9dfadf0e9bfae79787c112f8734530b` (origin/main, committed 2027-01-02).
 
-SHA-256 of the copy: `61481b2617dcd1f2e295578d53bfb439b77208f95fc777bd25173fa1f2b51751`.
+SHA-256 of the copy: `49edfcc735aefe33faa43819741560ac037f8ad7cb4a9674a8937eea36232481`.
 
 | Copy | Role here |
 |---|---|
-| [data-processing-service-read-openapi.yaml](data-processing-service-read-openapi.yaml) | Read OpenAPI 1.14.0 (data-processing-service decision 0039, copied at commit f8fab55 of data-processing-service); authoritative for `GET /v1/screener/bonds`, `GET /v1/screener/facets`, `GET /v1/screener/bonds/{isin}`, `GET /v1/screener/bonds/{isin}/volumes` and `GET /v1/screener/bonds/{isin}/position`. `src/api/generated/readApi.ts` is generated from it, and `make check-contracts` validates every Playwright fixture against it |
+| [data-processing-service-read-openapi.yaml](data-processing-service-read-openapi.yaml) | Read OpenAPI 1.18.0 (data-processing-service decision 0045, copied at commit e023d3a of data-processing-service); authoritative for `GET /v1/screener/bonds`, `GET /v1/screener/facets`, `GET /v1/screener/bonds/{isin}`, `GET /v1/screener/bonds/{isin}/volumes` and `GET /v1/screener/bonds/{isin}/position`. `src/api/generated/readApi.ts` is generated from it, and `make check-contracts` validates every Playwright fixture against it |
 
 Re-sync after a merged change to the file in data-processing-service, in a `docs/` PR here. The script reads the source commit's file with `git show` (never the working tree), rewrites the two lines above and regenerates `src/api/generated`:
 

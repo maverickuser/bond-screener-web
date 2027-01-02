@@ -47,3 +47,4 @@ In the lead plan.
 - 2027-01-02: G2 approved; task plan written for G3 and revised after critique round 1; critique round 2 clean and G3 approved.
 - 2027-01-02: T7 in review as [#75](https://github.com/maverickuser/bond-screener-web/pull/75); review gaps fixed (price-basis function moved into T9, empty and missing tile values, "outside your range" in names and table, status records).
 - 2027-01-02: T8 first half committed on `feat/bond-trading-chart-contract`: view types, shape check (U-WEB-68) and fixtures, checked against the service's draft of 1.18.0, plus the longer I-WEB-11 timeout. C-WEB-01's `ScreenerVolumes` comparisons fail until the resync, so it does not merge before T5 is live.
+- 2027-01-02: data-processing-service's T5 is live: a public GET of a bond's volumes answered 200 with `chart`. T8 second half built: the copy, types and view types are at 1.18.0.

@@ -258,6 +258,13 @@ describe('C-WEB-02: checkFixtures', () => {
     );
   });
 
+  it('decision 0045: rejects a volumes fixture without a chart', async () => {
+    const change = (body) => delete body.chart;
+    const problems = checkFixtures(COPY, await fixturesWith({ name: 'volumes.json', change }));
+    expect(problems).toHaveLength(1);
+    expect(problems[0]).toMatch(/^volumes\.json.*must have required property 'chart'$/);
+  });
+
   it('decision 0045: the volumes fixtures carry a chart that agrees with their bars, null for monthly bars only', async () => {
     const files = (await readdir(FIXTURES)).filter((file) => file.startsWith('volumes'));
     for (const file of files) {

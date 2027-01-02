@@ -5,7 +5,7 @@
 import { issuerLabel } from './issuerNames';
 import { formatDate, formatRupees, NOT_ON_RECORD } from './format';
 import { daysAgoText } from './priceAge';
-import type { WordedYieldReason, YieldCompounding, YieldReason } from './enums';
+import type { YieldCompounding, YieldReason } from './enums';
 import type { BondDetailView, BondView, YieldFigureView } from './viewTypes';
 
 /** TWO_DECIMALS shows a percent with exactly two fraction digits, which the API already rounded to. */
@@ -28,10 +28,10 @@ export interface ReasonMark {
 
 /**
  * YIELD_REASON_TEXT holds the fixed text of a figure with each reason (LLD 4.2), shown in the detail
- * rows; the headline's text is the API's `noYieldReason`. It is a Record over every WordedYieldReason,
- * so a reason added to the API fails compilation here until it has one.
+ * rows; the headline's text is the API's `noYieldReason`. It is a Record over every YieldReason, so
+ * a reason added to the API fails compilation here until it has one.
  */
-export const YIELD_REASON_TEXT: Readonly<Record<WordedYieldReason, string>> = {
+export const YIELD_REASON_TEXT: Readonly<Record<YieldReason, string>> = {
   NO_PRICE: 'No trade price on record for this day, so no yield.',
   MATURED: 'The bond has matured, so it has no yield.',
   NO_CASH_FLOWS:
@@ -59,7 +59,7 @@ export const YIELD_REASON_TEXT: Readonly<Record<WordedYieldReason, string>> = {
  * code from several causes (its `noYieldReason`, a perpetual bond among them), so each label must be
  * true for every one of them; the full sentence stays in the mark's popover.
  */
-export const YIELD_SHORT_REASONS: Readonly<Record<WordedYieldReason, string>> = {
+export const YIELD_SHORT_REASONS: Readonly<Record<YieldReason, string>> = {
   NO_PRICE: 'No usable trade price',
   MATURED: 'No payments left for a buyer',
   NO_CASH_FLOWS: 'No payment schedule to use',
@@ -95,9 +95,7 @@ export const YIELD_COMPOUNDING_LABELS: Readonly<Record<YieldCompounding, string>
 
 /** yieldReasonText returns the reason's text, or null for a value the API should not send. */
 export function yieldReasonText(reason: string): string | null {
-  return Object.hasOwn(YIELD_REASON_TEXT, reason)
-    ? YIELD_REASON_TEXT[reason as WordedYieldReason]
-    : null;
+  return Object.hasOwn(YIELD_REASON_TEXT, reason) ? YIELD_REASON_TEXT[reason as YieldReason] : null;
 }
 
 /** headlineMark returns the mark holding the API's sentence, or null when it sent none. */
