@@ -125,19 +125,23 @@ const YIELD_FILES = 'src/domain/yield*.ts';
 const YIELD_MESSAGE =
   "The yield module does no arithmetic and never reads `value`: show the API's `percent` as sent through Intl formatting instead (decision 0017).";
 
-/** YIELD_ARITHMETIC lists the banned operators of the yield module. */
-const YIELD_ARITHMETIC = ['+', '-', '*', '/', '%', '**'];
+/** TRADING_CHART_FILES are the trading chart's text modules, which show the API's `chart` as sent (decision 0045, U-WEB-74). */
+const TRADING_CHART_FILES = 'src/domain/tradingChart*.ts';
+
+/** TRADING_CHART_MESSAGE tells the next author where the chart's numbers come from. */
+const TRADING_CHART_MESSAGE =
+  "The trading chart's text does no arithmetic: show the API's `chart` values and positions as sent through Intl formatting instead (decision 0045).";
+
+/** ARITHMETIC lists the binary operators banned in the yield and trading chart modules. */
+const ARITHMETIC = ['+', '-', '*', '/', '%', '**'];
 
 /**
- * YIELD_SELECTORS are the syntax the yield module may not use: reading a property named `value`
- * (also by destructuring), binary arithmetic, its assignment forms, unary plus and minus and
- * increment and decrement.
+ * ARITHMETIC_SELECTORS are the syntax a module without arithmetic may not use: binary arithmetic,
+ * its assignment forms, unary plus and minus, and increment and decrement.
  */
-const YIELD_SELECTORS = [
-  `MemberExpression${named('property', 'value')}`,
-  "ObjectPattern > Property[key.name='value']",
-  `BinaryExpression:matches(${YIELD_ARITHMETIC.map((operator) => `[operator='${operator}']`).join(', ')})`,
-  `AssignmentExpression:matches(${YIELD_ARITHMETIC.map((operator) => `[operator='${operator}=']`).join(', ')})`,
+const ARITHMETIC_SELECTORS = [
+  `BinaryExpression:matches(${ARITHMETIC.map((operator) => `[operator='${operator}']`).join(', ')})`,
+  `AssignmentExpression:matches(${ARITHMETIC.map((operator) => `[operator='${operator}=']`).join(', ')})`,
   "UnaryExpression:matches([operator='-'], [operator='+'])",
   'UpdateExpression',
   // The same globals reached through a global object: globalThis.Math.floor(x), window.Number(x)
@@ -145,13 +149,16 @@ const YIELD_SELECTORS = [
   ...['Number', 'parseFloat', 'parseInt'].map(
     (name) => `CallExpression${viaGlobalObject('callee', name)}`,
   ),
-].map((selector) => ({ selector, message: YIELD_MESSAGE }));
+];
 
-/** YIELD_GLOBALS are the globals the yield module may not call: Math.*, parseFloat, parseInt, Number. */
-const YIELD_GLOBALS = ['Math', 'parseFloat', 'parseInt', 'Number'].map((name) => ({
-  name,
-  message: YIELD_MESSAGE,
-}));
+/** VALUE_SELECTORS are reads of a property named `value`, also by destructuring (yield module only). */
+const VALUE_SELECTORS = [
+  `MemberExpression${named('property', 'value')}`,
+  "ObjectPattern > Property[key.name='value']",
+];
+
+/** ARITHMETIC_GLOBALS are the globals a module without arithmetic may not call. */
+const ARITHMETIC_GLOBALS = ['Math', 'parseFloat', 'parseInt', 'Number'];
 
 /** REACT_IMPORTS matches React and React DOM, including their subpaths. */
 const REACT_IMPORTS = ['react', 'react/*', 'react-dom', 'react-dom/*'];
@@ -321,20 +328,11 @@ export function createConfig(rootDir) {
     },
     {
       files: [YIELD_FILES],
-      rules: {
-        'no-restricted-globals': restrictedGlobals(null, [
-          ...BROWSER_ONLY_GLOBALS.map((name) => ({ name, message: DOMAIN_GLOBALS_MESSAGE })),
-          ...YIELD_GLOBALS,
-        ]),
-        'no-restricted-properties': restrictedProperties(notOwnedBy(null), [
-          { object: 'Date', property: 'now', message: DOMAIN_CLOCK_MESSAGE },
-          { object: 'Math', message: YIELD_MESSAGE },
-        ]),
-        'no-restricted-syntax': restrictedSyntax(notOwnedBy(null), [
-          ...DOMAIN_CLOCK_SELECTORS,
-          ...YIELD_SELECTORS,
-        ]),
-      },
+      rules: noArithmeticRules(YIELD_MESSAGE, [...VALUE_SELECTORS, ...ARITHMETIC_SELECTORS]),
+    },
+    {
+      files: [TRADING_CHART_FILES],
+      rules: noArithmeticRules(TRADING_CHART_MESSAGE, ARITHMETIC_SELECTORS),
     },
     {
       files: ['src/api/**/*.{ts,tsx}'],
@@ -358,6 +356,27 @@ export function createConfig(rootDir) {
       },
     },
   );
+}
+
+/**
+ * noArithmeticRules returns the domain restrictions plus the ban on arithmetic: ARITHMETIC_GLOBALS,
+ * `Math` and `selectors`, each reported with `message`.
+ */
+function noArithmeticRules(message, selectors) {
+  return {
+    'no-restricted-globals': restrictedGlobals(null, [
+      ...BROWSER_ONLY_GLOBALS.map((name) => ({ name, message: DOMAIN_GLOBALS_MESSAGE })),
+      ...ARITHMETIC_GLOBALS.map((name) => ({ name, message })),
+    ]),
+    'no-restricted-properties': restrictedProperties(notOwnedBy(null), [
+      { object: 'Date', property: 'now', message: DOMAIN_CLOCK_MESSAGE },
+      { object: 'Math', message },
+    ]),
+    'no-restricted-syntax': restrictedSyntax(notOwnedBy(null), [
+      ...DOMAIN_CLOCK_SELECTORS,
+      ...selectors.map((selector) => ({ selector, message })),
+    ]),
+  };
 }
 
 /** ownerRules returns the global restrictions for `owner`, which may use the API it owns. */

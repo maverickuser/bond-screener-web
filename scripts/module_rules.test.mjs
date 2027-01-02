@@ -263,6 +263,35 @@ const GLOBAL_CASES = [
     code,
     message: 'The yield module does no arithmetic and never reads `value`',
   })),
+  ...[
+    ...['+', '-', '*', '/', '%', '**'].flatMap((operator) => [
+      [`the operator ${operator}`, `export const v = (p) => p ${operator} 2;\n`],
+      [
+        `the assignment ${operator}=`,
+        `export const v = (p) => { let x = p; x ${operator}= 2; return x; };\n`,
+      ],
+    ]),
+    ['a negation', 'export const v = (p) => -p;\n'],
+    ['a unary plus', 'export const v = (p) => +p;\n'],
+    ['an increment', 'export const v = (p) => { let x = p; x++; return x; };\n'],
+    ['Math.round', 'export const v = (p) => Math.round(p);\n'],
+    ['globalThis.Math.floor', 'export const v = (p) => globalThis.Math.floor(p);\n'],
+    ['parseFloat', "export const v = parseFloat('7.7');\n"],
+    ['parseInt', "export const v = parseInt('7', 10);\n"],
+    ['Number()', "export const v = Number('7.7');\n"],
+    ['window.Number()', "export const v = window.Number('7.7');\n"],
+  ].map(([name, code], index) => ({
+    name: `${name} in the trading chart text (U-WEB-74)`,
+    file: `src/domain/tradingChart${index}.ts`,
+    code,
+    message: "The trading chart's text does no arithmetic",
+  })),
+  {
+    name: 'the clock in the trading chart text (U-WEB-74)',
+    file: 'src/domain/tradingChartClock.ts',
+    code: 'export const v = Date.now();\n',
+    message: 'domain never reads the clock.',
+  },
   {
     name: 'React in domain',
     file: 'src/domain/view.ts',
@@ -345,6 +374,16 @@ const ALLOWED_CASES = [
     name: 'the yield module formatting the percent as sent, with Intl and toFixed',
     file: 'src/domain/yield.ts',
     code: "export const v = (p) => [new Intl.NumberFormat('en-IN').format(`${p}`), p.toFixed(2)];\n",
+  },
+  {
+    name: 'the trading chart text reading value and joining numbers into text (U-WEB-74)',
+    file: 'src/domain/tradingChart.ts',
+    code: 'export const v = (p) => { const { value } = p; return `${value} ${p.value}`; };\n',
+  },
+  {
+    name: 'a trading chart unit test doing arithmetic',
+    file: 'src/domain/tradingChart.test.ts',
+    code: 'export const v = (p) => Math.round(p.value * 100);\n',
   },
   {
     name: 'a yield unit test reading value and doing arithmetic',

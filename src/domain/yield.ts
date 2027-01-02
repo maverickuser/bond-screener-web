@@ -5,7 +5,7 @@
 import { issuerLabel } from './issuerNames';
 import { formatDate, formatRupees, NOT_ON_RECORD } from './format';
 import { daysAgoText } from './priceAge';
-import type { YieldCompounding, YieldReason } from './enums';
+import type { PriceBasis, PriceBasisSource, YieldCompounding, YieldReason } from './enums';
 import type { BondDetailView, BondView, YieldFigureView } from './viewTypes';
 
 /** TWO_DECIMALS shows a percent with exactly two fraction digits, which the API already rounded to. */
@@ -171,6 +171,34 @@ export function headlineReason(record: BondDetailView['yieldToMaturity']): Yield
     return record.reason ?? record.xirr.reason;
   }
   return record.xirr.percent === null ? record.xirr.reason : null;
+}
+
+/** DIRTY_PRICE_TEXT is the basis line of a price with accrued interest, before how it was decided. */
+const DIRTY_PRICE_TEXT = 'BSE price includes interest earned since the last payment';
+
+/**
+ * priceBasisText returns the line saying what BSE's price includes (LLD 4.2 "Price basis", decision
+ * 0019), chosen by the two enums alone, or null for a `CLEAN` or missing basis. The API never sends
+ * `DIRTY` with `DEFAULT`; it would get the text without how it was decided.
+ */
+export function priceBasisText(
+  basis: PriceBasis | null,
+  source: PriceBasisSource | null,
+): string | null {
+  if (basis === 'ACCRETED') {
+    return 'BSE price includes interest built up since issue (cumulative bond)';
+  }
+  if (basis !== 'DIRTY') {
+    return null;
+  }
+  switch (source) {
+    case 'SOURCE':
+      return `${DIRTY_PRICE_TEXT} (checked against BSE's reported trades)`;
+    case 'INFERRED':
+      return `${DIRTY_PRICE_TEXT} (worked out from its price history)`;
+    default:
+      return DIRTY_PRICE_TEXT;
+  }
 }
 
 /** YtmKeyFigure is the bond page's first key figure. */
