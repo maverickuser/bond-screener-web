@@ -35,6 +35,7 @@ File name: `NNNN-short-title.md`, numbered from `0001`. Each number is used once
 - [0044 — Send access logs to HyperDX](0044-access-logs-to-hyperdx.md)
 - [0045 — One price, yield and trading chart, drawn from the API's values](0045-price-yield-trading-chart.md)
 - [0046 — No issuer list in the filter panel](0046-no-issuer-list-in-filters.md)
+- [0047 — A dashed line across days without a value](0047-dashed-line-across-gaps.md)
 
 ## Template
 

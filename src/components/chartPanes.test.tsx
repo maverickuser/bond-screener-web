@@ -9,7 +9,7 @@ import highPrice from '../../tests/e2e/fixtures/volumes-6m-high-price.json';
 import issuer from '../../tests/e2e/fixtures/volumes-issuer-3m.json';
 import noClose from '../../tests/e2e/fixtures/volumes-no-close.json';
 import withGaps from '../../tests/e2e/fixtures/volumes.json';
-import { segmentPath } from '../domain/tradingChart';
+import { gapPaths, segmentPath } from '../domain/tradingChart';
 import { LinePane } from './LinePane';
 import { VolumePane, type VolumePaneProps } from './VolumePane';
 
@@ -80,19 +80,36 @@ function texts(container: HTMLElement, selector: string): (string | null)[] {
 }
 
 describe('LinePane', () => {
-  it('draws one path per segment, so a gap stays a gap, and a lone day as a dot', () => {
+  it('draws one path per segment, a dashed one across each gap, and a lone day as a dot', () => {
     const pane = paneOf(CHARTS.withGaps.price);
     const { container } = render(<LinePane line="price" pane={pane} {...NO_SELECTION} />);
-    const svg = container.querySelector('svg');
-    expect(svg?.getAttribute('viewBox')).toBe('0 0 100 100');
-    expect(svg?.getAttribute('preserveAspectRatio')).toBe('none');
-    const drawn = [...container.querySelectorAll('path')].map((path) => [
-      path.getAttribute('class'),
-      path.getAttribute('d'),
+    const svgs = [...container.querySelectorAll('svg')];
+    expect(svgs.map((svg) => svg.getAttribute('class'))).toEqual([
+      'chart-line',
+      'chart-line chart-dots',
     ]);
+    for (const svg of svgs) {
+      expect(svg.getAttribute('viewBox')).toBe('0 0 100 100');
+      expect(svg.getAttribute('preserveAspectRatio')).toBe('none');
+    }
+    const [lines, dots] = svgs.map((svg) =>
+      [...svg.querySelectorAll('path')].map((path) => [
+        path.getAttribute('class'),
+        path.getAttribute('d'),
+      ]),
+    );
     const end = `M ${pane.end.xPercent} ${pane.end.yPercent} h0`;
-    expect(drawn).toEqual([
-      ...pane.segments.map((segment) => [segment.dot ? 'chart-dot' : null, segmentPath(segment)]),
+    const [loneDays, runs] = [true, false].map((dot) =>
+      pane.segments.filter((segment) => segment.dot === dot).map((segment) => segmentPath(segment)),
+    );
+    const gaps = gapPaths(pane.segments);
+    expect(gaps).toHaveLength(pane.segments.length - 1);
+    expect(lines).toEqual([
+      ...gaps.map((d) => ['chart-gap', d]),
+      ...(runs ?? []).map((d) => [null, d]),
+    ]);
+    expect(dots).toEqual([
+      ...(loneDays ?? []).map((d) => ['chart-dot', d]),
       ['chart-end-halo', end],
       ['chart-end', end],
     ]);

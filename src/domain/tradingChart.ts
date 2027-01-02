@@ -1,5 +1,5 @@
 // The trading chart's text (LLD 3.1 and 4.2, decision 0045): its tiles, a day's readout and
-// accessible name, the table, the price-basis and size-filter lines, and a line segment's path. Every
+// accessible name, the table, the price-basis and size-filter lines, the paths of a line's segments and gaps, and the gaps' note. Every
 // figure, date and position is the API's `chart`, shown as sent. A template is chosen by a `null`, a
 // boolean, an enum or an empty list; nothing here computes (the module rules of U-WEB-16 ban
 // arithmetic in this file).
@@ -224,6 +224,34 @@ export function sizeFilterText(
 export function segmentPath(segment: ChartSegmentView): string {
   const points = segment.points.map((point) => `${point.xPercent} ${point.yPercent}`).join(' L ');
   return segment.dot ? `M ${points} h0` : `M ${points}`;
+}
+
+/**
+ * gapPaths returns the path across each gap of a line: from a segment's last point to the next one's
+ * first, both as sent (decision 0047).
+ */
+export function gapPaths(segments: readonly ChartSegmentView[]): string[] {
+  return segments.slice(1).flatMap((next, index) => {
+    const from = [...(segments[index]?.points ?? [])].pop();
+    const to = next.points[0];
+    return from === undefined || to === undefined
+      ? []
+      : [segmentPath({ dot: false, points: [from, to] })];
+  });
+}
+
+/** GAP_NOTE explains the dashed line: its days have no value, so it is not a price or a yield. */
+const GAP_NOTE =
+  'Dashed line: days with no price or yield, usually because the bond did not trade.';
+
+/** gapNote returns GAP_NOTE when a line of the bond's chart crosses a gap, or null. */
+export function gapNote(
+  chart: Pick<TradingChartView, 'price' | 'yield'>,
+  scope: VolumeScope,
+): string | null {
+  const lines = scope === 'ISSUER' ? [] : [chart.price, chart.yield];
+  const gaps = lines.flatMap((pane) => (pane === null ? [] : gapPaths(pane.segments)));
+  return gaps.length === 0 ? null : GAP_NOTE;
 }
 
 /** DayTooltip is the chosen day's figures as the tooltip's three lines; details can be empty. */

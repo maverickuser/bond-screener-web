@@ -2016,6 +2016,18 @@ th.col-volume select {
   stroke: var(--chart-yield);
 }
 
+/* Across days without a value: thin and dashed, so it does not read as prices. */
+.chart-line .chart-gap {
+  stroke-width: 1.5px;
+  stroke-linecap: butt;
+  stroke-dasharray: 4 4;
+}
+
+/* Over the tick labels, which come before it in the plot with the same z-index. */
+.chart-dots {
+  z-index: 1;
+}
+
 .chart-line .chart-dot {
   stroke-width: 5px;
 }
@@ -2249,6 +2261,7 @@ th.col-volume select {
 }
 
 /* The lines under the panes: what the price includes, and the days in the reader's range. */
+.chart-gap-note,
 .chart-basis,
 .chart-size-filter {
   margin: 0 0 0.75rem;
