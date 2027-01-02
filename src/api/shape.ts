@@ -249,6 +249,62 @@ const bondDetail = shape({
   }),
 });
 
+const chartDay = shape({
+  date: text,
+  xPercent: num,
+  tooltipAlign: text,
+  labelRow: nullable(text),
+  phoneLabel: flag,
+  monthLabel: nullable(text),
+  phoneMonthLabel: nullable(text),
+  traded: flag,
+  units: num,
+  barHeightPercent: num,
+  aboveCap: flag,
+  topRank: nullable(num),
+  outsideRange: nullable(flag),
+  closePrice: nullable(num),
+  ytm: nullable(shape({ percent: nullable(num), reason: nullable(text) })),
+  numberOfTrades: nullable(num),
+  turnover: nullable(num),
+});
+const chartPoint = shape({ xPercent: num, yPercent: num });
+const chartPane = shape({
+  ticks: listOf(shape({ value: num, yPercent: num })),
+  segments: listOf(shape({ dot: flag, points: listOf(chartPoint) })),
+  end: chartPoint,
+});
+const tradingChart = shape({
+  hasTrade: flag,
+  slotPercent: num,
+  days: listOf(chartDay),
+  tiles: shape({
+    bondsTraded: shape({ total: num, typical: nullable(num) }),
+    daysTraded: shape({ traded: num, marketDays: num, lastTradedDay: nullable(text) }),
+    lastPrice: nullable(
+      shape({ value: num, date: text, changePercent: nullable(num), since: nullable(text) }),
+    ),
+    ytm: nullable(
+      shape({
+        percent: nullable(num),
+        reason: nullable(text),
+        date: text,
+        changeBps: nullable(num),
+        since: nullable(text),
+      }),
+    ),
+  }),
+  volume: shape({
+    cap: nullable(num),
+    typical: nullable(shape({ units: num, heightPercent: num })),
+  }),
+  price: nullable(chartPane),
+  yield: nullable(chartPane),
+  priceBasis: nullable(text),
+  priceBasisSource: nullable(text),
+  sizeFilter: nullable(shape({ inRange: num, tradedDays: num })),
+});
+
 const volumes = shape({
   latestTradeDate: text,
   asOfDate: text,
@@ -279,6 +335,8 @@ const volumes = shape({
     longestNoTradeDays: num,
     lastTradedDay: nullable(text),
   }),
+  // Required since decision 0045; null unless the bars are daily
+  chart: nullable(tradingChart),
 });
 
 const neighbour = shape({ isin: text, issuerName: nullable(text) });

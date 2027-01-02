@@ -158,7 +158,7 @@ export interface paths {
         };
         /**
          * A bond's or its issuer's traded volume in day, week or month bars
-         * @description A bond of the screener's universe (since 1.4.0, decision 0015): the BSE units traded by the bond, or by every bond with its issuer name, over a period ending on latestTradeDate or over chosen days, one bar per day, Monday-to-Sunday week or calendar month holding a market day. Each bar's height for drawing, the total and the usual range are in the response, so the site only renders. A bond without an issuer name has no ISSUER series (404).
+         * @description A bond of the screener's universe (since 1.4.0, decision 0015): the BSE units traded by the bond, or by every bond with its issuer name, over a period ending on latestTradeDate or over chosen days, one bar per day, Monday-to-Sunday week or calendar month holding a market day. Each bar's height for drawing, the total and the usual range are in the response, so the site only renders. Daily bars also carry chart, the price, yield and trading chart of the same market days (since 1.18.0, decision 0045). A bond without an issuer name has no ISSUER series (404).
          */
         readonly get: operations["getScreenerVolumes"];
         readonly put?: never;
@@ -425,10 +425,10 @@ export interface components {
         /** @enum {string} */
         readonly ScreenerIssuerType: "GOVERNMENT_PSU" | "NON_PSU" | "NOT_KNOWN";
         /**
-         * @description Why a yield figure has no value (since 1.8.0). TOO_CLOSE_TO_MATURITY (since 1.11.0, decision 0032) when the price settles fewer than 91 days before the bond's final redemption. SCHEDULE_DIFFERS_FROM_TERMS (since 1.13.0, decision 0038) when NSDL's payments contradict the bond's terms and cannot be repaired.
+         * @description Why a yield figure has no value (since 1.8.0). TOO_CLOSE_TO_MATURITY (since 1.11.0, decision 0032) when the price settles fewer than 91 days before the bond's final redemption. SCHEDULE_DIFFERS_FROM_TERMS (since 1.13.0, decision 0038) when NSDL's payments contradict the bond's terms and cannot be repaired. PRICE_BASIS_UNKNOWN (since 1.17.0, decision 0041) when nothing says whether the price includes accrued interest and the two readings give yields more than 3 points below and above the coupon rate.
          * @enum {string}
          */
-        readonly ScreenerYieldReason: "NO_PRICE" | "MATURED" | "NO_CASH_FLOWS" | "MISSING_FUTURE_AMOUNTS" | "INCONSISTENT_SCHEDULE" | "IRREGULAR_SCHEDULE" | "NOT_CONVERGED" | "OUT_OF_RANGE" | "TOO_CLOSE_TO_MATURITY" | "SCHEDULE_DIFFERS_FROM_TERMS" | "CALCULATION_ERROR" | "NOT_YET_COMPUTED";
+        readonly ScreenerYieldReason: "NO_PRICE" | "MATURED" | "NO_CASH_FLOWS" | "MISSING_FUTURE_AMOUNTS" | "INCONSISTENT_SCHEDULE" | "IRREGULAR_SCHEDULE" | "NOT_CONVERGED" | "OUT_OF_RANGE" | "TOO_CLOSE_TO_MATURITY" | "SCHEDULE_DIFFERS_FROM_TERMS" | "PRICE_BASIS_UNKNOWN" | "CALCULATION_ERROR" | "NOT_YET_COMPUTED";
         /**
          * @description How often the street yield compounds; not the payout frequency (since 1.8.0).
          * @enum {string}
@@ -619,7 +619,7 @@ export interface components {
             readonly ytm: components["schemas"]["ScreenerYieldFigure"];
             /** @description Why the bond has no yield, a sentence worded by the service to show as it is; null exactly when ytm.reason is null. On the details it is worded from the same read as yieldToMaturity (since 1.14.0). */
             readonly noYieldReason: string | null;
-            /** @description What the schedule check did to the bond's payments, worded by the service, amounts per one bond; null when it did nothing (since 1.13.0). */
+            /** @description What the schedule check did to the bond's payments, or (since 1.15.0) how a repayment NSDL does not publish as one was worked out from its interest, or (since 1.16.0) that amounts NSDL lists for several bonds are shown for one, worded by the service, amounts per one bond; null when nothing was done (since 1.13.0). */
             readonly scheduleNote: components["schemas"]["ScreenerScheduleNote"] | null;
         };
         readonly ScreenerScheduleNote: {
@@ -631,7 +631,7 @@ export interface components {
         readonly ScreenerPaymentRepair: {
             /** @enum {string} */
             readonly type: "ADDED" | "CORRECTED";
-            /** @description NSDL's published interest on one bond, whatever the requested quantity; the old amount for CORRECTED, always null for ADDED because NSDL published no interest. */
+            /** @description NSDL's published interest on one bond, whatever the requested quantity; for CORRECTED the old amount where the correction changed the interest (a coupon, or an interest payment that held the principal), null where it did not (a derived principal, since 1.15.0); always null for ADDED. */
             readonly publishedInterest: number | null;
             readonly text: string;
         };
@@ -701,7 +701,7 @@ export interface components {
             readonly kind: "INTEREST" | "PARTIAL_REDEMPTION" | "FULL_REDEMPTION" | "OTHER";
             readonly perBond: components["schemas"]["ScreenerAmounts"];
             readonly forQuantity: components["schemas"]["ScreenerAmounts"];
-            /** @description Set on a coupon the schedule repair added or corrected; the row's amounts and the totals use the repaired coupon (since 1.13.0). */
+            /** @description Set on a coupon the schedule repair added or corrected (since 1.13.0), and on the row of a derived repayment (since 1.15.0) or of an amount shown for one bond (since 1.16.0, type CORRECTED, publishedInterest null); the row's amounts and the totals use the repaired figures. */
             readonly repair: components["schemas"]["ScreenerPaymentRepair"] | null;
         };
         /** @description One bond's details (since 1.3.0, decision 0014). */
@@ -920,6 +920,170 @@ export interface components {
                  * @description The last market day with units above 0.
                  */
                 readonly lastTradedDay: string | null;
+            };
+            /** @description The daily price, yield and trading chart; null exactly when bucket is WEEK or MONTH (since 1.18.0). */
+            readonly chart: components["schemas"]["ScreenerTradingChart"] | null;
+        };
+        /** @description The window's market days worked out for drawing, so the site needs no arithmetic (since 1.18.0, decision 0045). A day is traded when the chosen bonds' units on it are above 0. Every percentage has at most 2 decimal places, rounded half up; positions and heights are percentages of the plot. */
+        readonly ScreenerTradingChart: {
+            /** @description Whether any market day of the window is traded; false also without market days. */
+            readonly hasTrade: boolean;
+            /** @description The width of one day's slot, 100 divided by the number of market days; 0 without market days. */
+            readonly slotPercent: number;
+            /** @description One per BSE market day of the window, oldest first; empty without market days. */
+            readonly days: readonly components["schemas"]["ScreenerChartDay"][];
+            /** @description The window's headline figures. */
+            readonly tiles: {
+                readonly bondsTraded: {
+                    /** @description Units traded over the window. */
+                    readonly total: number;
+                    /** @description The median units of the traded days, by nearest rank; null without a traded day. */
+                    readonly typical: number | null;
+                };
+                readonly daysTraded: {
+                    /** @description The traded market days. */
+                    readonly traded: number;
+                    /** @description Every market day of the window, unlike statistics.marketDays, which starts at the first traded day. */
+                    readonly marketDays: number;
+                    /**
+                     * Format: date
+                     * @description The last traded day; null without one.
+                     */
+                    readonly lastTradedDay: string | null;
+                };
+                /** @description The last close price shown in the window; null for ISSUER and when no traded day has a close price. */
+                readonly lastPrice: {
+                    /** @description The close price of one bond in rupees, as traded. */
+                    readonly value: number;
+                    /**
+                     * Format: date
+                     * @description The day of value.
+                     */
+                    readonly date: string;
+                    /** @description The change from the window's first shown close price, in percent of it; null when value is the only one shown or the first is 0. */
+                    readonly changePercent: number | null;
+                    /**
+                     * Format: date
+                     * @description The day of the first shown close price; null exactly when changePercent is null.
+                     */
+                    readonly since: string | null;
+                } | null;
+                /** @description The yield to maturity of the latest traded day; null for ISSUER and without a traded day. */
+                readonly ytm: {
+                    /** @description The yield (XIRR) in percent a year, 2 decimal places; null exactly when reason is set. */
+                    readonly percent: number | null;
+                    /** @description Why the yield has no value; null when percent is set. */
+                    readonly reason: components["schemas"]["ScreenerYieldReason"] | null;
+                    /**
+                     * Format: date
+                     * @description The latest traded day, its yield shown or not.
+                     */
+                    readonly date: string;
+                    /** @description The change from the window's first shown yield in basis points (0.01 percentage point), from the percentages sent; null when percent is null or is the only one shown. */
+                    readonly changeBps: number | null;
+                    /**
+                     * Format: date
+                     * @description The day of the first shown yield; null exactly when changeBps is null.
+                     */
+                    readonly since: string | null;
+                } | null;
+            };
+            /** @description The scale of the volume bars. */
+            readonly volume: {
+                /** @description The units a full-height bar stands for, the 95th percentile of the traded days' units by nearest rank; null without a traded day. */
+                readonly cap: number | null;
+                /** @description The line of the median traded day; null without a traded day. */
+                readonly typical: {
+                    /** @description The same value as tiles.bondsTraded.typical. */
+                    readonly units: number;
+                    /** @description The line's height from the bottom of the plot, on the bars' scale. */
+                    readonly heightPercent: number;
+                } | null;
+            };
+            /** @description The close price line, in rupees for one bond; null for ISSUER and when no day has a closePrice. */
+            readonly price: components["schemas"]["ScreenerChartPane"] | null;
+            /** @description The yield to maturity line, in percent a year; null for ISSUER and when no day has a shown yield. */
+            readonly yield: components["schemas"]["ScreenerChartPane"] | null;
+            /** @description The price basis of the latest traded day that has a yield record; null for ISSUER, without such a record, and when that record is a calculation version 1 record, whatever its columns or an older record hold. */
+            readonly priceBasis: components["schemas"]["ScreenerPriceBasis"] | null;
+            /** @description How priceBasis was decided, from the same record; null exactly when priceBasis is null, so also for a calculation version 1 record. */
+            readonly priceBasisSource: components["schemas"]["ScreenerPriceBasisSource"] | null;
+            /** @description The traded days within the reader's range, its ends included; null without minUnits or maxUnits. The range changes no bar, tile, cap or median. */
+            readonly sizeFilter: {
+                /** @description The traded days whose units are within the range. */
+                readonly inRange: number;
+                /** @description All the traded days. */
+                readonly tradedDays: number;
+            } | null;
+        };
+        /** @description One market day of the trading chart (since 1.18.0, decision 0045). closePrice, ytm, numberOfTrades and turnover are null for ISSUER and on a day not traded. */
+        readonly ScreenerChartDay: {
+            /** Format: date */
+            readonly date: string;
+            /** @description The middle of the day's slot, from the left of the plot. */
+            readonly xPercent: number;
+            /**
+             * @description Where the tooltip sits on the day: START when xPercent is under 20, END above 80, otherwise MIDDLE.
+             * @enum {string}
+             */
+            readonly tooltipAlign: "START" | "MIDDLE" | "END";
+            /** @description The row of the day's date label on a wide plot; null without a label. */
+            readonly labelRow: ("TOP" | "BOTTOM") | null;
+            /** @description Whether the day has a date label on a phone. */
+            readonly phoneLabel: boolean;
+            /** @description The day's month label on a wide plot: START begins at xPercent, END ends at the plot's right edge; null without a label. */
+            readonly monthLabel: ("START" | "END") | null;
+            /** @description The day's month label on a phone, placed as monthLabel; null without a label. */
+            readonly phoneMonthLabel: ("START" | "END") | null;
+            /** @description Whether units are above 0. */
+            readonly traded: boolean;
+            /** @description Units traded; 0 on a day not traded. */
+            readonly units: number;
+            /** @description Units as a percentage of volume.cap, at most 100; 0 on a day not traded. */
+            readonly barHeightPercent: number;
+            /** @description Whether units are above volume.cap, so the bar is cut off. */
+            readonly aboveCap: boolean;
+            /** @description The rank of the three above-cap days with the most units, 1 the largest and the later day first on a tie; null on every other day. */
+            readonly topRank: (1 | 2 | 3) | null;
+            /** @description Whether units are outside minUnits and maxUnits; null without either or on a day not traded. */
+            readonly outsideRange: boolean | null;
+            /** @description The close price of one bond in rupees, as traded; null also when none is recorded. */
+            readonly closePrice: number | null;
+            /** @description The yield to maturity at the day's close price; null for ISSUER and on a day not traded. */
+            readonly ytm: {
+                /** @description The yield (XIRR) in percent a year, 2 decimal places; null exactly when reason is set. */
+                readonly percent: number | null;
+                /** @description Why the yield has no value, NOT_YET_COMPUTED without a yield record; null when percent is set. */
+                readonly reason: components["schemas"]["ScreenerYieldReason"] | null;
+            } | null;
+            /** @description Trades on the day; null also when not recorded, never 0 for missing. */
+            readonly numberOfTrades: number | null;
+            /** @description Turnover in rupees; null also when not recorded, never 0 for missing. */
+            readonly turnover: number | null;
+        };
+        /** @description One line of the trading chart with its own vertical scale (since 1.18.0, decision 0045). yPercent is measured from the top of the pane, xPercent from its left. */
+        readonly ScreenerChartPane: {
+            /** @description Three values of the scale, lowest first. */
+            readonly ticks: readonly {
+                /** @description In the pane's unit (rupees or percent a year), 2 decimal places. */
+                readonly value: number;
+                readonly yPercent: number;
+            }[];
+            /** @description The runs of consecutive market days with a value, oldest first and at least one; a day without a value ends a run. */
+            readonly segments: readonly {
+                /** @description Whether the run has one point, drawn as a dot. */
+                readonly dot: boolean;
+                /** @description One point per day of the run, oldest first. */
+                readonly points: readonly {
+                    /** @description The day's xPercent. */
+                    readonly xPercent: number;
+                    readonly yPercent: number;
+                }[];
+            }[];
+            /** @description The last point of the last segment. */
+            readonly end: {
+                readonly xPercent: number;
+                readonly yPercent: number;
             };
         };
         readonly ScreenerCount: {

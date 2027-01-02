@@ -86,6 +86,7 @@ function volumesBody(): VolumesView {
       longestNoTradeDays: 0,
       lastTradedDay: '2026-11-27',
     },
+    chart: null,
   };
 }
 

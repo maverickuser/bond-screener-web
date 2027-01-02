@@ -987,6 +987,7 @@ describe('U-WEB-26: the liquidity chart wiring (decision 0007)', () => {
         longestNoTradeDays: 0,
         lastTradedDay: '2026-11-27',
       },
+      chart: null,
     };
   }
 

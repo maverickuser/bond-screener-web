@@ -31,12 +31,7 @@
       "inRange": null
     }
   ],
-  "band": {
-    "low": 60,
-    "high": 150,
-    "lowPercent": 40,
-    "highPercent": 100
-  },
+  "band": { "low": 60, "high": 150, "lowPercent": 40, "highPercent": 100 },
   "range": null,
   "statistics": {
     "firstTradedDay": "2026-09-01",
@@ -44,5 +39,6 @@
     "daysTraded": 41,
     "longestNoTradeDays": 4,
     "lastTradedDay": "2026-11-27"
-  }
+  },
+  "chart": null
 }
