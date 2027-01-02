@@ -4,24 +4,11 @@
 // formats the rest, with the statistics paragraph after the figure (decision 0012).
 import { useId, type CSSProperties } from 'react';
 import { BUCKET_LABELS, CHART_PERIODS } from '../domain/bondPage';
+import type { ChartQuery } from '../domain/chartQuery';
 import { formatDate, formatNumber } from '../domain/format';
 import { liquidityText } from '../domain/liquidity';
 import { ChartFilters } from './ChartFilters';
-import type { SeriesPeriod, VolumeBucket, VolumeScope, VolumesView } from '../domain/viewTypes';
-
-/** ChartQuery is what the chart shows: whose trading, over which window, in which bars. */
-export interface ChartQuery {
-  readonly scope: VolumeScope;
-  readonly period: SeriesPeriod;
-  readonly bucket: VolumeBucket;
-  readonly from?: string;
-  readonly to?: string;
-  readonly minUnits?: string;
-  readonly maxUnits?: string;
-}
-
-/** DEFAULT_CHART is the chart's first query: the bond alone, 3 months, daily bars. */
-export const DEFAULT_CHART: ChartQuery = { scope: 'BOND', period: '3M', bucket: 'DAY' };
+import type { VolumeBucket, VolumesView } from '../domain/viewTypes';
 
 /** LiquidityChartProps hold the series as sent, its call's state and the handlers. */
 export interface LiquidityChartProps {

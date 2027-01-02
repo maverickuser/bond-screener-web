@@ -33,7 +33,7 @@ Rollback: revert T13 to T8, newest first, before the service's T5.
 | T8 | `feat/bond-trading-chart-contract` | [#76](https://github.com/maverickuser/bond-screener-web/pull/76) | in review |
 | T9 | `feat/bond-trading-chart-text` | [#77](https://github.com/maverickuser/bond-screener-web/pull/77) | in review |
 | T10 | `feat/bond-trading-chart-panes` | [#78](https://github.com/maverickuser/bond-screener-web/pull/78) | in review |
-| T11 | `feat/bond-trading-chart-interaction` | | planned |
+| T11 | `feat/bond-trading-chart-interaction` | | committed |
 | T12 | `feat/bond-trading-chart-switch` | | planned |
 | T13 | `feat/bond-trading-chart-remove-old` | | planned |
 
@@ -50,3 +50,4 @@ In the lead plan.
 - 2027-01-02: data-processing-service's T5 is live: a public GET of a bond's volumes answered 200 with `chart`. T8 second half built: the copy, types and view types are at 1.18.0.
 - 2027-01-02: T9 built on `feat/bond-trading-chart-text`, on T8's first half: the chart's text, `priceBasisText`, the arithmetic lint rule, the tiles, the price-basis line and the table. No page uses them yet. Their classes (`chart-tiles`, `chart-tile`, `chart-basis`, `chart-table`) have no styles yet; they need them before T12.
 - 2027-01-02: T10 built on `feat/bond-trading-chart-panes`: `LinePane`, `VolumePane` with its date labels, and their styles, not used by a page yet. The yield line has its own palette colour, `--chart-yield`, and each traded day a small mark under its bar, as in the approved mockup.
+- 2027-01-02: T11 built on `feat/bond-trading-chart-interaction`: `TradingChart` with day selection over all three panes, tooltip, readout, periods, issuer choice, "More filters" and states, not used by a page yet. `ChartQuery` moved to `src/domain/chartQuery.ts`. It works with `useVolumeChart` as it is. For T12: the heading, the tile, basis and table styles, and the `ChartFilters` legend.

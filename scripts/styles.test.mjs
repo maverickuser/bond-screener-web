@@ -85,6 +85,7 @@ const TEXT_PAIRS = [
   ['text', 'grade-a'],
   ['text', 'grade-bbb'],
   ['text', 'grade-low'],
+  ['bg', 'text'],
 ];
 
 /**
@@ -126,6 +127,7 @@ const BACKGROUNDS = {
   '.liquidity-bar': [null, 'accent'],
   '.chart-bar': [null, 'border'],
   '.chart-bar-above': [null, 'accent'],
+  '.chart-tooltip': ['bg', 'text'],
   '.bond-lead': ['text', 'surface'],
   '.bond-lead .bond-lead-stale': ['warn-text', 'warn-bg'],
 };
@@ -433,10 +435,17 @@ describe('liquidity chart (decision 0007)', () => {
 
 describe('trading chart panes (decision 0045)', () => {
   it('lets nothing drawn over the day columns take the pointer (critique C21)', () => {
-    for (const over of ['line', 'tick', 'tick-label', 'typical', 'top']) {
+    for (const over of ['line', 'tick', 'tick-label', 'typical', 'top', 'cursor', 'tooltip']) {
       expect(rulesFor(`.chart-${over}`), over).toContain('pointer-events: none;');
     }
     expect(rulesFor('.chart-day')).not.toContain('pointer-events');
+  });
+
+  it('keeps the page scrolling and text unselected while a drag over the day columns selects days', () => {
+    for (const column of ['.chart-day', '.chart-strip']) {
+      expect(rulesFor(column)).toContain('touch-action: pan-y;');
+      expect(rulesFor(column)).toContain('-webkit-user-select: none;');
+    }
   });
 
   it('draws lines and bars at 3:1 or more on the page and on a panel, in both themes', () => {

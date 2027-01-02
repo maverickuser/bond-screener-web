@@ -5,6 +5,7 @@ import { formatRupees } from '../domain/format';
 import { segmentPath } from '../domain/tradingChart';
 import type { ChartPaneView } from '../domain/viewTypes';
 import { yieldPercentText } from '../domain/yield';
+import { DayStrips, type DaySelectionProps } from './DayStrips';
 
 /** LINES are the two lines' fixed texts and how each words a tick's value, in full. */
 const LINES = {
@@ -16,14 +17,14 @@ const LINES = {
   },
 } as const;
 
-/** LinePaneProps hold one line as sent, null when no day has a value. */
-export interface LinePaneProps {
+/** LinePaneProps hold one line as sent, null when no day has a value, and the days to choose from. */
+export interface LinePaneProps extends DaySelectionProps {
   readonly line: keyof typeof LINES;
   readonly pane: ChartPaneView | null;
 }
 
 /** LinePane draws the ticks, one path per segment (so a gap stays a gap) and the end marker. */
-export function LinePane({ line, pane }: LinePaneProps) {
+export function LinePane({ line, pane, ...selection }: LinePaneProps) {
   const { title, none, tickText } = LINES[line];
   // The marker is a dot at the last point, drawn twice: a halo, then the line's colour
   const end = pane === null ? '' : segmentPath({ dot: true, points: [pane.end] });
@@ -34,6 +35,7 @@ export function LinePane({ line, pane }: LinePaneProps) {
         <p className="chart-scale">{none}</p>
       ) : (
         <div className={`chart-plot chart-plot-${line}`} aria-hidden="true">
+          <DayStrips {...selection} />
           {pane.ticks.map((tick) => (
             <div key={tick.value} className="chart-tick" style={{ top: `${tick.yPercent}%` }}>
               <span className="chart-tick-label">{tickText(tick.value)}</span>

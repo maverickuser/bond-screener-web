@@ -58,12 +58,15 @@ function day(date: string, over: Partial<ChartDayView> = {}): ChartDayView {
   };
 }
 
+/** NO_SELECTION is a pane's selection before the reader chooses a day. */
+const NO_SELECTION = { slotPercent: 25, days: [], selected: null, onSelect: () => {} };
+
 /** renderVolume renders the volume pane and returns its container. */
 function renderVolume(
   days: readonly ChartDayView[],
   volume: VolumePaneProps['volume'] = { cap: 14000, typical: { units: 1250, heightPercent: 8.5 } },
 ): HTMLElement {
-  return render(<VolumePane slotPercent={25} days={days} volume={volume} />).container;
+  return render(<VolumePane {...NO_SELECTION} days={days} volume={volume} />).container;
 }
 
 /** all returns the elements a selector matches, in order. */
@@ -79,7 +82,7 @@ function texts(container: HTMLElement, selector: string): (string | null)[] {
 describe('LinePane', () => {
   it('draws one path per segment, so a gap stays a gap, and a lone day as a dot', () => {
     const pane = paneOf(CHARTS.withGaps.price);
-    const { container } = render(<LinePane line="price" pane={pane} />);
+    const { container } = render(<LinePane line="price" pane={pane} {...NO_SELECTION} />);
     const svg = container.querySelector('svg');
     expect(svg?.getAttribute('viewBox')).toBe('0 0 100 100');
     expect(svg?.getAttribute('preserveAspectRatio')).toBe('none');
@@ -98,14 +101,14 @@ describe('LinePane', () => {
 
   it('hides the drawing, which the table and day names word, but not the title', () => {
     const pane = paneOf(CHARTS.withGaps.price);
-    const { container } = render(<LinePane line="price" pane={pane} />);
+    const { container } = render(<LinePane line="price" pane={pane} {...NO_SELECTION} />);
     expect(container.querySelector('.chart-plot')?.getAttribute('aria-hidden')).toBe('true');
     expect(screen.getByText('Close price').closest('[aria-hidden]')).toBeNull();
   });
 
   it('labels each tick at its yPercent, a price in full', () => {
     const pane = paneOf(CHARTS.highPrice.price);
-    const { container } = render(<LinePane line="price" pane={pane} />);
+    const { container } = render(<LinePane line="price" pane={pane} {...NO_SELECTION} />);
     expect(screen.getByText('Close price').tagName).toBe('FIGCAPTION');
     expect(texts(container, '.chart-tick')).toEqual([
       '₹10,08,595.07',
@@ -119,7 +122,7 @@ describe('LinePane', () => {
 
   it('labels a yield with two fraction digits', () => {
     const pane = paneOf(CHARTS.withGaps.yield);
-    const { container } = render(<LinePane line="yield" pane={pane} />);
+    const { container } = render(<LinePane line="yield" pane={pane} {...NO_SELECTION} />);
     expect(screen.getByText('Yield to maturity')).toBeDefined();
     expect(texts(container, '.chart-tick-label')).toEqual(['7.70%', '7.73%', '7.76%']);
     expect(container.querySelector('.chart-plot-yield')).not.toBeNull();
@@ -130,7 +133,7 @@ describe('LinePane', () => {
     ['yield', 'No yield to show'],
   ] as const)('says so when the %s pane is null, and draws nothing', (line, text) => {
     const pane = CHARTS.noClose[line];
-    const { container } = render(<LinePane line={line} pane={pane} />);
+    const { container } = render(<LinePane line={line} pane={pane} {...NO_SELECTION} />);
     expect(screen.getByText(text)).toBeDefined();
     expect(container.querySelector('svg, .chart-tick')).toBeNull();
   });
@@ -142,7 +145,7 @@ describe('VolumePane', () => {
     (name) => {
       const { days, slotPercent, volume } = CHARTS[name];
       const { container } = render(
-        <VolumePane slotPercent={slotPercent} days={days} volume={volume} />,
+        <VolumePane {...NO_SELECTION} slotPercent={slotPercent} days={days} volume={volume} />,
       );
       expect(
         all(container, '.chart-day').map(({ style, children }) => [

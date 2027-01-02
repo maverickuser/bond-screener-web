@@ -2031,7 +2031,9 @@ th.col-volume select {
 .chart-tick,
 .chart-tick-label,
 .chart-typical,
-.chart-top {
+.chart-top,
+.chart-cursor,
+.chart-tooltip {
   position: absolute;
   pointer-events: none;
 }
@@ -2091,10 +2093,60 @@ th.col-volume select {
   stroke-width: 12px;
 }
 
-.chart-day {
+/* A day's column: a button under the volume bars, a strip under each line. A vertical drag scrolls
+   the page; a sideways one selects days and never text. */
+.chart-day,
+.chart-strip {
   position: absolute;
   height: 100%;
+  border: 0;
+  border-radius: 0;
+  padding: 0;
+  background: none;
   transform: translateX(-50%);
+  touch-action: pan-y;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+.chart-cursor {
+  top: 0;
+  bottom: 0;
+  border-left: 1px solid var(--text-muted);
+}
+
+/* The chosen day's figures above its bar. On a phone they wrap, so a middle day's stay in the plot. */
+.chart-tooltip {
+  z-index: 2;
+  width: max-content;
+  max-width: 20rem;
+  margin-bottom: 0.5rem;
+  border-radius: 0.5rem;
+  padding: 0.375rem 0.625rem;
+  background: var(--text);
+  color: var(--bg);
+}
+
+.chart-tooltip strong {
+  display: block;
+  font-size: var(--text-sm);
+}
+
+/* The readout keeps room for its longest text, so the chart never moves under the pointer. */
+.chart-readout {
+  min-height: 3em;
+  margin: 0.5rem 0;
+  font-size: var(--text-sm);
+  line-height: 1.5;
+}
+
+.chart-choice {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1rem;
+  margin: 0 0 0.5rem;
+  border: 0;
+  padding: 0;
 }
 
 /* A traded day always shows, however few its units. */
@@ -2199,6 +2251,14 @@ th.col-volume select {
 
   .chart-dates-phone {
     display: block;
+  }
+
+  .chart-tooltip {
+    max-width: 8rem;
+  }
+
+  .chart-readout {
+    min-height: 4.5em;
   }
 }
 

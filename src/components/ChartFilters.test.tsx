@@ -1,8 +1,8 @@
 // U-WEB-35: the chart's own dates and volume range (decision 0016) are sent as typed on Apply.
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import type { ChartQuery } from '../domain/chartQuery';
 import { ChartFilters, ORDER_HINT, UNREADABLE_HINT } from './ChartFilters';
-import type { ChartQuery } from './LiquidityChart';
 
 afterEach(cleanup);
 
