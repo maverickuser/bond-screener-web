@@ -224,7 +224,7 @@ describe('VolumePane', () => {
     const typical = { units: 1250, heightPercent: 8.5 };
     const top = { ...day('2026-12-21'), aboveCap: true, topRank: 1 as const };
     expect(texts(renderVolume([top], { cap: 14000, typical }), 'figcaption')).toEqual([
-      'Bonds traded · typical day 1,250 · ▲ bar cut short',
+      'Bonds traded · typical day 1,250 · blue bars cut short',
     ]);
   });
 

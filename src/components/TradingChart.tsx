@@ -126,7 +126,7 @@ export function TradingChart(props: TradingChartProps) {
   // Try again removes itself, so focus moves to the chart and stays inside a dialog (Esc closes it)
   const chartRef = useRef<HTMLDivElement>(null);
   const retry = () => {
-    chartRef.current?.focus();
+    chartRef.current?.focus({ preventScroll: true });
     onRetry();
   };
   return (

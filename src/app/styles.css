@@ -2335,6 +2335,10 @@ th.col-volume select {
   min-width: 6.5rem;
 }
 
+.chart-table-date {
+  white-space: nowrap;
+}
+
 @media (max-width: 700px) {
   .chart-tooltip {
     max-width: 8rem;

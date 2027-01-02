@@ -571,6 +571,7 @@ describe('trading chart figures and table (decision 0045)', () => {
 
   it('scrolls the table in its own box, with the summary staying in view', () => {
     expect(rulesFor('.chart-table')).toContain('overflow-x: auto;');
+    expect(rulesFor('.chart-table-date')).toContain('white-space: nowrap;');
     expect(rulesFor('.chart-table > summary')).toContain('position: sticky;');
     expect(rulesFor('.chart-table > summary')).toContain('left: 0;');
   });

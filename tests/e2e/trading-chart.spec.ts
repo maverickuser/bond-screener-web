@@ -120,7 +120,7 @@ test('I-WEB-38: the bond page shows the tiles and each day at one x position in 
   await expect(chart.locator('.chart-bar-above')).toHaveCount(3);
   await expect(chart.locator('.chart-top')).toHaveText(['▲1.5K', '▲12.3 lakh', '▲22.3K']);
   await expect(chart.locator('.chart-pane').last()).toContainText(
-    'typical day 66 · ▲ bar cut short',
+    'typical day 66 · blue bars cut short',
   );
   const plot = await chart.locator('.chart-plot-volume').boundingBox();
   const typical = await chart.locator('.chart-typical').boundingBox();

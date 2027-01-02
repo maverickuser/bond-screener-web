@@ -54,7 +54,7 @@ function barClass(day: ChartDayView): string {
 /** scaleText words the typical day in full and, when a day is labelled, what its ▲ means. */
 function scaleText({ typical }: TradingChartView['volume'], days: readonly ChartDayView[]): string {
   const line = typical === null ? '' : ` · typical day ${formatNumber(typical.units)}`;
-  return days.some((day) => day.topRank !== null) ? `${line} · ▲ bar cut short` : line;
+  return days.some((day) => day.aboveCap) ? `${line} · blue bars cut short` : line;
 }
 
 /**

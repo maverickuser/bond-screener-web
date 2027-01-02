@@ -135,6 +135,7 @@ describe('formatBpsAsPoints and formatPriceTicks (decision 0045)', () => {
 
   it.each([
     ['whole rupees from ₹1 lakh', [1008595.07, 1012077.77], ['₹10,08,595', '₹10,12,078']],
+    ['whole rupees at exactly ₹1 lakh', [100000, 150000], ['₹1,00,000', '₹1,50,000']],
     ['paise when one is below ₹1 lakh', [99999.5, 100001], ['₹99,999.50', '₹1,00,001.00']],
     [
       'paise when whole rupees would repeat',
