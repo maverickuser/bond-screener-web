@@ -4,10 +4,9 @@
 // modules of decision 0012, and every module they import, read no clock.
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { outstandingFaceValueText } from './faceValue';
-import { liquidityText } from './liquidity';
 import { plainWords, purchaseRows } from './plainWords';
 import { priceAgeLine, staleBannerText } from './priceAge';
-import type { BondDetailView, BondView, VolumesView } from './viewTypes';
+import type { BondDetailView, BondView } from './viewTypes';
 
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -82,19 +81,6 @@ const INCONSISTENT: BondDetailView = {
   },
 };
 
-/** INCONSISTENT_SERIES counts more traded days than market days, and a first after the last. */
-const INCONSISTENT_SERIES = {
-  scope: 'BOND',
-  bars: [{}],
-  statistics: {
-    firstTradedDay: '2026-11-20',
-    lastTradedDay: '2026-11-02',
-    daysTraded: 40,
-    marketDays: 5,
-    longestNoTradeDays: 9,
-  },
-} as unknown as VolumesView;
-
 describe('U-WEB-32 inconsistent values render exactly as sent', () => {
   it('shows the purchase sums and sentences as sent, never recomputed', () => {
     expect(purchaseRows(INCONSISTENT.cashFlows, true).map((row) => row.value)).toEqual([
@@ -118,12 +104,6 @@ describe('U-WEB-32 inconsistent values render exactly as sent', () => {
     expect(outstandingFaceValueText(INCONSISTENT).main).toBe('₹700 per bond');
   });
 
-  it('shows the series statistics as sent', () => {
-    expect(liquidityText(INCONSISTENT_SERIES)).toBe(
-      'Since its first trade in this window on 20 Nov 2026, traded on 40 of 5 BSE market days. Longest stretch without a trade: 9 market days. Last trade: 2 Nov 2026.',
-    );
-  });
-
   it('reads no clock while filling any template', () => {
     const clock = () => {
       throw new Error('the clock was read');
@@ -134,7 +114,6 @@ describe('U-WEB-32 inconsistent values render exactly as sent', () => {
       purchaseRows(INCONSISTENT.cashFlows, true);
       plainWords({ ...INCONSISTENT, bond: { ...BOND, matured: true } });
       priceAgeLine(INCONSISTENT);
-      liquidityText(INCONSISTENT_SERIES);
       outstandingFaceValueText(INCONSISTENT);
     }).not.toThrow();
   });
@@ -147,8 +126,8 @@ const SOURCES = import.meta.glob<string>('./*.ts', {
   eager: true,
 });
 
-/** DERIVED are decision 0012's domain modules. */
-const DERIVED = ['./plainWords.ts', './priceAge.ts', './faceValue.ts', './liquidity.ts'];
+/** DERIVED are the domain modules of decision 0012, and the trading chart's text (decision 0045). */
+const DERIVED = ['./plainWords.ts', './priceAge.ts', './faceValue.ts', './tradingChart.ts'];
 
 /** importsOf returns the relative modules a source imports, as './name.ts'. */
 function importsOf(source: string): string[] {
@@ -168,7 +147,10 @@ describe('U-WEB-32 the domain modules of decision 0012 import nothing that reads
       const source = SOURCES[path];
       expect(source, path).toBeTypeOf('string');
       const code = (source ?? '').replace(/\/\/.*$|\/\*[\s\S]*?\*\//gm, '');
-      expect(code, path).not.toMatch(/\bDate\b|\bperformance\b|\bTemporal\b/);
+      // The table's "Date" heading reads no clock
+      expect(code.replaceAll("'Date', 'Bonds traded'", ''), path).not.toMatch(
+        /\bDate\b|\bperformance\b|\bTemporal\b/,
+      );
       queue.push(...importsOf(code));
     }
     expect([...seen].sort()).toEqual([
@@ -176,10 +158,10 @@ describe('U-WEB-32 the domain modules of decision 0012 import nothing that reads
       './faceValue.ts',
       './format.ts',
       './issuerNames.ts',
-      './liquidity.ts',
       './plainWords.ts',
       './priceAge.ts',
       './scheduleRepair.ts',
+      './tradingChart.ts',
       './viewTypes.ts',
       './volumePeriod.ts',
       './yield.ts',

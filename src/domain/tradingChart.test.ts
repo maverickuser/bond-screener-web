@@ -126,6 +126,11 @@ describe('U-WEB-69 the tiles', () => {
     expect(bondTiles({ ytm: { ...hidden, reason: null } })[1]?.lines).toEqual([]);
   });
 
+  it('shows the days traded as sent, even more than the market days (U-WEB-32)', () => {
+    const daysTraded = { traded: 70, marketDays: 63, lastTradedDay: '2026-12-24' };
+    expect(bondTiles({ daysTraded }).at(-1)?.value).toBe('70 of 63');
+  });
+
   it('leaves out a line whose value is null', () => {
     const tiles = bondTiles({
       bondsTraded: { total: 0, typical: null },
