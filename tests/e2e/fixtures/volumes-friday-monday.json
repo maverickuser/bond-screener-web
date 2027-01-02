@@ -1835,7 +1835,7 @@
       "end": { "xPercent": 85.61, "yPercent": 73.08 }
     },
     "priceBasis": "ACCRETED",
-    "priceBasisSource": "SOURCE",
+    "priceBasisSource": "INFERRED",
     "sizeFilter": null
   }
 }
