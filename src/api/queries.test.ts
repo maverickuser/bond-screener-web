@@ -103,10 +103,10 @@ describe('facets requests', () => {
     expect(FACETS_PATH.startsWith('/')).toBe(true);
   });
 
-  it('carry the filters and issuerSearch and never a list parameter', () => {
-    const url = facetsUrl({ filters: someFilters(), issuerSearch: 'tata' });
+  it('carry the filters and never a list parameter', () => {
+    const url = facetsUrl({ filters: someFilters() });
     expect(url).toBe(
-      '/v1/screener/facets?couponMax=16&couponMin=8.5&hideDefaults=true&issuerSearch=tata' +
+      '/v1/screener/facets?couponMax=16&couponMin=8.5&hideDefaults=true' +
         '&maturityMaxYears=1&maturityMinYears=0&q=tata%20capital&ratingGrade=AA&ratingGrade=AAA',
     );
   });
@@ -123,11 +123,6 @@ describe('facets requests', () => {
       bonds.delete(name);
     }
     expect(facets.toString()).toBe(bonds.toString());
-  });
-
-  it('omit an empty issuerSearch', () => {
-    expect(toFacetsQuery(emptyFilters(), '')).toBe('');
-    expect(toFacetsQuery(emptyFilters(), 'hdfc bank')).toBe('issuerSearch=hdfc%20bank');
   });
 });
 

@@ -25,8 +25,6 @@ export interface QueryInputs {
   readonly volumePeriod: VolumePeriod;
   /** grouped lists one row per issuer (`groupBy=issuer`). */
   readonly grouped: boolean;
-  /** issuerSearch narrows the facets' issuers list; empty sends none. */
-  readonly issuerSearch: string;
 }
 
 /** RetryReason says why a call is being retried: busy (429 or 503) or a network error. */
@@ -91,7 +89,6 @@ export interface QueryLifecycle {
   setSort(sort: ScreenerSort): void;
   setVolumePeriod(volumePeriod: VolumePeriod): void;
   setGrouped(grouped: boolean): void;
-  setIssuerSearch(issuerSearch: string): void;
   /** loadMore requests the next page when the list is loaded, has a nextToken and no page call runs; it is also the page Retry. */
   loadMore(): void;
   /** retry resends the failed bonds and facets calls. */
@@ -307,8 +304,7 @@ export function createQueryLifecycle(deps: LifecycleDeps, initial: QueryInputs):
   const sendFacets = (query: Query): void => {
     markFacetsLoading();
     queries.set('facets', query);
-    const { filters, issuerSearch } = state.inputs;
-    const request = issuerSearch === '' ? { filters } : { filters, issuerSearch };
+    const request = { filters: state.inputs.filters };
     send(
       'facets',
       (signal) => client.getFacets(request, signal),
@@ -467,7 +463,6 @@ export function createQueryLifecycle(deps: LifecycleDeps, initial: QueryInputs):
     setSort: live((sort: ScreenerSort) => change({ sort }, true, false)),
     setVolumePeriod: live((volumePeriod: VolumePeriod) => change({ volumePeriod }, true, false)),
     setGrouped: live((grouped: boolean) => change({ grouped }, true, false)),
-    setIssuerSearch: live((issuerSearch: string) => change({ issuerSearch }, false, true)),
     loadMore: live(loadMore),
     retry: live(() => {
       const bonds = state.list.status === 'error';

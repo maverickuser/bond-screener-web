@@ -59,11 +59,6 @@ const CONTROLS: readonly Control[] = [
   },
   { name: 'structure chip', operate: chip('Regular 60'), param: 'structure=REGULAR' },
   {
-    name: 'issuer chip',
-    operate: chip('Example Issuer 001 Limited 1'),
-    param: 'issuer=Example+Issuer+001+Limited',
-  },
-  {
     name: 'coupon minimum number input',
     operate: async (page) => {
       await page.getByRole('spinbutton', { name: 'Coupon rate minimum' }).fill('9');
@@ -206,60 +201,22 @@ test('I-WEB-03: the rated-by chips show the "counted under each" note and the fa
   ]);
 });
 
-test('I-WEB-03: typing in the issuer search sends only a facets call with issuerSearch and leaves the URL alone', async ({
-  page,
-  baseURL,
-}) => {
-  const traffic = await openScreener(page, originOf(baseURL), FIXED_NOW, {
-    answer: filteredAnswer,
-  });
-  await expect(page.locator('.bond-row')).toHaveCount(50);
-
-  await page.getByRole('searchbox', { name: 'Find an issuer' }).fill('Issuer 05');
-
-  await expect(
-    page.getByRole('button', { name: 'Example Issuer 051 Limited 1', exact: true }),
-  ).toBeVisible();
-  expect(callsSince(traffic, 2)).toEqual(['facets issuerSearch=Issuer+05']);
-  expect(urlSearch(page)).toBe('');
-  expect(await shownIsins(page)).toEqual(isinsOf(FIXTURES.bondsPage1));
-});
-
-test('I-WEB-03: typing in the issuer search key by key sends one facets call, 250 ms after the last key', async ({
-  page,
-  baseURL,
-}) => {
-  const traffic = await openScreener(page, originOf(baseURL), FIXED_NOW, {
-    answer: filteredAnswer,
-    clock: 'paused',
-  });
-  await expect(page.locator('.bond-row')).toHaveCount(50);
-  const box = page.getByRole('searchbox', { name: 'Find an issuer' });
-
-  await box.pressSequentially('Issuer 05');
-
-  await expect(box).toHaveValue('Issuer 05');
-  await page.clock.runFor(249);
-  expect(callsSince(traffic, 2)).toEqual([]);
-  await page.clock.runFor(1);
-  await expect.poll(() => callsSince(traffic, 2)).toEqual(['facets issuerSearch=Issuer+05']);
-  await expect(
-    page.getByRole('button', { name: 'Example Issuer 051 Limited 1', exact: true }),
-  ).toBeVisible();
-  expect(callsSince(traffic, 2)).toEqual(['facets issuerSearch=Issuer+05']);
-});
-
-test('I-WEB-03: two issuer chips select both issuers, each change sending bonds and facets once', async ({
+test('I-WEB-03: two issuers picked from the search are both selected, each change sending bonds and facets once', async ({
   page,
   baseURL,
 }) => {
   const traffic = await openScreener(page, originOf(baseURL), FIXED_NOW, { clock: 'paused' });
   await expect(page.locator('.bond-row')).toHaveCount(50);
 
-  await page.getByRole('button', { name: 'Example Issuer 001 Limited 1', exact: true }).click();
-  await settle(page);
-  await page.getByRole('button', { name: 'Example Issuer 002 Limited 1', exact: true }).click();
-  await settle(page);
+  const box = page.getByRole('searchbox', { name: /^Search bond name/ });
+  for (const number of ['001', '002']) {
+    await box.fill(`Issuer ${number}`);
+    await page
+      .getByRole('list', { name: 'Issuer suggestions' })
+      .getByRole('button', { name: `Example Issuer ${number} Limited 1 bond` })
+      .click();
+    await settle(page);
+  }
 
   const both = 'issuer=Example+Issuer+001+Limited&issuer=Example+Issuer+002+Limited';
   await expect.poll(() => urlSearch(page)).toBe(both);
@@ -271,12 +228,6 @@ test('I-WEB-03: two issuer chips select both issuers, each change sending bonds 
       `bonds ${both}`,
       `facets ${both}`,
     ]);
-  for (const name of ['Example Issuer 001 Limited 1', 'Example Issuer 002 Limited 1']) {
-    await expect(page.getByRole('button', { name, exact: true })).toHaveAttribute(
-      'aria-pressed',
-      'true',
-    );
-  }
   await expect(
     page.getByRole('button', { name: /^Remove Example Issuer 00[12] Limited$/ }),
   ).toHaveCount(2);

@@ -13,12 +13,7 @@ import {
   STRUCTURES,
   TAX_TREATMENTS,
 } from '../domain/enums';
-import {
-  emptyFilters,
-  MAX_ISSUERS,
-  MAX_SEARCH_LENGTH,
-  type ScreenerFilters,
-} from '../domain/filters';
+import { emptyFilters, type ScreenerFilters } from '../domain/filters';
 import type { FacetCount, FacetsView } from '../domain/viewTypes';
 import { AGENCY_NOTE, FilterRail, MATURITY_CHOICES } from './FilterRail';
 
@@ -81,24 +76,11 @@ const FACETS: FacetsView = {
   },
 };
 
-/** renderRail renders the rail and returns the change and issuer-search spies. */
-function renderRail(
-  filters: ScreenerFilters = emptyFilters(),
-  facets: FacetsView | null = FACETS,
-  issuerSearch = '',
-) {
+/** renderRail renders the rail and returns the change spy. */
+function renderRail(filters: ScreenerFilters = emptyFilters(), facets: FacetsView | null = FACETS) {
   const onChange = vi.fn<(next: ScreenerFilters) => void>();
-  const onIssuerSearchChange = vi.fn<(text: string) => void>();
-  render(
-    <FilterRail
-      filters={filters}
-      facets={facets}
-      issuerSearch={issuerSearch}
-      onIssuerSearchChange={onIssuerSearchChange}
-      onChange={onChange}
-    />,
-  );
-  return { onChange, onIssuerSearchChange };
+  render(<FilterRail filters={filters} facets={facets} onChange={onChange} />);
+  return { onChange };
 }
 
 /** group returns the fieldset named by its legend. */
@@ -245,68 +227,13 @@ describe('U-WEB-18 FilterRail ranges', () => {
   });
 });
 
-describe('U-WEB-18 FilterRail issuers', () => {
-  it('lists the facets issuers with counts and toggles them', () => {
-    const { onChange } = renderRail({ ...emptyFilters(), issuers: ['Tata Capital Limited'] });
-    const issuers = group('Issuers');
+describe('U-WEB-18 FilterRail has no issuer list', () => {
+  it('leaves finding an issuer to the search at the top', () => {
+    renderRail();
 
-    expect(
-      within(issuers).getByRole('button', { name: 'Muthoot Finance Limited 1,250' }).className,
-    ).toBe('chip');
-    const tata = within(issuers).getByRole('button', { name: 'Tata Capital Limited 0' });
-    expect(tata.getAttribute('aria-pressed')).toBe('true');
-    fireEvent.click(within(issuers).getByRole('button', { name: 'Muthoot Finance Limited 1,250' }));
-
-    expect(onChange.mock.calls[0]?.[0].issuers).toEqual([
-      'Tata Capital Limited',
-      'Muthoot Finance Limited',
-    ]);
-  });
-
-  it('keeps a selected issuer the facets do not list, without a count, so it can be cleared', () => {
-    const { onChange } = renderRail({ ...emptyFilters(), issuers: ['Old Issuer'] });
-
-    fireEvent.click(screen.getByRole('button', { name: 'Old Issuer', pressed: true }));
-
-    expect(onChange.mock.calls[0]?.[0].issuers).toEqual([]);
-  });
-
-  it(`allows at most ${MAX_ISSUERS} selected issuers`, () => {
-    const names = Array.from({ length: MAX_ISSUERS }, (_, i) => `Issuer ${i}`);
-    const { onChange } = renderRail({ ...emptyFilters(), issuers: names });
-
-    const muthoot = screen.getByRole('button', { name: 'Muthoot Finance Limited 1,250' });
-    expect(muthoot.hasAttribute('disabled')).toBe(true);
-    fireEvent.click(muthoot);
-    expect(onChange).not.toHaveBeenCalled();
-    expect(screen.getByText('At most 20 issuers can be selected.')).toBeTruthy();
-    fireEvent.click(screen.getByRole('button', { name: 'Issuer 0' }));
-    expect(onChange.mock.calls[0]?.[0].issuers).toHaveLength(MAX_ISSUERS - 1);
-  });
-
-  it(`passes issuer search text up to ${MAX_SEARCH_LENGTH} characters and refuses more`, () => {
-    const { onIssuerSearchChange } = renderRail(emptyFilters(), FACETS, 'mut');
-    const search = screen.getByRole('searchbox', { name: 'Find an issuer' }) as HTMLInputElement;
-
-    expect(search.value).toBe('mut');
-    expect(search.maxLength).toBe(64);
-    fireEvent.change(search, { target: { value: 'a'.repeat(MAX_SEARCH_LENGTH) } });
-    fireEvent.change(search, { target: { value: 'a'.repeat(MAX_SEARCH_LENGTH + 1) } });
-
-    expect(onIssuerSearchChange.mock.calls).toEqual([['a'.repeat(MAX_SEARCH_LENGTH)]]);
-  });
-
-  it('says when no issuer matches', () => {
-    renderRail(emptyFilters(), { ...FACETS, issuers: [] });
-
-    expect(screen.getByText('No issuer matches.')).toBeTruthy();
-  });
-
-  it('does not say no issuer matches before facets have loaded (review R2)', () => {
-    renderRail(emptyFilters(), null);
-
-    expect(within(group('Issuers')).queryAllByRole('button', { pressed: false })).toEqual([]);
-    expect(screen.queryByText('No issuer matches.')).toBeNull();
+    expect(screen.queryByRole('group', { name: 'Issuers' })).toBeNull();
+    expect(screen.queryByRole('searchbox', { name: 'Find an issuer' })).toBeNull();
+    expect(screen.queryByRole('button', { name: /Muthoot Finance Limited/ })).toBeNull();
   });
 });
 
@@ -429,13 +356,7 @@ describe('U-WEB-63 FilterRail one-tap times to maturity (decision 0043)', () => 
     for (const [label, range] of MATURITY_CHOICES) {
       const onChange = vi.fn();
       const view = render(
-        <FilterRail
-          filters={emptyFilters()}
-          facets={null}
-          issuerSearch=""
-          onIssuerSearchChange={vi.fn()}
-          onChange={onChange}
-        />,
+        <FilterRail filters={emptyFilters()} facets={null} onChange={onChange} />,
       );
       const chip = screen.getByRole('button', { name: label });
       expect(chip.getAttribute('aria-pressed')).toBe('false');
@@ -451,8 +372,6 @@ describe('U-WEB-63 FilterRail one-tap times to maturity (decision 0043)', () => 
       <FilterRail
         filters={{ ...emptyFilters(), maturityYears: ['1', '3'] }}
         facets={null}
-        issuerSearch=""
-        onIssuerSearchChange={vi.fn()}
         onChange={onChange}
       />,
     );

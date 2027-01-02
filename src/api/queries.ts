@@ -29,10 +29,9 @@ export interface BondsRequest {
   readonly pageToken?: string;
 }
 
-/** FacetsRequest is one facets call; issuerSearch narrows the issuers list. */
+/** FacetsRequest is one facets call. */
 export interface FacetsRequest {
   readonly filters: ScreenerFilters;
-  readonly issuerSearch?: string;
 }
 
 /** toBondsQuery returns the canonical bonds query string (without "?"); defaults are omitted. */
@@ -71,9 +70,9 @@ export function toPositionQuery(
   return toBondsQuery(filters, sort, volumePeriod, { kind: 'bonds' });
 }
 
-/** toFacetsQuery returns the canonical facets query string: the filters and issuerSearch only. */
-export function toFacetsQuery(filters: ScreenerFilters, issuerSearch?: string): string {
-  return canonicalQuery({ ...filterParams(filters), issuerSearch });
+/** toFacetsQuery returns the canonical facets query string: the filters only. */
+export function toFacetsQuery(filters: ScreenerFilters): string {
+  return canonicalQuery(filterParams(filters));
 }
 
 /** BondDetailRequest is one bond details call: the ISIN and the number of bonds to work out. */
@@ -140,5 +139,5 @@ export function bondsUrl(request: BondsRequest): string {
 
 /** facetsUrl returns the relative URL of a facets request. */
 export function facetsUrl(request: FacetsRequest): string {
-  return withQuery(FACETS_PATH, toFacetsQuery(request.filters, request.issuerSearch));
+  return withQuery(FACETS_PATH, toFacetsQuery(request.filters));
 }
