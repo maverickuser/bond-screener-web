@@ -2,7 +2,7 @@
 // the API picks the days, marks each bar and counts those in range. Nothing about the bars is
 // compared here: only the reader's own two entries are checked against each other.
 import { useId, useState, type FormEvent } from 'react';
-import type { ChartQuery } from './LiquidityChart';
+import type { ChartQuery } from '../domain/chartQuery';
 
 /** ORDER_HINT explains a pair typed the wrong way round. */
 export const ORDER_HINT = 'The first value of each pair must not be after the second.';

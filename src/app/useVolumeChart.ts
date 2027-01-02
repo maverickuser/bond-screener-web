@@ -1,7 +1,8 @@
 // The liquidity chart's state (decision 0007): which series is asked for, its call's state and the
 // last answer, kept while another query loads. Used by the bond page and the list's chart dialog.
 import { useEffect, useState } from 'react';
-import { DEFAULT_CHART, type LiquidityChartProps } from '../components/LiquidityChart';
+import type { LiquidityChartProps } from '../components/LiquidityChart';
+import { DEFAULT_CHART } from '../domain/chartQuery';
 import type { VolumesView } from '../domain/viewTypes';
 import type { AppDeps } from './deps';
 

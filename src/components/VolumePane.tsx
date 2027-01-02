@@ -1,12 +1,49 @@
 // The volume pane of the trading chart (decision 0045): one column per BSE market day at the API's
 // position, width and height as sent, with the largest days labelled, the typical day's line and the
 // date labels the API placed. The cap and the typical day are written in the title, not in the plot.
-import { Fragment } from 'react';
+import { Fragment, type KeyboardEvent } from 'react';
 import { formatCompact, formatDayOfMonth, formatMonth, formatNumber } from '../domain/format';
+import { dayName, dayTooltip } from '../domain/tradingChart';
 import type { ChartDayView, TradingChartView } from '../domain/viewTypes';
+import { dayColumn, DayCursor, type DaySelectionProps } from './DayStrips';
 
-/** VolumePaneProps are the parts of the API's chart that the pane draws. */
-export type VolumePaneProps = Pick<TradingChartView, 'slotPercent' | 'days' | 'volume'>;
+/** VolumePaneProps are the parts of the API's chart that the pane draws, and the chosen day. */
+export type VolumePaneProps = Pick<TradingChartView, 'volume'> & DaySelectionProps;
+
+/**
+ * moveFocus moves the focus, which selects, to the day before or after, or the first or last one.
+ * With Alt, Ctrl or Cmd the keys stay the browser's (Alt and Left is Back).
+ */
+function moveFocus(event: KeyboardEvent<HTMLButtonElement>): void {
+  const { currentTarget: column, key } = event;
+  const target = new Map([
+    ['ArrowLeft', column.previousElementSibling],
+    ['ArrowRight', column.nextElementSibling],
+    ['Home', column.parentElement?.firstElementChild],
+    ['End', column.parentElement?.lastElementChild],
+  ]);
+  if (!target.has(key) || event.altKey || event.ctrlKey || event.metaKey) {
+    return;
+  }
+  event.preventDefault();
+  (target.get(key) as HTMLElement | null)?.focus();
+}
+
+/** Tooltip shows the chosen day above its bar; the readout says the same to assistive technology. */
+function Tooltip({ day }: { day: ChartDayView }) {
+  const { date, main, details } = dayTooltip(day);
+  return (
+    <div
+      className={`chart-tooltip chart-align-${day.tooltipAlign.toLowerCase()}`}
+      style={{ left: `${day.xPercent}%`, bottom: `${day.barHeightPercent}%` }}
+      aria-hidden="true"
+    >
+      {date}
+      <strong>{main}</strong>
+      {details}
+    </div>
+  );
+}
 
 /** barClass marks a bar above the cap, and one outside the reader's size range. */
 function barClass(day: ChartDayView): string {
@@ -50,25 +87,37 @@ function DateLabels({ days, phone }: { days: readonly ChartDayView[]; phone: boo
   );
 }
 
-/** VolumePane draws the bars, then the line and labels over them, then the dates of both widths. */
-export function VolumePane({ slotPercent, days, volume }: VolumePaneProps) {
+/** VolumePane draws the days' buttons with their bars, one a tab stop, then the line and labels over them, then the dates of both widths. */
+export function VolumePane({ volume, ...selection }: VolumePaneProps) {
+  const { days, selected, onSelect } = selection;
+  const tabStop = selected ?? days.at(-1);
   return (
     <figure className="chart-pane">
       <figcaption className="chart-title">
         Bonds traded<span className="chart-scale">{scaleText(volume)}</span>
       </figcaption>
       <div className="chart-plot chart-plot-volume">
-        {days.map((day) => (
-          <div
-            key={day.date}
-            className="chart-day"
-            style={{ left: `${day.xPercent}%`, width: `${slotPercent}%` }}
-          >
-            {day.traded && (
-              <div className={barClass(day)} style={{ height: `${day.barHeightPercent}%` }} />
-            )}
-          </div>
-        ))}
+        <div className="chart-days" role="group" aria-label="Days">
+          {days.map((day) => (
+            <button
+              key={day.date}
+              type="button"
+              className="chart-day"
+              aria-label={dayName(day)}
+              tabIndex={day === tabStop ? 0 : -1}
+              {...dayColumn(day, selection)}
+              onFocus={() => {
+                onSelect(day.date);
+              }}
+              onKeyDown={moveFocus}
+            >
+              {day.traded && (
+                <span className={barClass(day)} style={{ height: `${day.barHeightPercent}%` }} />
+              )}
+            </button>
+          ))}
+        </div>
+        <DayCursor selected={selected} />
         {volume.typical !== null && (
           <div className="chart-typical" style={{ bottom: `${volume.typical.heightPercent}%` }} />
         )}
@@ -85,6 +134,7 @@ export function VolumePane({ slotPercent, days, volume }: VolumePaneProps) {
               </span>
             ),
         )}
+        {selected !== null && <Tooltip day={selected} />}
       </div>
       <DateLabels days={days} phone={false} />
       <DateLabels days={days} phone />

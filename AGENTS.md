@@ -57,7 +57,7 @@ src/
                           detail, the info buttons' explanations, the histogram bars, the stale
                           banner and the How to buy card's price-age, matured and thin-trading lines
                           (priceAge.ts), the outstanding face value text (faceValue.ts), the liquidity
-                          statistics text (liquidity.ts), the trading chart's text (tradingChart.ts, decision 0045), the purchase rows and "In plain words"
+                          statistics text (liquidity.ts), the trading chart's text (tradingChart.ts, decision 0045), what a chart asks for (chartQuery.ts), the purchase rows and "In plain words"
                           (plainWords.ts), the empty-state suggestions (suggestions.ts), the
                           glossary terms (glossary.ts), the rating pill's tone (ratingTone.ts),
                           the How to buy note rule (howToBuy.ts) and the bond page's links, list position text,
@@ -83,9 +83,10 @@ src/
                           footer; FilterDrawer.tsx: the modal bottom drawer), the glossary button
                           and dialog (Glossary.tsx), the rating pill (RatingPill.tsx), the
                           modal focus trap (focusTrap.ts), the dismissible notices (Notice.tsx), the bond page (BondPage.tsx), its
-                          liquidity chart (LiquidityChart.tsx), the trading chart's tiles (TradingChartTiles.tsx), and its price-basis
-                          line, table (TradingChartTable.tsx) and price, yield and volume panes (LinePane.tsx,
-                          VolumePane.tsx), not used by a page yet, the row detail's Cash flow
+                          liquidity chart (LiquidityChart.tsx), the trading chart (TradingChart.tsx: choices, day
+                          readout and states) with its tiles (TradingChartTiles.tsx), price-basis line, table
+                          (TradingChartTable.tsx), price, yield and volume panes (LinePane.tsx, VolumePane.tsx)
+                          and day selection (DayStrips.tsx), not used by a page yet, the row detail's Cash flow
                           section (RowCashFlow.tsx), its number-of-bonds box (QuantityBox.tsx), the list's chart dialog
                           (ChartDialog.tsx) and the purchase rows with "In plain words"
                           that the row's Cash flow section shows; the bond page shows the two apart (PurchaseSummary.tsx)

@@ -212,3 +212,28 @@ export function segmentPath(segment: ChartSegmentView): string {
   const points = segment.points.map((point) => `${point.xPercent} ${point.yPercent}`).join(' L ');
   return segment.dot ? `M ${points} h0` : `M ${points}`;
 }
+
+/** DayTooltip is the chosen day's figures as the tooltip's three lines; details can be empty. */
+export interface DayTooltip {
+  readonly date: string;
+  readonly main: string;
+  readonly details: string;
+}
+
+/** dayTooltip words a day in short, without its turnover; a value the API sent as null is left out. */
+export function dayTooltip(day: ChartDayView): DayTooltip {
+  const date = formatDate(day.date);
+  if (!day.traded) {
+    return { date, main: 'No trade', details: '' };
+  }
+  const details = [
+    day.closePrice === null ? null : formatRupees(day.closePrice),
+    day.ytm === null ? null : readoutYield(day.ytm),
+    day.numberOfTrades === null ? null : countText(day.numberOfTrades, 'trade', 'trades'),
+  ];
+  return {
+    date,
+    main: countText(day.units, 'bond traded', 'bonds traded'),
+    details: details.filter((part) => part !== null).join(' · '),
+  };
+}

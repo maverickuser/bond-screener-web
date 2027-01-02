@@ -4,8 +4,9 @@
 // the figure with the API's statistics, and is left out without bars.
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { DEFAULT_CHART } from '../domain/chartQuery';
 import type { VolumesView } from '../domain/viewTypes';
-import { DEFAULT_CHART, LiquidityChart, type LiquidityChartProps } from './LiquidityChart';
+import { LiquidityChart, type LiquidityChartProps } from './LiquidityChart';
 
 afterEach(() => {
   cleanup();
