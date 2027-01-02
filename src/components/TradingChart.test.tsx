@@ -353,7 +353,11 @@ describe('U-WEB-72: the issuer scope and the states', () => {
     const { container, onRetry, update } = renderChart(volumes, { status });
     expect(screen.getByRole('alert').textContent).toContain('The chart could not be loaded.');
     expect(container.querySelector('.chart-tiles, .chart-panes')).toBeNull();
+    const focus = vi.spyOn(HTMLElement.prototype, 'focus');
     fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
+    // The page stays where it is when the chart takes the focus
+    expect(focus).toHaveBeenCalledWith({ preventScroll: true });
+    focus.mockRestore();
     expect(onRetry).toHaveBeenCalledOnce();
     // The button goes while the call runs, so focus is left on the chart, not on the page
     expect(document.activeElement).toBe(container.firstElementChild);

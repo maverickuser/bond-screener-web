@@ -1,6 +1,6 @@
 // The volume pane of the trading chart (decision 0045): one column per BSE market day at the API's
 // position, width and height as sent, with the largest days labelled, the typical day's line and the
-// date labels the API placed. The typical day and what ▲ means are written in the title, not in the plot.
+// date labels the API placed. The typical day and what a blue bar means are written in the title, not in the plot.
 import { Fragment, type KeyboardEvent } from 'react';
 import { formatCompact, formatDayOfMonth, formatMonth, formatNumber } from '../domain/format';
 import { dayName, dayTooltip } from '../domain/tradingChart';
@@ -51,7 +51,7 @@ function barClass(day: ChartDayView): string {
   return `chart-bar${above}${day.outsideRange === true ? ' chart-bar-outside' : ''}`;
 }
 
-/** scaleText words the typical day in full and, when a day is labelled, what its ▲ means. */
+/** scaleText words the typical day in full and, when a day is above the cap, what its blue bar means. */
 function scaleText({ typical }: TradingChartView['volume'], days: readonly ChartDayView[]): string {
   const line = typical === null ? '' : ` · typical day ${formatNumber(typical.units)}`;
   return days.some((day) => day.aboveCap) ? `${line} · blue bars cut short` : line;
