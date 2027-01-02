@@ -35,7 +35,7 @@ Rollback: revert T13 to T8, newest first, before the service's T5.
 | T10 | `feat/bond-trading-chart-panes` | [#78](https://github.com/maverickuser/bond-screener-web/pull/78) | in review |
 | T11 | `feat/bond-trading-chart-interaction` | [#79](https://github.com/maverickuser/bond-screener-web/pull/79) | in review |
 | T12 | `feat/bond-trading-chart-switch` | [#80](https://github.com/maverickuser/bond-screener-web/pull/80) | in review |
-| T13 | `feat/bond-trading-chart-remove-old` | | in review, on T12 |
+| T13 | `feat/bond-trading-chart-remove-old` | [#81](https://github.com/maverickuser/bond-screener-web/pull/81) | in review |
 
 ## Task DAG
 
