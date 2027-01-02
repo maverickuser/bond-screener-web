@@ -355,6 +355,8 @@ describe('U-WEB-72: the issuer scope and the states', () => {
     expect(container.querySelector('.chart-tiles, .chart-panes')).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
     expect(onRetry).toHaveBeenCalledOnce();
+    // The button goes while the call runs, so focus is left on the chart, not on the page
+    expect(document.activeElement).toBe(container.firstElementChild);
     update({ status: 'loading' });
     expect(screen.queryByRole('alert')).toBeNull();
     expect(screen.getByRole('status').textContent).toBe('Loading the chart…');

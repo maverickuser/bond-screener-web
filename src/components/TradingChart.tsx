@@ -1,7 +1,7 @@
 // The price, yield and trading chart (LLD 4.2 "Trading", decision 0045): whose trading, the tiles,
 // the periods, "More filters", the chosen day's readout, the panes on shared market days and the
 // table. Every value and position is the API's `chart`; app makes the calls.
-import { useId, useState } from 'react';
+import { useId, useRef, useState } from 'react';
 import { TRADING_CHART_PERIODS, type ChartQuery } from '../domain/chartQuery';
 import { formatNumber } from '../domain/format';
 import { dayReadout, sizeFilterText } from '../domain/tradingChart';
@@ -123,8 +123,14 @@ export function TradingChart(props: TradingChartProps) {
   const chart = volumes?.chart ?? null;
   // An answer without days comes before one without a trade: it has no tiles either
   const noDays = chart?.days.length === 0;
+  // Try again removes itself, so focus moves to the chart and stays inside a dialog (Esc closes it)
+  const chartRef = useRef<HTMLDivElement>(null);
+  const retry = () => {
+    chartRef.current?.focus();
+    onRetry();
+  };
   return (
-    <div className="trading-chart" aria-busy={status === 'loading'}>
+    <div className="trading-chart" aria-busy={status === 'loading'} ref={chartRef} tabIndex={-1}>
       <ScopeChoice {...props} />
       {volumes !== null && chart !== null && !noDays && (
         <TradingChartTiles chart={chart} scope={volumes.scope} />
@@ -137,7 +143,7 @@ export function TradingChart(props: TradingChartProps) {
       {(status === 'error' || (status === 'loaded' && chart === null)) && (
         <p role="alert">
           The chart could not be loaded.{' '}
-          <button type="button" onClick={onRetry}>
+          <button type="button" onClick={retry}>
             Try again
           </button>
         </p>
