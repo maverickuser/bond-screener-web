@@ -1,13 +1,13 @@
 # Bond trading chart (web part)
 
-Status: design approved at G2 on 2027-01-02; task plan approved at G3 on 2027-01-02. Decision record: [0045](../../decisions/0045-price-yield-trading-chart.md).
+Status: complete with T13 (W-4). Design approved at G2 on 2027-01-02; task plan approved at G3 on 2027-01-02. Decision record: [0045](../../decisions/0045-price-yield-trading-chart.md).
 
 Goal: replace the bond page's and list dialog's trading chart with "Price, yield and trading", drawn from the API's `chart`.
 
-- Lead plan and cross-repository design (authoritative): data-processing-service's [plan](https://github.com/maverickuser/data-processing-service/blob/main/docs/plans/active/bond-trading-chart.md) and [HLD](https://github.com/maverickuser/data-processing-service/blob/main/docs/specs/bond-trading-chart-hld.md); requirement in that repository's `docs/plans/active/bond-trading-chart/requirement.md`
+- Lead plan and cross-repository design (authoritative): data-processing-service's [plan](https://github.com/maverickuser/data-processing-service/blob/main/docs/plans/completed/bond-trading-chart.md) and [HLD](https://github.com/maverickuser/data-processing-service/blob/main/docs/specs/bond-trading-chart-hld.md); requirement in that repository's `docs/plans/active/bond-trading-chart/requirement.md`
 - This repository's design: [LLD](../../specs/bond-screener-web-lld.md) sections 2.1, 3.1, 4.2 and 5; tests U-WEB-68 to U-WEB-75 and I-WEB-38 to I-WEB-40 in [testing-strategy.md](../../engineering/testing-strategy.md)
 - Depends on: data-processing-service's T5 (read OpenAPI 1.18.0) merged, deployed and answering `chart` through the site (a public GET before T8 starts).
-- Shared with the [yield price basis plan](yield-price-basis.md): T9 builds `priceBasisText(basis, source)` in `domain/yield.ts`, for the chart's line only. The key figure's basis and the `ytm` topic text stay with that plan's W-2, which reuses the function and so merges after T9.
+- Shared with the [yield price basis plan](../active/yield-price-basis.md): T9 builds `priceBasisText(basis, source)` in `domain/yield.ts`, for the chart's line only. The key figure's basis and the `ytm` topic text stay with that plan's W-2, which reuses the function and so merges after T9.
 
 ## Gates
 
@@ -35,7 +35,7 @@ Rollback: revert T13 to T8, newest first, before the service's T5.
 | T10 | `feat/bond-trading-chart-panes` | [#78](https://github.com/maverickuser/bond-screener-web/pull/78) | in review |
 | T11 | `feat/bond-trading-chart-interaction` | [#79](https://github.com/maverickuser/bond-screener-web/pull/79) | in review |
 | T12 | `feat/bond-trading-chart-switch` | [#80](https://github.com/maverickuser/bond-screener-web/pull/80) | in review |
-| T13 | `feat/bond-trading-chart-remove-old` | | planned |
+| T13 | `feat/bond-trading-chart-remove-old` | | in review, on T12 |
 
 ## Task DAG
 
@@ -53,3 +53,5 @@ In the lead plan.
 - 2027-01-02: T11 built on `feat/bond-trading-chart-interaction`: `TradingChart` with day selection over all three panes, tooltip, readout, periods, issuer choice, "More filters" and states, not used by a page yet. `ChartQuery` moved to `src/domain/chartQuery.ts`. It works with `useVolumeChart` as it is. For T12: the heading, the tile, basis and table styles, and the `ChartFilters` legend.
 - 2027-01-02: T12 built on `feat/bond-trading-chart-switch`: the bond page and the dialog show `TradingChart`; the period table and `tests/e2e/liquidity.spec.ts` are gone; tiles, basis line and table are styled; I-WEB-38 to I-WEB-40. Measured at 701 px, two neighbouring dates of a row were about 3 px apart, so the phone's date row now holds up to 790 px (LLD 4.2), which keeps at least 4 px for every period. For T13: besides the old chart, delete the fixtures `volumes-12m-day.json` and `volumes-issuer-12m-month.json` if its tests were their last users.
 - 2027-01-02: after the owner saw the chart, T12 also: tiles two in a row on a phone, lakh and crore, percentage points, whole rupees from ₹1 lakh, a plainer volume title.
+- 2027-01-02: owner's changes after seeing the chart, in T12: tiles two in a row on a phone, lakh and crore, percentage points, whole rupees from ₹1 lakh and a plainer volume title.
+- 2027-01-02: T13 built on `feat/bond-trading-chart-remove-old`: the old chart, its statistics text, styles, labels, tests and two unused fixtures are deleted. This plan closes with T13's merge; what is left is in the [tech debt register](../tech-debt.md).

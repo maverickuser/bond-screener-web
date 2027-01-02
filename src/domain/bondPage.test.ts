@@ -7,7 +7,6 @@ import {
   MAX_QUANTITY,
   PAYMENT_KIND_LABELS,
   parseQuantity,
-  TRADING_PERIOD_LABELS,
 } from './bondPage';
 
 describe('U-WEB-25: the bond page links and the number of bonds (decision 0006)', () => {
@@ -28,14 +27,13 @@ describe('U-WEB-25: the bond page links and the number of bonds (decision 0006)'
     }
   });
 
-  it('names every payment kind and trading period', () => {
+  it('names every payment kind', () => {
     expect(Object.values(PAYMENT_KIND_LABELS)).toEqual([
       'Interest',
       'Part repayment',
       'Final repayment',
       'Other payment',
     ]);
-    expect(Object.keys(TRADING_PERIOD_LABELS)).toEqual(['1W', '1M', '3M', '6M']);
   });
 });
 

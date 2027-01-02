@@ -1,5 +1,5 @@
-// What a trading chart shows (decisions 0007, 0016 and 0045): the query both charts and their filters
-// share, its default, and the periods the price, yield and trading chart offers.
+// What a trading chart shows (decisions 0007, 0016 and 0045): the query the chart and its filters
+// share, its default, and the periods the chart offers.
 import type { SeriesPeriod, VolumeBucket, VolumeScope } from './viewTypes';
 
 /** ChartQuery is what the chart shows: whose trading, over which window, in which bars. */
