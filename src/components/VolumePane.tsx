@@ -1,6 +1,6 @@
 // The volume pane of the trading chart (decision 0045): one column per BSE market day at the API's
 // position, width and height as sent, with the largest days labelled, the typical day's line and the
-// date labels the API placed. The cap and the typical day are written in the title, not in the plot.
+// date labels the API placed. The typical day and what ▲ means are written in the title, not in the plot.
 import { Fragment, type KeyboardEvent } from 'react';
 import { formatCompact, formatDayOfMonth, formatMonth, formatNumber } from '../domain/format';
 import { dayName, dayTooltip } from '../domain/tradingChart';
@@ -51,10 +51,10 @@ function barClass(day: ChartDayView): string {
   return `chart-bar${above}${day.outsideRange === true ? ' chart-bar-outside' : ''}`;
 }
 
-/** scaleText words the cap and the typical day, in full; a part the API sent as null is left out. */
-function scaleText({ cap, typical }: TradingChartView['volume']): string {
-  const scale = cap === null ? '' : ` · scale to ${formatNumber(cap)}`;
-  return typical === null ? scale : `${scale} · typical ${formatNumber(typical.units)}`;
+/** scaleText words the typical day in full and, when a day is labelled, what its ▲ means. */
+function scaleText({ typical }: TradingChartView['volume'], days: readonly ChartDayView[]): string {
+  const line = typical === null ? '' : ` · typical day ${formatNumber(typical.units)}`;
+  return days.some((day) => day.topRank !== null) ? `${line} · ▲ bar cut short` : line;
 }
 
 /**
@@ -94,7 +94,7 @@ export function VolumePane({ volume, ...selection }: VolumePaneProps) {
   return (
     <figure className="chart-pane">
       <figcaption className="chart-title">
-        Bonds traded<span className="chart-scale">{scaleText(volume)}</span>
+        Bonds traded<span className="chart-scale">{scaleText(volume, days)}</span>
       </figcaption>
       <div className="chart-plot chart-plot-volume">
         <div className="chart-days" role="group" aria-label="Days">

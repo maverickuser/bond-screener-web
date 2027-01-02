@@ -44,7 +44,7 @@ describe('U-WEB-69 TradingChartTiles', () => {
   it('renders four tiles, each a term with its value and lines', () => {
     expect(tilesText(highPrice, 'BOND')).toEqual([
       ['Last price', '₹10,12,345.67', 'on 27 Nov 2026', '+0.24% since 28 May 2026'],
-      ['Yield to maturity', '8.48%', '−17 bps since 28 May 2026'],
+      ['Yield to maturity', '8.48%', '−0.17 percentage points since 28 May 2026'],
       ['Bonds traded', '619', 'typical day 4'],
       ['Days traded', '132 of 132', 'last trade 27 Nov 2026'],
     ]);

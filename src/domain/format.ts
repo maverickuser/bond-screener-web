@@ -64,12 +64,51 @@ export function formatChange(change: number): string {
   return SIGNED.format(`${change}`).replace('-', '\u2212');
 }
 
-/** COMPACT shortens a count for a label with no room for it in full (decision 0045). */
-const COMPACT = new Intl.NumberFormat('en-US', { notation: 'compact' });
+/** POINTS shows percentage points with a sign on every value but 0 and two fraction digits. */
+const POINTS = new Intl.NumberFormat('en-IN', {
+  minimumFractionDigits: 2,
+  maximumFractionDigits: 2,
+  signDisplay: 'exceptZero',
+});
 
-/** formatCompact returns a count as "950", "1.5K", "22K" or "1.2M"; its full value is shown elsewhere. */
+/**
+ * formatBpsAsPoints returns a whole number of basis points as percentage points: 2 is "+0.02" and
+ * -17 "−0.17". The exponent in the text moves the decimal point, so nothing is computed or rounded.
+ */
+export function formatBpsAsPoints(bps: number): string {
+  return POINTS.format(`${bps}e-2` as `${number}`).replace('-', '\u2212');
+}
+
+/** COMPACT shortens a count in Indian units for a label with no room for it in full (decision 0045). */
+const COMPACT = new Intl.NumberFormat('en-IN', {
+  notation: 'compact',
+  compactDisplay: 'long',
+  maximumSignificantDigits: 3,
+});
+
+/** formatCompact returns a count as "950", "22.3K", "12.6 lakh" or "1.23 crore"; its full value is shown elsewhere. */
 export function formatCompact(value: number): string {
-  return COMPACT.format(value);
+  // Intl writes a plain space before "thousand" and a narrow one before "lakh" and "crore"
+  return COMPACT.format(value)
+    .replace(/\sthousand$/, 'K')
+    .replace(/\s/, ' ');
+}
+
+/** WHOLE_RUPEES groups the en-IN way without fraction digits. */
+const WHOLE_RUPEES = new Intl.NumberFormat('en-IN', { maximumFractionDigits: 0 });
+
+/** LAKH is the price from which an axis label leaves out the paise. */
+const LAKH = 100_000;
+
+/**
+ * formatPriceTicks returns the labels of a price scale: in whole rupees when every price is ₹1 lakh or
+ * more and the labels still differ, otherwise with paise.
+ */
+export function formatPriceTicks(prices: readonly number[]): string[] {
+  const whole = prices.map((price) => `₹${WHOLE_RUPEES.format(price)}`);
+  return prices.every((price) => price >= LAKH) && new Set(whole).size === whole.length
+    ? whole
+    : prices.map(formatRupees);
 }
 
 /** formatRupees returns an amount in rupees as "₹1,14,200.50", or "Not on record". */

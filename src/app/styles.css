@@ -2257,10 +2257,10 @@ th.col-volume select {
   }
 }
 
-/* The figures above the chart: as many equal tiles in a row as fit a long price on one line. */
+/* The figures above the chart: two tiles in a row, and all in one row from 901 px. */
 .chart-tiles {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr));
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 0.625rem;
   margin: 1rem 0;
 }
@@ -2287,6 +2287,29 @@ th.col-volume select {
 .chart-tile small {
   display: block;
   font-weight: 400;
+}
+
+@media (min-width: 901px) {
+  .chart-tiles {
+    grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr));
+  }
+}
+
+/* A price of ₹10,12,345.67 stays on one line in half of a phone's width. */
+@media (max-width: 700px) {
+  .chart-tile {
+    padding: 0.5rem;
+  }
+
+  .chart-tile dd {
+    font-size: var(--text-md);
+  }
+}
+
+@media (max-width: 374px) {
+  .chart-tile dd {
+    font-size: var(--text-sm);
+  }
 }
 
 /* The lines under the panes: what the price includes, and the days in the reader's range. */

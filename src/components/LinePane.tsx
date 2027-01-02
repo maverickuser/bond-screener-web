@@ -1,19 +1,20 @@
 // A line pane of the trading chart (decision 0045): the close price or the yield to maturity, drawn
 // at the API's percentages as sent. The chart's table and day names carry its figures, so the
 // drawing itself is hidden from assistive technology.
-import { formatRupees } from '../domain/format';
+import { formatPriceTicks } from '../domain/format';
 import { segmentPath } from '../domain/tradingChart';
 import type { ChartPaneView } from '../domain/viewTypes';
 import { yieldPercentText } from '../domain/yield';
 import { DayStrips, type DaySelectionProps } from './DayStrips';
 
-/** LINES are the two lines' fixed texts and how each words a tick's value, in full. */
+/** LINES are the two lines' fixed texts and how each words its ticks' values. */
 const LINES = {
-  price: { title: 'Close price', none: 'No price to show', tickText: formatRupees },
+  price: { title: 'Close price', none: 'No price to show', tickTexts: formatPriceTicks },
   yield: {
     title: 'Yield to maturity',
     none: 'No yield to show',
-    tickText: (percent: number) => yieldPercentText({ percent }),
+    tickTexts: (percents: readonly number[]) =>
+      percents.map((percent) => yieldPercentText({ percent })),
   },
 } as const;
 
@@ -25,7 +26,8 @@ export interface LinePaneProps extends DaySelectionProps {
 
 /** LinePane draws the ticks, one path per segment (so a gap stays a gap) and the end marker. */
 export function LinePane({ line, pane, ...selection }: LinePaneProps) {
-  const { title, none, tickText } = LINES[line];
+  const { title, none, tickTexts } = LINES[line];
+  const labels = pane === null ? [] : tickTexts(pane.ticks.map((tick) => tick.value));
   // The marker is a dot at the last point, drawn twice: a halo, then the line's colour
   const end = pane === null ? '' : segmentPath({ dot: true, points: [pane.end] });
   return (
@@ -36,9 +38,9 @@ export function LinePane({ line, pane, ...selection }: LinePaneProps) {
       ) : (
         <div className={`chart-plot chart-plot-${line}`} aria-hidden="true">
           <DayStrips {...selection} />
-          {pane.ticks.map((tick) => (
+          {pane.ticks.map((tick, index) => (
             <div key={tick.value} className="chart-tick" style={{ top: `${tick.yPercent}%` }}>
-              <span className="chart-tick-label">{tickText(tick.value)}</span>
+              <span className="chart-tick-label">{labels[index]}</span>
             </div>
           ))}
           <svg className="chart-line" viewBox="0 0 100 100" preserveAspectRatio="none">

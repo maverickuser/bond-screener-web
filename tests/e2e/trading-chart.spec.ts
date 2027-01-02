@@ -79,7 +79,7 @@ test('I-WEB-38: the bond page shows the tiles and each day at one x position in 
   await expect(chart.locator('h2')).toHaveText('Price, yield and trading');
   await expect(chart.locator('.chart-tile')).toHaveText([
     'Last price₹1,000.60on 27 Nov 2026−0.04% since 28 Aug 2026',
-    'Yield to maturity8.15%+2 bps since 28 Aug 2026',
+    'Yield to maturity8.15%+0.02 percentage points since 28 Aug 2026',
     'Bonds traded12,62,481typical day 66',
     'Days traded66 of 66last trade 27 Nov 2026',
   ]);
@@ -118,8 +118,10 @@ test('I-WEB-38: the bond page shows the tiles and each day at one x position in 
   }
 
   await expect(chart.locator('.chart-bar-above')).toHaveCount(3);
-  await expect(chart.locator('.chart-top')).toHaveText(['▲1.5K', '▲1.2M', '▲22K']);
-  await expect(chart.locator('.chart-pane').last()).toContainText('scale to 109 · typical 66');
+  await expect(chart.locator('.chart-top')).toHaveText(['▲1.5K', '▲12.3 lakh', '▲22.3K']);
+  await expect(chart.locator('.chart-pane').last()).toContainText(
+    'typical day 66 · ▲ bar cut short',
+  );
   const plot = await chart.locator('.chart-plot-volume').boundingBox();
   const typical = await chart.locator('.chart-typical').boundingBox();
   const typicalAt = (plot?.y ?? 0) + (plot?.height ?? 0) * (1 - 0.6055);
@@ -300,7 +302,11 @@ const LAYOUTS = [
   // 790 and 791 px are either side of the change between the phone's row and the two rows
   { name: 'every day traded', series: everyDay, widths: [360, 701, 790, 791, 1280] },
   { name: 'a Friday and its Monday', series: fridayMonday, widths: [360] },
-  { name: 'a ₹10,12,345.67 price over 6 months', series: highPrice, widths: [360, 701, 1280] },
+  {
+    name: 'a ₹10,12,345.67 price over 6 months',
+    series: highPrice,
+    widths: [360, 375, 701, 901, 1280],
+  },
 ] as const;
 
 for (const place of PLACES) {
@@ -340,6 +346,21 @@ for (const place of PLACES) {
         }
         expect(plot.right - plot.left, at).toBeGreaterThanOrEqual(width < 701 ? 260 : 560);
         expect(await sidewaysScroll(page), at).toBe(0);
+        // Two tiles in a row, or all four, and each value on one line
+        const tiles = await chart.locator('.chart-tile').evaluateAll((nodes) =>
+          nodes.map((node) => {
+            const value = document.createRange();
+            value.selectNode(node.querySelector('dd')?.firstChild ?? node);
+            return { top: node.getBoundingClientRect().top, lines: value.getClientRects().length };
+          }),
+        );
+        expect(new Set(tiles.map((tile) => Math.round(tile.top))).size, at).toBe(
+          width > 900 ? 1 : 2,
+        );
+        expect(
+          tiles.map((tile) => tile.lines),
+          at,
+        ).toEqual([1, 1, 1, 1]);
       }
     });
   }

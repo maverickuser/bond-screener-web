@@ -556,9 +556,12 @@ describe('trading chart panes (decision 0045)', () => {
 });
 
 describe('trading chart figures and table (decision 0045)', () => {
-  it('lays the tiles out in equal columns as wide as a long price, each in a rounded --line box', () => {
+  it('lays the tiles out two in a row, all in one from 901 px, each in a rounded --line box', () => {
     const tiles = rulesFor('.chart-tiles');
-    expect(tiles).toContain('grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr));');
+    expect(tiles).toContain('grid-template-columns: repeat(2, minmax(0, 1fr));');
+    expect(CSS).toMatch(
+      /@media \(min-width: 901px\) \{\s*\.chart-tiles \{\s*grid-template-columns: repeat\(auto-fit, minmax\(11rem, 1fr\)\);/,
+    );
     expect(rulesFor('.chart-tile')).toContain('border: 1px solid var(--line);');
     expect(rulesFor('.chart-tile dd')).toContain('font-size: var(--text-lg);');
     for (const quiet of ['.chart-tile dt', '.chart-tile small', '.chart-basis']) {

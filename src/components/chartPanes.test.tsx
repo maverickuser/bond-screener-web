@@ -106,15 +106,11 @@ describe('LinePane', () => {
     expect(screen.getByText('Close price').closest('[aria-hidden]')).toBeNull();
   });
 
-  it('labels each tick at its yPercent, a price in full', () => {
+  it('labels each tick at its yPercent, a price of lakhs in whole rupees', () => {
     const pane = paneOf(CHARTS.highPrice.price);
     const { container } = render(<LinePane line="price" pane={pane} {...NO_SELECTION} />);
     expect(screen.getByText('Close price').tagName).toBe('FIGCAPTION');
-    expect(texts(container, '.chart-tick')).toEqual([
-      '₹10,08,595.07',
-      '₹10,10,336.42',
-      '₹10,12,077.77',
-    ]);
+    expect(texts(container, '.chart-tick')).toEqual(['₹10,08,595', '₹10,10,336', '₹10,12,078']);
     expect(all(container, '.chart-tick').map((tick) => tick.style.top)).toEqual(
       pane.ticks.map((tick) => `${tick.yPercent}%`),
     );
@@ -189,8 +185,8 @@ describe('VolumePane', () => {
     const labels = all(renderVolume(days, volume), '.chart-top');
     expect(labels.map((label) => [label.textContent, label.className, label.style.left])).toEqual([
       ['▲1.5K', 'chart-top chart-top-3 chart-align-middle', '61.36%'],
-      ['▲1.2M', 'chart-top chart-top-1 chart-align-middle', '62.88%'],
-      ['▲22K', 'chart-top chart-top-2 chart-align-middle', '64.39%'],
+      ['▲12.3 lakh', 'chart-top chart-top-1 chart-align-middle', '62.88%'],
+      ['▲22.3K', 'chart-top chart-top-2 chart-align-middle', '64.39%'],
     ]);
   });
 
@@ -215,18 +211,24 @@ describe('VolumePane', () => {
     ]);
   });
 
-  it('marks the typical day, and writes it and the cap in the title, both in full', () => {
+  it('marks the typical day, and writes it in the title in full', () => {
     const container = renderVolume([day('2026-12-21')], {
       cap: 114000,
       typical: { units: 1250, heightPercent: 8.5 },
     });
     expect(all(container, '.chart-typical').map((line) => line.style.bottom)).toEqual(['8.5%']);
-    expect(texts(container, 'figcaption')).toEqual([
-      'Bonds traded · scale to 1,14,000 · typical 1,250',
+    expect(texts(container, 'figcaption')).toEqual(['Bonds traded · typical day 1,250']);
+  });
+
+  it('says what the mark over a bar means only when a bar has one', () => {
+    const typical = { units: 1250, heightPercent: 8.5 };
+    const top = { ...day('2026-12-21'), aboveCap: true, topRank: 1 as const };
+    expect(texts(renderVolume([top], { cap: 14000, typical }), 'figcaption')).toEqual([
+      'Bonds traded · typical day 1,250 · ▲ bar cut short',
     ]);
   });
 
-  it('leaves a null cap or typical day out', () => {
+  it('leaves a null typical day out', () => {
     const container = renderVolume([], { cap: null, typical: null });
     expect(texts(container, 'figcaption')).toEqual(['Bonds traded']);
     expect(container.querySelector('.chart-typical')).toBeNull();

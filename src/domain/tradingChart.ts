@@ -3,7 +3,7 @@
 // figure, date and position is the API's `chart`, shown as sent. A template is chosen by a `null`, a
 // boolean, an enum or an empty list; nothing here computes (the module rules of U-WEB-16 ban
 // arithmetic in this file).
-import { formatChange, formatDate, formatNumber, formatRupees } from './format';
+import { formatBpsAsPoints, formatChange, formatDate, formatNumber, formatRupees } from './format';
 import { NOT_APPLICABLE, priceBasisText, yieldPercentText, yieldShortReason } from './yield';
 import type {
   ChartDayView,
@@ -32,12 +32,14 @@ export interface ChartTile {
 
 /**
  * changeLines returns the one line "+1.25% since 24 Sep 2026", or no line when the API sent no
- * change or no day it is measured from.
+ * change or no day it is measured from. `word` words the change with its unit.
  */
-function changeLines(change: number | null, unit: string, since: IsoDate | null): string[] {
-  return change === null || since === null
-    ? []
-    : [`${formatChange(change)}${unit} since ${formatDate(since)}`];
+function changeLines(
+  change: number | null,
+  word: (change: number) => string,
+  since: IsoDate | null,
+): string[] {
+  return change === null || since === null ? [] : [`${word(change)} since ${formatDate(since)}`];
 }
 
 /** lastPriceTile returns the last close with its own date, which can be before the last trade. */
@@ -49,7 +51,10 @@ function lastPriceTile(price: ChartLastPriceView | null): ChartTile {
   return {
     label,
     value: formatRupees(price.value),
-    lines: [`on ${formatDate(price.date)}`, ...changeLines(price.changePercent, '%', price.since)],
+    lines: [
+      `on ${formatDate(price.date)}`,
+      ...changeLines(price.changePercent, (change) => `${formatChange(change)}%`, price.since),
+    ],
   };
 }
 
@@ -61,7 +66,15 @@ function ytmTile(ytm: ChartYtmTileView): ChartTile {
     const reason = yieldShortReason(ytm.reason);
     return { label, value: NOT_APPLICABLE, lines: reason === null ? [] : [reason] };
   }
-  return { label, value: percent, lines: changeLines(ytm.changeBps, ' bps', ytm.since) };
+  return {
+    label,
+    value: percent,
+    lines: changeLines(
+      ytm.changeBps,
+      (bps) => `${formatBpsAsPoints(bps)} percentage points`,
+      ytm.since,
+    ),
+  };
 }
 
 /**

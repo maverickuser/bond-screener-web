@@ -2,7 +2,9 @@
 // and values shown with the fraction digits sent (AC-8, AC-13). The no-label guard is in scripts/.
 import { describe, expect, it } from 'vitest';
 import {
+  formatBpsAsPoints,
   formatChange,
+  formatPriceTicks,
   formatCompact,
   formatDate,
   formatDayOfMonth,
@@ -121,13 +123,38 @@ describe('formatChange', () => {
   });
 });
 
+describe('formatBpsAsPoints and formatPriceTicks (decision 0045)', () => {
+  it.each([
+    [2, '+0.02'],
+    [-17, '−0.17'],
+    [125, '+1.25'],
+    [0, '0.00'],
+  ])('shows %d basis points as %s', (bps, text) => {
+    expect(formatBpsAsPoints(bps)).toBe(text);
+  });
+
+  it.each([
+    ['whole rupees from ₹1 lakh', [1008595.07, 1012077.77], ['₹10,08,595', '₹10,12,078']],
+    ['paise when one is below ₹1 lakh', [99999.5, 100001], ['₹99,999.50', '₹1,00,001.00']],
+    [
+      'paise when whole rupees would repeat',
+      [100000.1, 100000.3],
+      ['₹1,00,000.10', '₹1,00,000.30'],
+    ],
+  ])('labels a price scale in %s', (_name, prices, labels) => {
+    expect(formatPriceTicks(prices)).toEqual(labels);
+  });
+});
+
 describe('formatCompact and formatDayOfMonth (decision 0045)', () => {
   it.each([
     [125, '125'],
     [950, '950'],
     [1500, '1.5K'],
-    [22340, '22K'],
-    [1234567, '1.2M'],
+    [22340, '22.3K'],
+    [100000, '1 lakh'],
+    [1262481, '12.6 lakh'],
+    [12345678, '1.23 crore'],
   ])('shortens %d to %s', (units, text) => {
     expect(formatCompact(units)).toBe(text);
   });
