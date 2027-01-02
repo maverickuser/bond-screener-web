@@ -2,8 +2,7 @@
 // card shows the price-age line (emphasised for the stale fixture), the matured line for the matured
 // fixture and the thin-trading line, and the detail shows the outstanding face value with its basis
 // line (part 1, W-3). The Cash flows section shows the purchase rows and "In plain words" for 1 and
-// then 4 bonds from the 4-bond fixture, and the chart's statistics line for the bond and then the
-// issuer (part 2, W-4); axe-core finds no violation in either theme. I-WEB-20: the null cases show
+// then 4 bonds from the 4-bond fixture (part 2, W-4); axe-core finds no violation in either theme. I-WEB-20: the null cases show
 // the "not known" sentences and "Not on record", and no number the fixture did not send. Elements
 // are found by id or class, never by accessible name, on pages axe scans (in Firefox the two
 // together crash the page; LLD 4.2, "Keyboard and semantics").
@@ -165,24 +164,6 @@ test('I-WEB-19: the Cash flows show the purchase rows and plain words for 1, the
   ]);
 });
 
-test('I-WEB-19: the chart states its statistics for the bond, then for the issuer', async ({
-  page,
-  baseURL,
-}) => {
-  await openBond(page, baseURL, DETAIL_ISIN);
-  const statistics = page.locator('#bond-trading .liquidity-statistics');
-  await expect(statistics).toHaveText(
-    'Since its first trade in this window on 31 Aug 2026, traded on 37 of 65 BSE market days. Longest stretch without a trade: 1 market day. Last trade: 26 Nov 2026.',
-  );
-  const trading = page.locator('#bond-trading');
-  await trading.getByLabel('All 2 of the issuer’s bonds').check();
-  await trading.getByLabel('Over').selectOption('12M');
-  await trading.getByLabel('Bars').selectOption('MONTH');
-  await expect(statistics).toHaveText(
-    "Since the first trade of any of the issuer's bonds in this window on 1 Sep 2026, one or more of them traded on 41 of 64 BSE market days. Longest stretch without a trade: 4 market days. Last trade: 27 Nov 2026.",
-  );
-});
-
 test('I-WEB-19: a matured bond with no payment listed still shows what the API sent', async ({
   page,
   baseURL,
@@ -258,9 +239,7 @@ test('I-WEB-20: without a price, payments, face value or trades, nothing is made
   ]) {
     expect(text).not.toMatch(/[0-9]/);
   }
-  await expect(page.locator('#bond-trading .liquidity-statistics')).toHaveText(
-    'Not traded on any of the 66 BSE market days in this window.',
-  );
+  await expect(page.locator('#bond-trading')).toContainText('No trade in this window');
 });
 
 for (const theme of ['light', 'dark'] as const) {
@@ -272,7 +251,7 @@ for (const theme of ['light', 'dark'] as const) {
     await openBond(page, baseURL, DETAIL_ISIN);
     await page.locator('#bond-cash-flows .row-quantity input').fill('4');
     await expect(plainWords(page).first()).toContainText('for 4 bonds');
-    await expect(page.locator('#bond-trading .liquidity-statistics')).toBeVisible();
+    await expect(page.locator('#bond-trading .chart-tile')).toHaveCount(4);
     const results = await new AxeBuilder({ page }).analyze();
     expect(results.violations).toEqual([]);
   });

@@ -1,5 +1,6 @@
 // What follows the trading chart's panes (LLD 4.2 "Layout" and "Table", decision 0045): the
 // price-basis line, and "Show as a table" with the API's days as sent, worded by domain/tradingChart.
+import { formatDate } from '../domain/format';
 import { chartPriceBasisText, chartTableHeads, chartTableRow } from '../domain/tradingChart';
 import type { TradingChartView, VolumeScope } from '../domain/viewTypes';
 
@@ -42,7 +43,11 @@ export function TradingChartTable({ chart, scope }: TradingChartTableProps) {
             const { date, cells } = chartTableRow(day, scope);
             return (
               <tr key={day.date}>
-                <th scope="row">{date}</th>
+                <th scope="row">
+                  {/* The date never breaks; a note after it wraps under it */}
+                  <span className="chart-table-date">{formatDate(day.date)}</span>
+                  {date.slice(formatDate(day.date).length)}
+                </th>
                 {cells.map((cell, index) => (
                   // The cells' order is fixed, so the index names the column
                   <td key={index}>{cell}</td>

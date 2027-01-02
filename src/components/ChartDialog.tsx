@@ -1,5 +1,5 @@
-// The list's trading chart: a modal dialog opened from a volume figure, holding the liquidity chart
-// of that bond. It closes on Close, Esc or a click on the backdrop.
+// The list's trading chart: a modal dialog opened from a volume figure, holding the price, yield
+// and trading chart of that bond. It closes on Close, Esc or a click on the backdrop.
 import { useEffect, useId, useRef, type KeyboardEvent, type ReactNode } from 'react';
 import { keepFocusInside } from './focusTrap';
 

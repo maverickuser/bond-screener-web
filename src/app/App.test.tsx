@@ -3,6 +3,9 @@
 // Unit counterparts of I-WEB-01 and I-WEB-02, and the W10a, W10b and W13 hand-offs.
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import everyDay from '../../tests/e2e/fixtures/volumes-every-day.json';
+import issuerSeries from '../../tests/e2e/fixtures/volumes-issuer-3m.json';
+import sizeFilter from '../../tests/e2e/fixtures/volumes-size-filter.json';
 import type { ScreenerClient } from '../api/client';
 import { ApiError } from '../api/errors';
 import type {
@@ -956,41 +959,40 @@ describe('U-WEB-25: the bond page wiring (decision 0006)', () => {
   });
 });
 
-describe('U-WEB-26: the liquidity chart wiring (decision 0007)', () => {
-  /** series is a volume series of one bar for a query. */
-  function series(scope: 'BOND' | 'ISSUER', period: '3M' | '12M'): VolumesView {
-    return {
-      latestTradeDate: '2026-11-27',
-      asOfDate: '2026-11-28',
-      scope,
-      period,
-      bucket: 'DAY',
-      firstDay: '2026-08-28',
-      lastDay: '2026-11-27',
-      bondCount: scope === 'BOND' ? 1 : 4,
-      totalUnits: 40,
-      bars: [
-        {
-          firstDay: '2026-11-27',
-          lastDay: '2026-11-27',
-          units: 40,
-          heightPercent: 100,
-          inRange: null,
-        },
-      ],
-      band: null,
-      range: null,
-      statistics: {
-        firstTradedDay: '2026-11-27',
-        marketDays: 1,
-        daysTraded: 1,
-        longestNoTradeDays: 0,
-        lastTradedDay: '2026-11-27',
-      },
-      chart: null,
-    };
-  }
+/** SERIES are the fixtures' answers: the bond's 3 months, the issuer's, and one with a size range. */
+const SERIES = {
+  bond: everyDay as unknown as VolumesView,
+  issuer: issuerSeries as unknown as VolumesView,
+  sizeFilter: sizeFilter as unknown as VolumesView,
+};
 
+/** tiles returns the labels of the chart's tiles on screen. */
+function tiles(): (string | null)[] {
+  return [...document.querySelectorAll('.trading-chart .chart-tile dt')].map(
+    (label) => label.textContent,
+  );
+}
+
+/** openBond opens the bond page of INEA00000001 and answers its details, so the chart is asked for. */
+async function openBond(): Promise<void> {
+  history.current = 'bond=INEA00000001';
+  render(<App deps={deps} />);
+  await flush();
+  await answer('detail', detail('INEA00000001', 1));
+}
+
+/** openDialog opens the chart dialog from the list's first volume figure and returns the figure. */
+async function openDialog(): Promise<HTMLElement> {
+  await loaded(page(['A', 'B'], 't1'));
+  const figure = required(
+    screen.getAllByRole('button', { name: /show the trading chart of/ })[0] ?? null,
+  );
+  fireEvent.click(figure);
+  await flush();
+  return figure;
+}
+
+describe('U-WEB-26: the trading chart’s calls from the bond page (decisions 0007 and 0045)', () => {
   it('asks for the bond’s 3-month daily series once the bond is known, then each choice', async () => {
     history.current = 'bond=INEA00000001';
     render(<App deps={deps} />);
@@ -1004,8 +1006,8 @@ describe('U-WEB-26: the liquidity chart wiring (decision 0007)', () => {
       bucket: 'DAY',
     });
     expect(screen.getByText('Loading the chart…')).toBeTruthy();
-    await answer('volumes', series('BOND', '3M'));
-    expect(screen.getByRole('figure').textContent).toContain('This bond: 40 traded');
+    await answer('volumes', SERIES.bond);
+    expect(tiles()).toEqual(['Last price', 'Yield to maturity', 'Bonds traded', 'Days traded']);
 
     // Another number of bonds asks for the details again, never for the series
     const first = client.last('volumes');
@@ -1016,29 +1018,25 @@ describe('U-WEB-26: the liquidity chart wiring (decision 0007)', () => {
     expect(first.signal.aborted).toBe(false);
     await answer('detail', detail('INEA00000001', 4));
 
-    fireEvent.change(screen.getByLabelText('Over'), { target: { value: '12M' } });
+    fireEvent.click(screen.getByRole('button', { name: '6M' }));
     await flush();
     const second = client.last('volumes');
-    expect(second.request).toMatchObject({ scope: 'BOND', period: '12M' });
+    expect(second.request).toMatchObject({ scope: 'BOND', period: '6M', bucket: 'DAY' });
     fireEvent.click(screen.getByLabelText(/of the issuer’s bonds/));
     await flush();
     expect(second.signal.aborted).toBe(true);
-    expect(first.signal.aborted).toBe(true);
-    expect(client.last('volumes').request).toMatchObject({ scope: 'ISSUER', period: '12M' });
+    expect(client.last('volumes').request).toMatchObject({ scope: 'ISSUER', period: '6M' });
     // The replaced call's late answer never replaces the latest one
-    second.resolve(series('BOND', '12M'));
-    await answer('volumes', series('ISSUER', '12M'));
-    expect(screen.getByRole('figure').textContent).toContain('All 4 of the issuer’s bonds');
+    await answer('volumes', SERIES.issuer);
+    second.resolve(SERIES.bond);
+    await flush();
+    expect(tiles()).toEqual(['Bonds traded', 'Days traded']);
   });
 
   it('shows a failed series with Try again, which asks again', async () => {
-    history.current = 'bond=INEA00000001';
-    render(<App deps={deps} />);
-    await flush();
-    await answer('detail', detail('INEA00000001', 1));
+    await openBond();
     client.last('volumes').reject(new ApiError('server', 500));
     await flush();
-    expect(screen.getByText(/The chart could not be loaded/)).toBeTruthy();
     const before = client.kinds().filter((kind) => kind === 'volumes').length;
     const chart = screen.getByText(/The chart could not be loaded/);
     fireEvent.click(within(chart).getByRole('button', { name: 'Try again' }));
@@ -1064,6 +1062,84 @@ describe('U-WEB-26: the liquidity chart wiring (decision 0007)', () => {
     call.reject(new DOMException('aborted', 'AbortError'));
     await flush();
     unmount();
+  });
+});
+
+for (const [where, open] of [
+  ['bond page', openBond],
+  ['dialog', openDialog],
+] as const) {
+  describe(`U-WEB-73 and U-WEB-75: the trading chart on the ${where}`, () => {
+    it('sends one call for each of 1W, 1M, 3M and 6M and aborts the one it replaces', async () => {
+      await open();
+      await answer('volumes', SERIES.bond);
+      for (const period of ['1W', '1M', '3M', '6M'] as const) {
+        const sent = client.kinds().filter((kind) => kind === 'volumes').length;
+        const replaced = client.last('volumes');
+        fireEvent.click(screen.getByRole('button', { name: period }));
+        await flush();
+        expect(client.kinds().filter((kind) => kind === 'volumes')).toHaveLength(sent + 1);
+        expect(client.last('volumes').request).toMatchObject({ period, bucket: 'DAY' });
+        expect(client.last('volumes').signal.aborted).toBe(false);
+        expect(replaced.signal.aborted).toBe(true);
+      }
+    });
+
+    it('offers Try again for a failed call and for an answer whose chart is null', async () => {
+      await open();
+      client.last('volumes').reject(new ApiError('server', 500));
+      await flush();
+      fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
+      await flush();
+      await answer('volumes', { ...SERIES.bond, chart: null });
+      expect(screen.getByRole('alert').textContent).toContain('The chart could not be loaded.');
+      fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
+      await flush();
+      await answer('volumes', SERIES.bond);
+      expect(screen.queryByRole('alert')).toBeNull();
+      expect(tiles()).toHaveLength(4);
+    });
+
+    it('sends the reader’s size range, and outlines and counts as the API answers (U-WEB-35)', async () => {
+      await open();
+      await answer('volumes', SERIES.bond);
+      expect(document.querySelector('.chart-bar-outside, .chart-size-filter')).toBeNull();
+      fireEvent.change(screen.getByLabelText('At least'), { target: { value: '5' } });
+      fireEvent.change(screen.getByLabelText('At most'), { target: { value: '10' } });
+      fireEvent.click(screen.getByRole('button', { name: 'Apply' }));
+      await flush();
+      expect(client.last('volumes').request).toMatchObject({ minUnits: '5', maxUnits: '10' });
+      await answer('volumes', SERIES.sizeFilter);
+      const outside = sizeFilter.chart.days.filter((day) => day.traded && day.outsideRange);
+      expect(outside.length).toBeGreaterThan(0);
+      expect(document.querySelectorAll('.chart-bar-outside')).toHaveLength(outside.length);
+      expect(document.querySelector('.chart-size-filter')?.textContent).toBe(
+        '18 of 37 traded days are within your range (5 to 10); any others are outlined.',
+      );
+    });
+  });
+}
+
+describe('U-WEB-75: one chart on the page and in the dialog', () => {
+  it('draws the same tiles, panes and table in both, and no traded-by-period table', async () => {
+    /** drawn returns the chart's markup without the issuer choice, whose count only the page knows. */
+    const drawn = (): string[] =>
+      ['.chart-tiles', '.chart-readout', '.chart-panes', '.chart-basis', '.chart-table'].map(
+        (part) => required(document.querySelector(`.trading-chart ${part}`)).outerHTML,
+      );
+    await openBond();
+    await answer('volumes', SERIES.bond);
+    const section = required(document.getElementById('bond-trading'));
+    expect(within(section).getByRole('heading').textContent).toBe('Price, yield and trading');
+    expect(section.querySelectorAll('table')).toHaveLength(1);
+    expect(section.querySelector('[class*="liquidity"]')).toBeNull();
+    const onPage = drawn();
+    cleanup();
+
+    history.current = '';
+    await openDialog();
+    await answer('volumes', SERIES.bond);
+    expect(drawn()).toEqual(onPage);
   });
 });
 
@@ -1266,10 +1342,7 @@ describe('U-WEB-27: the row Cash flow wiring (decision 0008)', () => {
 
 describe('U-WEB-34: the list’s trading chart', () => {
   it('opens from a volume figure without opening the row, asks for that bond’s series and closes', async () => {
-    await loaded(page(['A', 'B'], 't1'));
-    const figure = screen.getAllByRole('button', { name: /show the trading chart of/ })[0];
-    fireEvent.click(figure as HTMLElement);
-    await flush();
+    const figure = await openDialog();
     const dialog = screen.getByRole('dialog');
     expect(dialog.textContent).toContain('· A');
     expect(dialog.textContent).toContain('All the issuer’s bonds');

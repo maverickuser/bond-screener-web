@@ -4,7 +4,7 @@
 import { useEffect, useState } from 'react';
 import { ApiError } from '../api/errors';
 import { BondPage, type BondPageStatus } from '../components/BondPage';
-import { LiquidityChart } from '../components/LiquidityChart';
+import { TradingChart } from '../components/TradingChart';
 import { parseQuantity } from '../domain/bondPage';
 import { emptyFilters } from '../domain/filters';
 import { DEFAULT_VOLUME_PERIOD } from '../domain/volumePeriod';
@@ -152,8 +152,8 @@ export function BondScreen({ deps, isin, list = null }: BondScreenProps) {
         setIssuerAttempt((count) => count + 1);
       }}
       copyText={deps.copyText}
-      liquidity={
-        <LiquidityChart
+      tradingChart={
+        <TradingChart
           {...chart}
           issuerBondCount={issuerName === null ? null : (detail?.trading.issuerBondCount ?? null)}
         />

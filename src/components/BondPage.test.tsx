@@ -1,5 +1,5 @@
 // U-WEB-25: the bond page (decision 0006) renders every section from the details answer as sent:
-// the bar and section links, issue and maturity dates, the cover and collateral, the trading table,
+// the bar and section links, issue and maturity dates, the cover and collateral, the trading chart's section,
 // the cash flows for the number of bonds with their totals, and the issuer's bonds. U-WEB-28
 // (decision 0012): the Cash flows section ends with the "For N bonds" list and "In plain words".
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
@@ -340,18 +340,12 @@ describe('U-WEB-25: the bond page (decision 0006)', () => {
     expect(noValue).not.toContain('of principal');
   });
 
-  it('shows each period traded by the bond and by all the issuer’s bonds', () => {
-    renderPage();
-    const rows = within(section('Trading')).getAllByRole('row');
-    expect(rows.map((row) => row.textContent)).toEqual([
-      'PeriodThis bondAll 3 of the issuer’s bonds',
-      '1 week012',
-      '1 month14,200',
-      '6 months1,400Not on record',
-    ]);
-    cleanup();
-    renderPage({ detail: { ...DETAIL, trading: { issuerBondCount: null, periods: [] } } });
-    expect(section('Trading').textContent).toContain('All the issuer’s bonds');
+  it('heads the trading section "Price, yield and trading" over the chart, with no period table', () => {
+    renderPage({ tradingChart: <p>The chart</p> });
+    const trading = section('Price, yield and trading');
+    expect(trading.id).toBe('bond-trading');
+    expect(trading.textContent).toBe('Price, yield and tradingThe chart');
+    expect(within(trading).queryByRole('table')).toBeNull();
   });
 
   it('shows the payments for the number of bonds with the totals as sent', () => {

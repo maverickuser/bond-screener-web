@@ -69,15 +69,19 @@ describe('U-WEB-69 the tiles', () => {
         value: '₹1,001.50',
         lines: ['on 24 Dec 2026', '+1.25% since 25 Sep 2026'],
       },
-      { label: 'Yield to maturity', value: '7.60%', lines: ['+12 bps since 28 Sep 2026'] },
+      {
+        label: 'Yield to maturity',
+        value: '7.60%',
+        lines: ['+0.12 percentage points since 28 Sep 2026'],
+      },
       { label: 'Bonds traded', value: '12,34,567', lines: ['typical day 950'] },
       { label: 'Days traded', value: '40 of 63', lines: ['last trade 24 Dec 2026'] },
     ]);
   });
 
   it.each([
-    ['down', -0.5, -7, '−0.5%', '−7 bps'],
-    ['none', 0, 0, '0%', '0 bps'],
+    ['down', -0.5, -7, '−0.5%', '−0.07 percentage points'],
+    ['none', 0, 0, '0%', '0.00 percentage points'],
   ])('shows a change %s', (_name, changePercent, changeBps, price, bps) => {
     const [priceTile, ytmTile] = bondTiles({
       lastPrice: { value: 1001.5, date: '2026-12-24', changePercent, since: '2026-09-25' },

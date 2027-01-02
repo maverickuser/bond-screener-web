@@ -37,13 +37,9 @@ test('I-WEB-16: the row detail opens the bond page, which loads its details and 
   await expect(page.getByRole('region', { name: 'Security and collateral' })).toContainText(
     '110% of principal and interest',
   );
-  await expect(page.getByRole('region', { name: 'Trading' }).getByRole('row')).toHaveText([
-    'PeriodThis bondAll 2 of the issuer’s bonds',
-    '1 week05',
-    '1 month1240',
-    '3 months3095',
-    '6 months61180',
-  ]);
+  const trading = page.getByRole('region', { name: 'Price, yield and trading' });
+  await expect(trading.locator('.chart-tile')).toHaveCount(4);
+  await expect(trading.getByText('1 week')).toHaveCount(0);
   const flows = page.getByRole('region', { name: 'Cash flows' });
   await expect(flows.getByRole('row').nth(3)).toHaveText(
     'Total of these payments₹3,625.00₹1,00,000.00₹1,03,625.00',

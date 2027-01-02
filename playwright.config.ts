@@ -32,7 +32,7 @@ export default defineConfig({
       testMatch: [
         'responsive.spec.ts',
         'bond-page.spec.ts',
-        'liquidity.spec.ts',
+        'trading-chart.spec.ts',
         'schedule-repair.spec.ts',
       ],
     },

@@ -11,7 +11,6 @@ import {
   listHref,
   positionText,
   PAYMENT_KIND_LABELS,
-  TRADING_PERIOD_LABELS,
 } from '../domain/bondPage';
 import {
   formatDate,
@@ -72,8 +71,8 @@ export interface BondPageProps {
   /** onIssuerRetry asks for the issuer's bonds again. */
   readonly onIssuerRetry?: () => void;
   readonly copyText?: ((text: string) => Promise<void>) | undefined;
-  /** liquidity is the liquidity chart (decision 0007), shown in the Trading section. */
-  readonly liquidity?: ReactNode;
+  /** tradingChart is the price, yield and trading chart (decision 0045) of the Trading section. */
+  readonly tradingChart?: ReactNode;
 }
 
 /** SECTIONS are the page's sections in order: their element ids and tab text. */
@@ -514,45 +513,6 @@ function SecuritySection({ detail }: { readonly detail: BondDetailView }) {
   );
 }
 
-/** TradingSection renders the units traded per period by the bond and by all its issuer's bonds. */
-function TradingSection({
-  detail,
-  liquidity,
-}: {
-  readonly detail: BondDetailView;
-  readonly liquidity?: ReactNode;
-}) {
-  const count = detail.trading.issuerBondCount;
-  return (
-    <Section id="bond-trading" title="Trading">
-      <table className="bond-table">
-        <caption>Bonds traded on BSE up to {formatDate(detail.latestTradeDate)}</caption>
-        <thead>
-          <tr>
-            <th scope="col">Period</th>
-            <th scope="col">This bond</th>
-            <th scope="col">
-              {count === null
-                ? 'All the issuer’s bonds'
-                : `All ${formatNumber(count)} of the issuer’s bonds`}
-            </th>
-          </tr>
-        </thead>
-        <tbody>
-          {detail.trading.periods.map((period) => (
-            <tr key={period.period}>
-              <th scope="row">{TRADING_PERIOD_LABELS[period.period]}</th>
-              <td>{formatNumber(period.bond)}</td>
-              <td>{formatNumber(period.issuer)}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-      {liquidity}
-    </Section>
-  );
-}
-
 /** AmountCells renders the interest, principal and total of one payment or total. */
 function AmountCells({ amounts }: { readonly amounts: AmountsView }) {
   return (
@@ -743,7 +703,7 @@ function IssuerSection({
   );
 }
 
-/** monthOf returns the units of the 1-month row of the trading table, as the API sent it. */
+/** monthOf returns the units of the API's 1-month trading period, as sent. */
 function monthOf(detail: BondDetailView) {
   return detail.trading.periods.find((entry) => entry.period === '1M');
 }
@@ -823,7 +783,9 @@ export function BondPage(props: BondPageProps) {
             { label: 'Maturity date', value: formatDate(detail.bond.redemptionDate) },
           ]}
         />
-        <TradingSection detail={detail} liquidity={props.liquidity} />
+        <Section id="bond-trading" title="Price, yield and trading">
+          {props.tradingChart}
+        </Section>
         <IssuerSection
           detail={detail}
           issuerBonds={issuerBonds}

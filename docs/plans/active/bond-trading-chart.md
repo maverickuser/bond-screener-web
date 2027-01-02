@@ -34,7 +34,7 @@ Rollback: revert T13 to T8, newest first, before the service's T5.
 | T9 | `feat/bond-trading-chart-text` | [#77](https://github.com/maverickuser/bond-screener-web/pull/77) | in review |
 | T10 | `feat/bond-trading-chart-panes` | [#78](https://github.com/maverickuser/bond-screener-web/pull/78) | in review |
 | T11 | `feat/bond-trading-chart-interaction` | [#79](https://github.com/maverickuser/bond-screener-web/pull/79) | in review |
-| T12 | `feat/bond-trading-chart-switch` | | planned |
+| T12 | `feat/bond-trading-chart-switch` | [#80](https://github.com/maverickuser/bond-screener-web/pull/80) | in review |
 | T13 | `feat/bond-trading-chart-remove-old` | | planned |
 
 ## Task DAG
@@ -51,3 +51,5 @@ In the lead plan.
 - 2027-01-02: T9 built on `feat/bond-trading-chart-text`, on T8's first half: the chart's text, `priceBasisText`, the arithmetic lint rule, the tiles, the price-basis line and the table. No page uses them yet. Their classes (`chart-tiles`, `chart-tile`, `chart-basis`, `chart-table`) have no styles yet; they need them before T12.
 - 2027-01-02: T10 built on `feat/bond-trading-chart-panes`: `LinePane`, `VolumePane` with its date labels, and their styles, not used by a page yet. The yield line has its own palette colour, `--chart-yield`, and each traded day a small mark under its bar, as in the approved mockup.
 - 2027-01-02: T11 built on `feat/bond-trading-chart-interaction`: `TradingChart` with day selection over all three panes, tooltip, readout, periods, issuer choice, "More filters" and states, not used by a page yet. `ChartQuery` moved to `src/domain/chartQuery.ts`. It works with `useVolumeChart` as it is. For T12: the heading, the tile, basis and table styles, and the `ChartFilters` legend.
+- 2027-01-02: T12 built on `feat/bond-trading-chart-switch`: the bond page and the dialog show `TradingChart`; the period table and `tests/e2e/liquidity.spec.ts` are gone; tiles, basis line and table are styled; I-WEB-38 to I-WEB-40. Measured at 701 px, two neighbouring dates of a row were about 3 px apart, so the phone's date row now holds up to 790 px (LLD 4.2), which keeps at least 4 px for every period. For T13: besides the old chart, delete the fixtures `volumes-12m-day.json` and `volumes-issuer-12m-month.json` if its tests were their last users.
+- 2027-01-02: after the owner saw the chart, T12 also: tiles two in a row on a phone, lakh and crore, percentage points, whole rupees from ₹1 lakh, a plainer volume title.
